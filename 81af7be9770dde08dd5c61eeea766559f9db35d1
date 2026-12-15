@@ -1,0 +1,33 @@
+docs/superpowers/specs/2026-12-15-netease-account-sign-in-design.md
+  b75b172a6ad7bfba 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "81af7be9770dde08dd5c61eeea766559f9db35d1",
+  "prompts": {
+    "b75b172a6ad7bfba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278e4-0884-74d3-9b59-93c36d9c64bc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 45,
+      "total_deletions": 0,
+      "accepted_lines": 45,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "AGENTS.md": {
+          "additions": 5,
+          "accepted_lines": 5
+        },
+        "docs/superpowers/specs/2026-12-15-netease-account-sign-in-design.md": {
+          "additions": 40,
+          "accepted_lines": 40
+        }
+      }
+    }
+  }
+}
