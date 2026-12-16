@@ -43,7 +43,7 @@ import type {
 } from '@open-design/contracts';
 import { DEFAULT_UNSELECTED_SCENARIO_PLUGIN_ID, workspaceContextHasWorkspaceIdentity } from '@open-design/contracts';
 import { EntryView } from './components/EntryView';
-import { defersCloudRedirectForEntry, hidesCloudPromotions, NeteaseAccountContext } from './components/netease-account/NeteaseAccountContext';
+import { defersCloudRedirectForEntry, hidesCloudHomeAccount, hidesCloudPromotions, NeteaseAccountContext } from './components/netease-account/NeteaseAccountContext';
 import { useNeteaseAccount } from './components/netease-account/useNeteaseAccount';
 import type {
   OptimisticProjectCreationHandoff,
@@ -2097,6 +2097,10 @@ function AppInner() {
   // globals effect below reads it; the sync effects live next to the
   // other AMR plumbing further down.
   const [amrLoginStatus, setAmrLoginStatus] = useState<VelaLoginStatus | null>(null);
+  const hideHomeCloudPromotions = hideCloudPromotions || (
+    route.kind === 'home' && route.view === 'home'
+    && hidesCloudHomeAccount(neteaseAccount, amrLoginStatus?.loggedIn === true)
+  );
   const [registrationInviteActive, setRegistrationInviteActive] = useState(false);
   // A public URL is a capability. Retain only the last exact active-share GET
   // observed under this App's authenticated account, in memory, for S13 copy.
@@ -6259,7 +6263,7 @@ function AppInner() {
     );
   }
   return (
-    <ReferralEntryProvider accountId={!hideCloudPromotions && isAmrSessionAuthenticated(amrLoginStatus) ? amrLoginStatus?.user?.id ?? amrLoginStatus?.credentialRevision ?? null : null} profile={amrLoginStatus?.profile ?? null}>
+    <ReferralEntryProvider accountId={!hideHomeCloudPromotions && isAmrSessionAuthenticated(amrLoginStatus) ? amrLoginStatus?.user?.id ?? amrLoginStatus?.credentialRevision ?? null : null} profile={amrLoginStatus?.profile ?? null}>
       <div
         className={`workspace-shell workspace-shell--${clientType}`}
         data-client-type={clientType}
@@ -6351,7 +6355,7 @@ function AppInner() {
           (`opend.home.*`), so the home view is where they belong: not over a
           project workbench, not over another entry tab, and — since account
           restoration can finish while login is still up — not over onboarding. */}
-      {!hideCloudPromotions && route.kind === 'home' && route.view === 'home' && (
+      {!hideHomeCloudPromotions && route.kind === 'home' && route.view === 'home' && (
         <>
           <TestCampaignModal
             authenticated={isAmrSessionAuthenticated(amrLoginStatus)}

@@ -1,10 +1,10 @@
 import { expect, test } from '@/playwright/suite';
-import { dismissPrivacyDialog } from '@/playwright/amr';
+import { dismissPrivacyDialog, mockAmrPersonalWorkspace } from '@/playwright/amr';
 import { applyStandardMocks, routeSignedOutVelaStatus } from '@/playwright/mock-factory';
 import { ensureRailOpen } from '@/playwright/rail';
 import type { NeteaseAccountStatus } from '@open-design/contracts';
 
-test('NetEase is the primary sign-in and enters Home after approval', async ({ page }) => {
+test('OpenID is the primary sign-in and enters Home after approval', async ({ page }) => {
   await applyStandardMocks(page);
   await page.addInitScript(() => {
     localStorage.setItem('open-design:locale', 'zh-CN');
@@ -29,8 +29,8 @@ test('NetEase is the primary sign-in and enters Home after approval', async ({ p
 
   await page.goto('/onboarding', { waitUntil: 'domcontentloaded' });
   await dismissPrivacyDialog(page);
-  const account = page.getByRole('region', { name: '网易账号' });
-  const launch = account.getByRole('button', { name: '网易账号登录' });
+  const account = page.getByRole('region', { name: 'OpenID', exact: true });
+  const launch = account.getByRole('button', { name: 'OpenID登录' });
   await expect(launch).toBeVisible();
   await expect(page.getByRole('button', { name: '使用 Open Design 云服务' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '登录 / 注册', exact: true })).toHaveCount(0);
@@ -47,7 +47,7 @@ test('NetEase is the primary sign-in and enters Home after approval', async ({ p
   await expect(page).toHaveURL((url) => url.pathname === '/');
   await ensureRailOpen(page);
   const profile = account.getByRole('button', { name: '张三' });
-  const logout = account.getByRole('button', { name: '退出网易账号' });
+  const logout = account.getByRole('button', { name: '退出 OpenID' });
   await expect(profile).toBeVisible();
   await expect(account.getByText('张', { exact: true })).toBeVisible();
   await expect(logout).toBeHidden();
@@ -63,17 +63,69 @@ test('NetEase is the primary sign-in and enters Home after approval', async ({ p
   await expect(launch).toBeVisible();
 });
 
-test('disabling NetEase leaves the upstream Cloud sign-in available', async ({ page }) => {
+test('disabling OpenID leaves the upstream Cloud sign-in available', async ({ page }) => {
   await applyStandardMocks(page);
   await routeSignedOutVelaStatus(page);
   await page.route('**/api/account/status', (route) => route.fulfill({ json: { state: 'disabled' } }));
   await page.goto('/onboarding', { waitUntil: 'domcontentloaded' });
   await dismissPrivacyDialog(page);
   await expect(page.getByRole('button', { name: /Sign up \/ Log in|登录 \/ 注册/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Sign in with NetEase|网易账号登录/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Sign in with OpenID|OpenID登录/i })).toHaveCount(0);
 });
 
-test('signing into NetEase hides Cloud promotions in Models and Providers and Home', async ({ page }) => {
+test('Home prefers OpenID without signing out of Cloud or hiding its workspace elsewhere', async ({ page }) => {
+  await applyStandardMocks(page);
+  await mockAmrPersonalWorkspace(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('open-design:locale', 'zh-CN');
+    localStorage.setItem('open-design:locale-source', 'manual');
+  });
+  await page.route('**/api/integrations/vela/status*', (route) => route.fulfill({ json: {
+    loggedIn: true, profile: 'test', user: { id: 'cloud-test', name: 'Cloud Member' },
+  } }));
+  await page.route('**/api/integrations/vela/referral-summary', (route) => route.fulfill({ json: {
+    serverTime: new Date().toISOString(), campaignStatus: 'active', canShare: false, shareBlockReason: 'free',
+    inviteUrl: null, inviterIssuedCount: 0, inviterRewardLimit: 5, inviteeIssuedCount: 0, availableCardCount: 0, invitee: null,
+  } }));
+  let status: NeteaseAccountStatus = { state: 'disabled' };
+  await page.route('**/api/account/status', (route) => route.fulfill({ json: status }));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await ensureRailOpen(page);
+  const workspace = page.getByTestId('workspace-switcher');
+  const cloudAccount = page.getByTestId('entry-nav-account');
+  const credits = page.getByTestId('entry-top-right-credits');
+  const referral = page.getByTestId('referral-entry');
+  const invite = page.getByTestId('workspace-chrome-account-actions').getByRole('button', { name: '邀请', exact: true });
+  const inviteBanner = page.getByText('免费邀请同事，一起看设计、聊想法', { exact: true });
+  const cloudControls = [workspace, cloudAccount, credits, referral, invite, inviteBanner];
+  for (const control of cloudControls) await expect(control).toBeVisible();
+
+  status = { state: 'signed-out' };
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const openIdLogin = page.getByRole('button', { name: 'OpenID登录' });
+  await expect(openIdLogin).toBeVisible();
+  for (const control of cloudControls) await expect(control).toHaveCount(0);
+
+  status = { state: 'signed-in', profile: {
+    id: 'netease:test', displayName: 'OpenID Member', avatarUrl: null, expiresAt: Date.now() + 60_000,
+  } };
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const openIdAccount = page.getByRole('button', { name: 'OpenID Member' });
+  await expect(openIdAccount).toBeVisible();
+  await expect(openIdLogin).toHaveCount(0);
+  for (const control of cloudControls) await expect(control).toHaveCount(0);
+
+  await page.getByTestId('entry-nav-drafts').click();
+  await expect(page).toHaveURL((url) => url.pathname === '/drafts');
+  await expect(workspace).toBeVisible();
+  await expect(cloudAccount).toBeVisible();
+  await page.getByTestId('entry-nav-home').click();
+  await expect(openIdAccount).toBeVisible();
+  await expect(cloudAccount).toHaveCount(0);
+});
+
+test('signing into OpenID hides Cloud promotions in Models and Providers and Home', async ({ page }) => {
   await applyStandardMocks(page);
   await routeSignedOutVelaStatus(page);
   await page.addInitScript(() => {
@@ -110,7 +162,7 @@ test('signing into NetEase hides Cloud promotions in Models and Providers and Ho
   await expect(page.getByRole('button', { name: '邀请', exact: true })).toHaveCount(0);
 });
 
-test('a saved Cloud model does not send an approved NetEase account away from entry pages', async ({ page }) => {
+test('a saved Cloud model does not send an approved OpenID account away from entry pages', async ({ page }) => {
   await applyStandardMocks(page);
   await routeSignedOutVelaStatus(page);
   await page.route('**/api/app-config', async (route) => {
@@ -128,7 +180,7 @@ test('a saved Cloud model does not send an approved NetEase account away from en
   await expect(page).toHaveURL((url) => url.pathname === '/');
   await ensureRailOpen(page);
   await expect(page.getByRole('button', { name: 'NetEase Member' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Sign in with NetEase|网易账号登录/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Sign in with OpenID|OpenID登录/i })).toHaveCount(0);
 
   for (const [menu, path] of [
     ['drafts', '/drafts'],

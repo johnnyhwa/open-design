@@ -78,7 +78,7 @@ import type {
 import { agentIdToTracking } from '@open-design/contracts/analytics';
 import { useI18n, useT } from '../i18n';
 import { AccountControl } from './netease-account/AccountControl';
-import { defersCloudRedirectForEntry, hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
+import { defersCloudRedirectForEntry, hidesCloudHomeAccount, hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
 import type { NeteaseAccountControlState } from './netease-account/useNeteaseAccount';
 import { useNeteaseOnboardingCompletion } from './netease-account/useNeteaseOnboardingCompletion';
 import { navigate, useRoute } from '../router';
@@ -713,13 +713,14 @@ export function EntryShell({
 }: Props) {
   const { t } = useI18n();
   const neteaseAccount = useNeteaseAccountContext();
-  const hideCloudPromotions = hidesCloudPromotions(neteaseAccount.status);
   // Each entry sub-view (home / projects / design-systems) is its own
   // URL now, so the browser back/forward buttons work and a deep link
   // to /design-systems lands on that section. We derive the active
   // view from the route rather than keeping it in component state.
   const route = useRoute();
   const view: EntryViewKind = route.kind === 'home' ? route.view : 'home';
+  const hideHomeCloudAccount = view === 'home' && hidesCloudHomeAccount(neteaseAccount, amrLoggedIn === true);
+  const hideCloudPromotions = hideHomeCloudAccount || hidesCloudPromotions(neteaseAccount.status);
   const [inviteSignInRequest, setInviteSignInRequest] = useState<'start' | 'waiting' | null>(null);
   const [explicitCloudSignIn, setExplicitCloudSignIn] = useState(false);
   const cloudSignInRequested = explicitCloudSignIn || inviteSignInRequest !== null;
@@ -2246,7 +2247,7 @@ export function EntryShell({
               ) : null}
             </>
           ) : null}</> : null}
-          context={railWorkspaceContext}
+          context={hideHomeCloudAccount ? null : railWorkspaceContext}
           billing={workspaceBilling}
           billingResponse={workspaceBillingResponse}
           balanceUsd={workspaceBalanceUsd}

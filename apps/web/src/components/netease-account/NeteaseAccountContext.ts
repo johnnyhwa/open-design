@@ -19,6 +19,14 @@ export function hidesCloudPromotions(status: NeteaseAccountStatus | null) {
   return status?.state === 'signed-in';
 }
 
+export function hidesCloudHomeAccount(
+  { status, requestFailed }: Pick<NeteaseAccountControlState, 'status' | 'requestFailed'>,
+  cloudSignedIn: boolean,
+) {
+  return hidesCloudPromotions(status)
+    || (cloudSignedIn && (status ? status.state !== 'disabled' : !requestFailed));
+}
+
 export function defersCloudRedirectForEntry(
   route: Route,
   { status, requestFailed }: Pick<NeteaseAccountControlState, 'status' | 'requestFailed'>,
