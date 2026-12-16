@@ -455,6 +455,7 @@ interface Props {
    * back-to-home nav head above the section list.
    */
   presentation?: 'modal' | 'page';
+  hideCloudSignInPromotion?: boolean;
   initial: AppConfig;
   agents: AgentInfo[];
   agentsLoading?: boolean;
@@ -1503,6 +1504,7 @@ export function switchApiProtocolConfig(
 
 export function SettingsDialog({
   presentation = 'modal',
+  hideCloudSignInPromotion = false,
   initial,
   agents,
   agentsLoading = false,
@@ -4544,7 +4546,7 @@ export function SettingsDialog({
                 </button>
               </div>
               </div>
-              {cfg.mode === 'daemon' && !amrCardSignedIn ? (
+              {cfg.mode === 'daemon' && !amrCardSignedIn && !hideCloudSignInPromotion ? (
                 // Only prompt to sign into OpenDesign Cloud when NOT already
                 // signed in — the AMR/vela session IS the cloud identity (one
                 // session drives both), so a logged-in user has nothing to do

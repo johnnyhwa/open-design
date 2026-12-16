@@ -911,6 +911,7 @@ import { chatArtifactCaptureResultProps } from './chat-artifacts/telemetry.js';
 import { freezeAndRenderChatArtifactCovers } from './chat-artifacts/cover.js';
 import { setMessageArtifactHtmlVersionIds } from './chat-artifacts/store.js';
 import { registerVelaRoutes } from './routes/vela.js';
+import { registerNeteaseAccountRoutes } from './routes/netease-account/index.js';
 import { registerFinalizeRoutes, registerImportRoutes, registerProjectExportRoutes } from './import-export-routes.js';
 import { registerHandoffRoutes } from './routes/handoff.js';
 
@@ -10004,6 +10005,12 @@ export async function startServer({
     authorizeProjectToolRequest,
   });
 
+  const neteaseAccount = registerNeteaseAccountRoutes(app, {
+    dataDir: RUNTIME_DATA_DIR,
+    origin: process.env.OD_NDSC_AUTH_ORIGIN,
+    development: process.env.NODE_ENV !== 'production',
+    getPort: () => resolvedPort,
+  });
   const velaRoutesLifecycle = registerVelaRoutes(app, {
     paths: { RUNTIME_DATA_DIR },
     appConfig: { readAppConfig },
@@ -18799,6 +18806,7 @@ export async function startServer({
     // work below.
     let messageEventPayloadHeal: MessageEventPayloadHealHandle | null = null;
     const cleanupDaemonBackgroundWork = () => {
+      neteaseAccount.close();
       stopDiagnosticConfigObserver();
       stopDiagnosticApiObserver();
       void automaticDiagnostics?.stop();
@@ -18829,6 +18837,7 @@ export async function startServer({
       if (daemonShutdownPromise) return daemonShutdownPromise;
       daemonShutdownPromise = (async () => {
         daemonShuttingDown = true;
+        neteaseAccount.close();
         await velaRoutesLifecycle.close();
         amrTerminalReportDelivery.stop();
         clearTerminalTelemetryFallbackTimers();

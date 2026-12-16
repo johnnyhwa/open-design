@@ -77,6 +77,10 @@ import type {
 } from '@open-design/contracts/analytics';
 import { agentIdToTracking } from '@open-design/contracts/analytics';
 import { useI18n, useT } from '../i18n';
+import { AccountControl } from './netease-account/AccountControl';
+import { defersCloudRedirectForEntry, hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
+import type { NeteaseAccountControlState } from './netease-account/useNeteaseAccount';
+import { useNeteaseOnboardingCompletion } from './netease-account/useNeteaseOnboardingCompletion';
 import { navigate, useRoute } from '../router';
 import type {
   AgentInfo,
@@ -708,6 +712,8 @@ export function EntryShell({
   onAmrLoginStatusChange,
 }: Props) {
   const { t } = useI18n();
+  const neteaseAccount = useNeteaseAccountContext();
+  const hideCloudPromotions = hidesCloudPromotions(neteaseAccount.status);
   // Each entry sub-view (home / projects / design-systems) is its own
   // URL now, so the browser back/forward buttons work and a deep link
   // to /design-systems lands on that section. We derive the active
@@ -715,6 +721,17 @@ export function EntryShell({
   const route = useRoute();
   const view: EntryViewKind = route.kind === 'home' ? route.view : 'home';
   const [inviteSignInRequest, setInviteSignInRequest] = useState<'start' | 'waiting' | null>(null);
+  const [explicitCloudSignIn, setExplicitCloudSignIn] = useState(false);
+  const cloudSignInRequested = explicitCloudSignIn || inviteSignInRequest !== null;
+  const deferCloudRedirect = defersCloudRedirectForEntry(route, neteaseAccount);
+  useNeteaseOnboardingCompletion(neteaseAccount.status, view === 'onboarding' && !cloudSignInRequested, onCompleteOnboarding);
+  function openCloudSignIn() {
+    setExplicitCloudSignIn(true);
+    navigate({ kind: 'home', view: 'onboarding' }, { replace: true });
+  }
+  useEffect(() => {
+    if (view !== 'onboarding') setExplicitCloudSignIn(false);
+  }, [view]);
   useEffect(() => {
     // Returning to Local/BYOK without signing in abandons this invitation.
     if (view !== 'onboarding' && amrLoggedIn === false && inviteSignInRequest === 'waiting') setInviteSignInRequest(null);
@@ -749,9 +766,9 @@ export function EntryShell({
     // Cloud identity gate. Passive reauthentication preserves the saved model
     // source and Home's locally persisted, not-yet-sent draft.
     const selectedCloudIdentityRejected = usesOpenDesignCloud && amrLoggedIn === false;
-    if ((!selectedCloudIdentityRejected && !amrAuthRequired) || view === 'onboarding') return;
+    if ((!selectedCloudIdentityRejected && !amrAuthRequired) || view === 'onboarding' || deferCloudRedirect) return;
     navigate({ kind: 'home', view: 'onboarding' }, { replace: true });
-  }, [amrAuthRequired, amrLoggedIn, usesOpenDesignCloud, view]);
+  }, [amrAuthRequired, amrLoggedIn, deferCloudRedirect, usesOpenDesignCloud, view]);
   let accountFooterNotice: ReactNode = null;
   if (accountFooterState === 'syncing') {
     accountFooterNotice = <RailAccountSyncTip />;
@@ -759,6 +776,9 @@ export function EntryShell({
     accountFooterNotice = <RailAccountRecoveryTip />;
   } else if (accountFooterState === 'sign-in') {
     accountFooterNotice = <CloudSignInTip />;
+  }
+  if (neteaseAccount.status?.state !== 'disabled') {
+    accountFooterNotice = <AccountControl account={neteaseAccount} surface="rail" />;
   }
   const workspaceContextRef = useRef(workspaceContext);
   workspaceContextRef.current = workspaceContext;
@@ -919,7 +939,7 @@ export function EntryShell({
     loggedIn: amrLoggedIn,
     now: deepSeekCampaignVisibility.now,
   });
-  const deepSeekV4FlashCampaignAudience = goPlanSunsetMessagePending
+  const deepSeekV4FlashCampaignAudience = hideCloudPromotions || goPlanSunsetMessagePending
     ? 'unknown'
     : resolvedDeepSeekV4FlashCampaignAudience;
   const topRightCampaignAudience =
@@ -1605,7 +1625,7 @@ export function EntryShell({
   // when the brief cannot be routed reliably.
   async function handlePluginLoopSubmit(payload: PluginLoopSubmit, isSubmitCurrent: () => boolean = () => true) {
     if (amrAuthRequired) {
-      navigate({ kind: 'home', view: 'onboarding' }, { replace: true });
+      openCloudSignIn();
       return 'blocked' as const;
     }
     const createInput = pluginLoopCreateInput(payload);
@@ -1885,7 +1905,7 @@ export function EntryShell({
         error instanceof ProjectCreateError
         && error.code === 'AMR_AUTH_REQUIRED'
       ) {
-        navigate({ kind: 'home', view: 'onboarding' }, { replace: true });
+        openCloudSignIn();
         return 'blocked' as const;
       }
       throw error;
@@ -2097,6 +2117,8 @@ export function EntryShell({
       <div className="entry-shell entry-shell--no-header entry-shell--onboarding">
         <main className="entry-onboarding-modal" aria-label={t('settings.welcomeTitle')}>
           <OnboardingView
+            neteaseAccount={neteaseAccount}
+            cloudSignInRequested={cloudSignInRequested}
             autoCloudSignInRequested={inviteSignInRequest === 'start'}
             onAutoCloudSignInConsumed={() => setInviteSignInRequest('waiting')}
             config={config}
@@ -2199,8 +2221,8 @@ export function EntryShell({
           }}
           onOpenSearch={() => setProjectSearchOpen(true)}
           open={railOpen}
-          inviteSlot={<HomeInviteTrigger signedOut={amrLoggedIn === false} context={railWorkspaceContext} />}
-          topRightSlot={<>
+          inviteSlot={!hideCloudPromotions ? <HomeInviteTrigger signedOut={amrLoggedIn === false} context={railWorkspaceContext} /> : null}
+          topRightSlot={!hideCloudPromotions ? <>
             {topRightCampaignAudience || (homeCampaignHostsVisible && amrLoggedIn === true) ? (
             <>
               {topRightCampaignAudience ? (
@@ -2223,7 +2245,7 @@ export function EntryShell({
                 />
               ) : null}
             </>
-          ) : null}</>}
+          ) : null}</> : null}
           context={railWorkspaceContext}
           billing={workspaceBilling}
           billingResponse={workspaceBillingResponse}
@@ -2289,8 +2311,8 @@ export function EntryShell({
               <HomeView
                 {...homeViewProps}
                 isActive={view === 'home'}
-                referralNotice={<ReferralNotice accountId={amrLoggedIn === true ? amrAccountId : null} profile={amrRegistrationStatus?.profile?.trim() || amrProfile} consoleOrigin={amrRegistrationStatus?.consoleOrigin} active={view === 'home'} context={homeFundingContext} billing={workspaceBillingResponse} />}
-                inviteSurface={<HomeInviteSurface signedOut={amrLoggedIn === false} identityReady={!workspaceContextState.loading && !workspaceContextState.identityChangePending && !workspaceContextState.failure} accountId={amrLoggedIn === true ? amrAccountId : null} context={railWorkspaceContext} active={view === 'home'} onSignInRequested={() => { setInviteSignInRequest('start'); navigate({ kind: 'home', view: 'onboarding' }); }} openAfterSignIn={inviteSignInRequest === 'waiting'} onSignInInviteConsumed={() => setInviteSignInRequest(null)} />}
+                referralNotice={!hideCloudPromotions ? <ReferralNotice accountId={amrLoggedIn === true ? amrAccountId : null} profile={amrRegistrationStatus?.profile?.trim() || amrProfile} consoleOrigin={amrRegistrationStatus?.consoleOrigin} active={view === 'home'} context={homeFundingContext} billing={workspaceBillingResponse} /> : null}
+                inviteSurface={!hideCloudPromotions ? <HomeInviteSurface signedOut={amrLoggedIn === false} identityReady={!workspaceContextState.loading && !workspaceContextState.identityChangePending && !workspaceContextState.failure} accountId={amrLoggedIn === true ? amrAccountId : null} context={railWorkspaceContext} active={view === 'home'} onSignInRequested={() => { setInviteSignInRequest('start'); navigate({ kind: 'home', view: 'onboarding' }); }} openAfterSignIn={inviteSignInRequest === 'waiting'} onSignInInviteConsumed={() => setInviteSignInRequest(null)} /> : null}
                 /* Home is the one composer in the shell and consumes the page
                    handoff. The community view used to dock a second HomeView
                    (`variant="dock"`) with a handoff of its own; that mount
@@ -2593,6 +2615,8 @@ export function EntryShell({
 }
 
 function OnboardingView({
+  neteaseAccount,
+  cloudSignInRequested,
   autoCloudSignInRequested = false,
   onAutoCloudSignInConsumed,
   config,
@@ -2611,6 +2635,8 @@ function OnboardingView({
   onAmrLoginStatusChange,
   onFinish,
 }: {
+  neteaseAccount: NeteaseAccountControlState;
+  cloudSignInRequested: boolean;
   autoCloudSignInRequested?: boolean;
   onAutoCloudSignInConsumed?: () => void;
   config: AppConfig;
@@ -2635,6 +2661,7 @@ function OnboardingView({
   const t = useT();
   const analytics = useAnalytics();
   const [step, setStep] = useState(0);
+  const showCloudSignIn = neteaseAccount.status?.state === 'disabled' || cloudSignInRequested;
   const [runtime, setRuntime] = useState<'amr' | 'local' | 'byok' | null>(null);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [cliScanStatus, setCliScanStatus] = useState<'idle' | 'scanning' | 'done'>('idle');
@@ -2807,18 +2834,20 @@ function OnboardingView({
   const onboardingIntentRef = useRef({
     step,
     runtime,
+    showCloudSignIn,
     agentTestInputKey,
     providerTestInputKey,
   });
   onboardingIntentRef.current = {
     step,
     runtime,
+    showCloudSignIn,
     agentTestInputKey,
     providerTestInputKey,
   };
   const cloudLandingIntentStillCurrent = () => {
     const intent = onboardingIntentRef.current;
-    return intent.step === 0 && intent.runtime === null;
+    return intent.step === 0 && intent.runtime === null && intent.showCloudSignIn;
   };
   const connectGateReason: 'no_runtime' | 'local_agent_unavailable' | 'byok_unverified' | null =
     !runtimeSetupStep
@@ -2915,7 +2944,8 @@ function OnboardingView({
 
   useEffect(() => {
     if (
-      amrLoginError !== null
+      !showCloudSignIn
+      || amrLoginError !== null
       || step !== 0
       || runtime !== null
       || amrLoginPending
@@ -2927,11 +2957,12 @@ function OnboardingView({
     // active. Returning to the Cloud landing must resume observation of that
     // hydrated attempt instead of leaving its stale cancel state indefinitely.
     startHydratedAmrLoginPoll();
-  }, [amrLoginError, amrLoginPending, amrStatus?.loginInFlight, runtime, step]);
+  }, [amrLoginError, amrLoginPending, amrStatus?.loginInFlight, runtime, showCloudSignIn, step]);
 
   useEffect(() => {
     if (
-      !amrStatusResolved
+      !showCloudSignIn
+      || !amrStatusResolved
       || !amrSignedIn
       || config.onboardingCompleted !== true
       || !hasRestorableModelSourceConfig
@@ -2952,6 +2983,7 @@ function OnboardingView({
     config.onboardingCompleted,
     hasRestorableModelSourceConfig,
     onFinish,
+    showCloudSignIn,
   ]);
 
   useEffect(() => {
@@ -4058,7 +4090,7 @@ function OnboardingView({
   if (step === 0) {
     // A failure hands the primary button back even if the daemon still reports
     // a login in flight: it is the only way to resume or restart from here.
-    const cloudBusy = amrLoginBusy && !amrLoginError;
+    const cloudBusy = showCloudSignIn && amrLoginBusy && !amrLoginError;
     const amrStatusResolving = !amrStatusResolved;
     // Design: while signing in, the browser-didn't-open fallback sits under the
     // primary button; it only appears once the hint is due (or the browser failed).
@@ -4077,7 +4109,8 @@ function OnboardingView({
             <h1 className="onboarding-cloud__title">{t('settings.onboardingCloudTitle')}</h1>
             <p className="onboarding-cloud__body">{t('settings.onboardingCloudBody')}</p>
             <div className={onboardingWelcomeStyles.signInAction}>
-              {!amrSignedIn && !amrStatusResolving && !cloudBusy ? (
+              {showCloudSignIn ? <>
+              {!amrSignedIn && !amrStatusResolving && !cloudBusy && !hidesCloudPromotions(neteaseAccount.status) ? (
                 <span className={onboardingWelcomeStyles.creditCorner}>
                   <span
                     className={`${onboardingWelcomeStyles.credits} od-tooltip`}
@@ -4169,6 +4202,7 @@ function OnboardingView({
                   {t('settings.amrCancelSignIn')}
                 </button>
               ) : null}
+              </> : <AccountControl account={neteaseAccount} surface="onboarding" />}
             </div>
             {cloudBusy ? null : (
               <div className={onboardingWelcomeStyles.belowAction}>

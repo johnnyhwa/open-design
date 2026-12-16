@@ -1,0 +1,28 @@
+import { createContext, useContext } from 'react';
+import type { NeteaseAccountStatus } from '@open-design/contracts';
+import type { Route } from '../../router';
+import type { NeteaseAccountControlState } from './useNeteaseAccount';
+
+export const NeteaseAccountContext = createContext<NeteaseAccountControlState>({
+  status: { state: 'disabled' },
+  busy: false,
+  requestFailed: false,
+  refresh: async () => {},
+  act: async () => {},
+});
+
+export function useNeteaseAccountContext() {
+  return useContext(NeteaseAccountContext);
+}
+
+export function hidesCloudPromotions(status: NeteaseAccountStatus | null) {
+  return status?.state === 'signed-in';
+}
+
+export function defersCloudRedirectForEntry(
+  route: Route,
+  { status, requestFailed }: Pick<NeteaseAccountControlState, 'status' | 'requestFailed'>,
+) {
+  return route.kind === 'home' && route.view !== 'onboarding'
+    && (status?.state === 'signed-in' || (status === null && !requestFailed));
+}

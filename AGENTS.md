@@ -40,6 +40,11 @@ This file is the single source of truth for agents entering this repository. Rea
 
 # Development workflow
 
+## Fork customization policy
+
+- Put fork-specific implementations and tests in new files under dedicated directories within the owning app or package. Keep upstream files and default behavior intact so future upstream merges remain straightforward.
+- Prefer existing extension points. If an upstream file must change to register or wire a fork extension, get approval first, then keep the change to minimal wiring. Keep fork-specific logic in the new files and identify every touched upstream file in the handoff.
+
 ## Environment baseline
 
 - Runtime target is Node `~24` and `pnpm@10.33.2`; use Corepack so the pnpm version pinned in `package.json` is selected.

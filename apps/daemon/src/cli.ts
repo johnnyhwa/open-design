@@ -5,6 +5,7 @@ import { basename } from 'node:path';
 import { runDaemonCliStartup, startDaemonRuntime } from './daemon-startup.js';
 import { runLiveArtifactsMcpServer } from './mcp-live-artifacts-server.js';
 import { runArtifactsCli } from './artifacts-cli.js';
+import { runNeteaseAccountCli } from './integrations/netease-account/account-cli.js';
 import { runResource } from './resource-cli.js';
 import { runProjectHandoff } from './handoff-cli.js';
 import { runConnectorsToolCli } from './tools-connectors-cli.js';
@@ -413,6 +414,7 @@ const SUBCOMMAND_MAP = {
   media: runMedia,
   mcp: runMcp,
   amr: runAmr,
+  account: async (args) => { process.exitCode = await runNeteaseAccountCli(args, { daemonBaseUrl: cliDaemonBaseUrl }); },
   collab: runCollab,
   'message-center': runMessageCenter,
   research: runResearch,
@@ -1219,6 +1221,7 @@ function printRootHelp() {
       daemon endpoints the bell UI uses.
 
   od amr <login|status> [args]
+  od account <login|status|logout> [--json]
       Start Vela browser sign-in or inspect the current Vela account through
       the local OpenDesign daemon.
 

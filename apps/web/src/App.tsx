@@ -43,6 +43,8 @@ import type {
 } from '@open-design/contracts';
 import { DEFAULT_UNSELECTED_SCENARIO_PLUGIN_ID, workspaceContextHasWorkspaceIdentity } from '@open-design/contracts';
 import { EntryView } from './components/EntryView';
+import { defersCloudRedirectForEntry, hidesCloudPromotions, NeteaseAccountContext } from './components/netease-account/NeteaseAccountContext';
+import { useNeteaseAccount } from './components/netease-account/useNeteaseAccount';
 import type {
   OptimisticProjectCreationHandoff,
   ProjectTitleHint,
@@ -999,6 +1001,8 @@ export function App() {
 
 function AppInner() {
   const { t, locale } = useI18n();
+  const neteaseAccount = useNeteaseAccount();
+  const hideCloudPromotions = hidesCloudPromotions(neteaseAccount.status);
   const [amrWebOpenFailed, setAmrWebOpenFailed] = useState(false);
   useEffect(() => { const listener = () => setAmrWebOpenFailed(true); window.addEventListener('amr-web-intent-error', listener); return () => window.removeEventListener('amr-web-intent-error', listener); }, []);
   const iframeKeepAlivePool = useIframeKeepAlivePool();
@@ -2521,6 +2525,7 @@ function AppInner() {
     if (status) applyAmrLoginStatus(status, { restartOnSignIn: true });
   }, [applyAmrLoginStatus]);
 
+  const deferCloudRedirect = defersCloudRedirectForEntry(route, neteaseAccount);
   useEffect(() => {
     const usesOpenDesignCloud =
       config.mode === 'daemon'
@@ -2540,7 +2545,7 @@ function AppInner() {
     if (observedPublicShareLink && route.kind === 'project'
       && route.projectId === observedPublicShareLink.projectId
       && route.fileName === observedPublicShareLink.filePath) return;
-    if (!cloudIdentityRejected) return;
+    if (!cloudIdentityRejected || deferCloudRedirect) return;
     if (route.kind === 'home' && route.view === 'onboarding') return;
     loginReturnRouteRef.current = route;
     navigate({ kind: 'home', view: 'onboarding' }, { replace: true });
@@ -2549,6 +2554,7 @@ function AppInner() {
     config.agentId,
     observedPublicShareLink,
     config.mode,
+    deferCloudRedirect,
     route,
     workspaceContextState.failure,
   ]);
@@ -5747,6 +5753,7 @@ function AppInner() {
   const renderSettingsSurface = (presentation: 'modal' | 'page') => (
     <SettingsDialog
       presentation={presentation}
+      hideCloudSignInPromotion={hideCloudPromotions}
       initial={config}
       agents={agents}
       agentsLoading={agentsLoading}
@@ -6252,7 +6259,7 @@ function AppInner() {
     );
   }
   return (
-    <ReferralEntryProvider accountId={isAmrSessionAuthenticated(amrLoginStatus) ? amrLoginStatus?.user?.id ?? amrLoginStatus?.credentialRevision ?? null : null} profile={amrLoginStatus?.profile ?? null}>
+    <ReferralEntryProvider accountId={!hideCloudPromotions && isAmrSessionAuthenticated(amrLoginStatus) ? amrLoginStatus?.user?.id ?? amrLoginStatus?.credentialRevision ?? null : null} profile={amrLoginStatus?.profile ?? null}>
       <div
         className={`workspace-shell workspace-shell--${clientType}`}
         data-client-type={clientType}
@@ -6327,7 +6334,9 @@ function AppInner() {
           <ProjectWorkspaceRecoveryTip />
         ) : null}
         <div className="workspace-shell__body">
-          {appMain}
+          <NeteaseAccountContext.Provider value={neteaseAccount}>
+            {appMain}
+          </NeteaseAccountContext.Provider>
         </div>
       </div>
       {clientType === 'desktop' ? null : (
@@ -6342,7 +6351,7 @@ function AppInner() {
           (`opend.home.*`), so the home view is where they belong: not over a
           project workbench, not over another entry tab, and — since account
           restoration can finish while login is still up — not over onboarding. */}
-      {route.kind === 'home' && route.view === 'home' && (
+      {!hideCloudPromotions && route.kind === 'home' && route.view === 'home' && (
         <>
           <TestCampaignModal
             authenticated={isAmrSessionAuthenticated(amrLoginStatus)}
