@@ -1,0 +1,248 @@
+apps/web/tests/ndsc-workspaces/project-transport.test.ts
+  9841b98f21f8be4f 1-36
+apps/web/src/components/ndsc-workspaces/WorkspaceSwitcher.tsx
+  9841b98f21f8be4f 1-160
+apps/web/src/App.tsx
+  9841b98f21f8be4f 48-49,1007-1012,1053-1054,1174-1183,1210,1739,1782,1946-1947,1960,1969,2079-2085,2864,2872,3734,3739,3746,3794,3826,4225-4226,4228,4303,4326,4329,4464-4470,4764-4765,4768,4790-4791,4793,4863,5336,5343,5346-5347,5524-5525,6138,6284-6285,6385
+packages/contracts/src/api/ndsc-workspaces.ts
+  9841b98f21f8be4f 1-24
+apps/daemon/src/server.ts
+  9841b98f21f8be4f 915-918,3594-3602,8987,9007-9018,9034-9042,9402-9406,9969,9999,10055,12104,12111,15700-15704,18267
+apps/daemon/tests/ndsc-workspaces/project-data-plane.test.ts
+  9841b98f21f8be4f 1-92
+apps/daemon/src/integrations/ndsc-workspaces/project-bindings.ts
+  9841b98f21f8be4f 1-49
+apps/daemon/src/integrations/netease-account/account-cli.ts
+  9841b98f21f8be4f 3,5,12
+apps/daemon/src/integrations/ndsc-workspaces/workspace-cli.ts
+  9841b98f21f8be4f 1-66
+packages/contracts/src/index.ts
+  9841b98f21f8be4f 17
+apps/daemon/src/integrations/ndsc-workspaces/selection.ts
+  9841b98f21f8be4f 1-129
+apps/daemon/src/integrations/netease-account/service.ts
+  9841b98f21f8be4f 3,25-27,37-40,77-78,127,130,132,136-139,142
+apps/daemon/src/routes/ndsc-workspaces/index.ts
+  9841b98f21f8be4f 1-69
+apps/daemon/src/cli.ts
+  9841b98f21f8be4f 25,270,1459-1468,7560-7561,7804-7810
+apps/daemon/src/import-export-routes.ts
+  9841b98f21f8be4f 644,1037,1128
+apps/daemon/src/integrations/netease-account/session-store.ts
+  9841b98f21f8be4f 5,11,14-17,22,25
+apps/daemon/src/routes/project/index.ts
+  9841b98f21f8be4f 166-169,385-389,3370-3406,3987,4162,4544-4548,4581,4659,4891-4892,4954-4979,5002,5773,6020,6992,7066,7167-7168,7183-7186,7197,7321
+apps/daemon/src/integrations/ndsc-workspaces/credential-client.ts
+  9841b98f21f8be4f 1-116
+apps/web/src/components/ndsc-workspaces/project-transport.ts
+  9841b98f21f8be4f 1-50
+apps/web/src/components/ndsc-workspaces/useNdscWorkspace.ts
+  9841b98f21f8be4f 1-99
+apps/daemon/src/integrations/ndsc-workspaces/project-authority.ts
+  9841b98f21f8be4f 1-138
+apps/daemon/tests/ndsc-workspaces/workspace-cli.test.ts
+  9841b98f21f8be4f 1-18
+e2e/ui/netease-account-sign-in.test.ts
+  9841b98f21f8be4f 76,95-96,118,121-131,137-190
+apps/daemon/tests/ndsc-workspaces/project-bindings.test.ts
+  9841b98f21f8be4f 1-49
+apps/web/src/components/EntryShell.tsx
+  9841b98f21f8be4f 722-723,2250,2280
+apps/daemon/src/routes/runs.ts
+  9841b98f21f8be4f 712,1135-1138,1374-1376,2942-2943,2978,2998-3001,3083,3110-3111,3131-3132,3299,3314
+apps/daemon/src/integrations/netease-account/ndsc-client.ts
+  9841b98f21f8be4f 2,6,60-62,95-100
+apps/daemon/src/db.ts
+  9841b98f21f8be4f 36,731,1183,1214
+apps/daemon/tests/ndsc-workspaces/selection.test.ts
+  9841b98f21f8be4f 1-56
+apps/web/src/state/projects.ts
+  9841b98f21f8be4f 2,781,802,808-809,811
+apps/daemon/tests/ndsc-workspaces/project-authority.test.ts
+  9841b98f21f8be4f 1-35
+apps/web/src/components/netease-account/AccountRailMenu.tsx
+  9841b98f21f8be4f 6,38,90-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "2ed92655237f7b74d8559dc005496f520a5cf3a4",
+  "prompts": {
+    "9841b98f21f8be4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27cd1-88a1-7f43-90f5-8468eff167b5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 1827,
+      "total_deletions": 199,
+      "accepted_lines": 1586,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/daemon/tests/ndsc-workspaces/project-authority.test.ts": {
+          "additions": 35,
+          "accepted_lines": 35
+        },
+        "apps/daemon/src/import-export-routes.ts": {
+          "additions": 3,
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 4,
+          "deletions": 4,
+          "accepted_lines": 4
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/project-authority.ts": {
+          "additions": 157,
+          "deletions": 19,
+          "accepted_lines": 138
+        },
+        "apps/daemon/src/server.ts": {
+          "additions": 52,
+          "deletions": 3,
+          "accepted_lines": 51
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscWorkspace.ts": {
+          "additions": 104,
+          "deletions": 5,
+          "accepted_lines": 99
+        },
+        "apps/daemon/src/integrations/netease-account/account-cli.ts": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/ndsc-workspaces/WorkspaceMenu.tsx": {
+          "additions": 63,
+          "deletions": 10
+        },
+        "packages/contracts/src/index.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/tests/ndsc-workspaces/project-transport.test.ts": {
+          "additions": 36,
+          "accepted_lines": 36
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "additions": 80,
+          "deletions": 15,
+          "accepted_lines": 71
+        },
+        "apps/daemon/tests/ndsc-workspaces/selection.test.ts": {
+          "additions": 57,
+          "deletions": 1,
+          "accepted_lines": 56
+        },
+        "apps/web/src/components/ndsc-workspaces/WorkspaceSwitcher.module.css": {
+          "additions": 68,
+          "deletions": 1
+        },
+        "apps/web/src/components/netease-account/AccountRailMenu.tsx": {
+          "additions": 6,
+          "deletions": 2,
+          "accepted_lines": 4
+        },
+        "apps/web/src/state/projects.ts": {
+          "additions": 6,
+          "deletions": 2,
+          "accepted_lines": 6
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/credential-client.ts": {
+          "additions": 118,
+          "deletions": 2,
+          "accepted_lines": 116
+        },
+        "apps/daemon/src/db.ts": {
+          "additions": 4,
+          "accepted_lines": 4
+        },
+        "apps/daemon/src/integrations/netease-account/service.ts": {
+          "additions": 20,
+          "deletions": 4,
+          "accepted_lines": 20
+        },
+        "apps/daemon/src/integrations/netease-account/ndsc-client.ts": {
+          "additions": 11,
+          "deletions": 3,
+          "accepted_lines": 11
+        },
+        "next-env.d.ts": {
+          "additions": 6
+        },
+        "apps/daemon/src/routes/project/index.ts": {
+          "additions": 103,
+          "deletions": 28,
+          "accepted_lines": 100
+        },
+        "apps/daemon/tests/ndsc-workspaces/workspace-cli.test.ts": {
+          "additions": 18,
+          "accepted_lines": 18
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/workspace-cli.ts": {
+          "additions": 66,
+          "accepted_lines": 66
+        },
+        "apps/daemon/tests/ndsc-workspaces/project-data-plane.test.ts": {
+          "additions": 95,
+          "deletions": 3,
+          "accepted_lines": 92
+        },
+        "apps/web/src/components/ndsc-workspaces/project-transport.ts": {
+          "additions": 59,
+          "deletions": 9,
+          "accepted_lines": 50
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/selection.ts": {
+          "additions": 131,
+          "deletions": 2,
+          "accepted_lines": 129
+        },
+        "packages/contracts/src/api/ndsc-workspaces.ts": {
+          "additions": 24,
+          "accepted_lines": 24
+        },
+        "apps/daemon/src/integrations/netease-account/session-store.ts": {
+          "additions": 8,
+          "deletions": 4,
+          "accepted_lines": 8
+        },
+        "apps/web/src/App.tsx": {
+          "additions": 79,
+          "deletions": 36,
+          "accepted_lines": 71
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/project-bindings.ts": {
+          "additions": 49,
+          "accepted_lines": 49
+        },
+        "apps/daemon/src/cli.ts": {
+          "additions": 21,
+          "deletions": 2,
+          "accepted_lines": 21
+        },
+        "apps/daemon/src/routes/runs.ts": {
+          "additions": 22,
+          "deletions": 3,
+          "accepted_lines": 22
+        },
+        "apps/daemon/src/routes/ndsc-workspaces/index.ts": {
+          "additions": 72,
+          "deletions": 3,
+          "accepted_lines": 69
+        },
+        "apps/web/src/components/ndsc-workspaces/WorkspaceSwitcher.tsx": {
+          "additions": 197,
+          "deletions": 37,
+          "accepted_lines": 160
+        },
+        "apps/daemon/tests/ndsc-workspaces/project-bindings.test.ts": {
+          "additions": 49,
+          "accepted_lines": 49
+        }
+      }
+    }
+  }
+}
