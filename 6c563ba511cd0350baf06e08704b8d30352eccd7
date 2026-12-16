@@ -1,0 +1,175 @@
+apps/web/src/components/EntryShell.tsx
+  b75b172a6ad7bfba 80-83,715-716,724-734,769,771,780-782,942,1628,1908,2120-2121,2224-2225,2248,2314-2315,2618-2619,2638-2639,2664,2837,2844,2850,2947-2948,2960,2964-2965,2986,4093,4112-4113,4205
+apps/web/src/components/netease-account/useNeteaseOnboardingCompletion.ts
+  b75b172a6ad7bfba 1-23
+apps/web/src/components/netease-account/NeteaseAccountContext.ts
+  b75b172a6ad7bfba 1-28
+apps/daemon/tests/netease-account/service.test.ts
+  b75b172a6ad7bfba 1-79
+e2e/ui/netease-account-sign-in.test.ts
+  b75b172a6ad7bfba 1-145
+apps/web/src/App.tsx
+  b75b172a6ad7bfba 46-47,1004-1005,2528,2548,2557,5756,6262,6337-6339,6354
+apps/web/src/components/netease-account/useNeteaseAccount.ts
+  b75b172a6ad7bfba 1-116
+AGENTS.md
+  b75b172a6ad7bfba 43-47
+apps/web/src/components/netease-account/copy.ts
+  b75b172a6ad7bfba 1-14
+apps/daemon/tests/netease-account/cli.test.ts
+  b75b172a6ad7bfba 1-20
+apps/web/src/components/SettingsDialog.tsx
+  b75b172a6ad7bfba 458,1507,4549
+packages/contracts/src/api/netease-account/index.ts
+  b75b172a6ad7bfba 1-13
+apps/daemon/src/integrations/netease-account/account-cli.ts
+  b75b172a6ad7bfba 1-60
+apps/web/src/components/netease-account/AccountControl.tsx
+  b75b172a6ad7bfba 1-62
+apps/daemon/src/server.ts
+  b75b172a6ad7bfba 914,10008-10013,18809,18840
+apps/daemon/src/routes/netease-account/index.ts
+  b75b172a6ad7bfba 1-44
+apps/web/src/components/netease-account/AccountRailMenu.tsx
+  b75b172a6ad7bfba 1-89
+apps/web/src/components/netease-account/AccountControl.module.css
+  b75b172a6ad7bfba 1-31
+apps/daemon/src/cli.ts
+  b75b172a6ad7bfba 8,417,1224
+apps/daemon/src/integrations/netease-account/service.ts
+  b75b172a6ad7bfba 1-127
+apps/daemon/tests/netease-account/routes.test.ts
+  b75b172a6ad7bfba 1-31
+packages/contracts/src/index.ts
+  b75b172a6ad7bfba 16
+apps/daemon/src/integrations/netease-account/session-store.ts
+  b75b172a6ad7bfba 1-31
+apps/daemon/src/integrations/netease-account/ndsc-client.ts
+  b75b172a6ad7bfba 1-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "6c563ba511cd0350baf06e08704b8d30352eccd7",
+  "prompts": {
+    "b75b172a6ad7bfba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a278e4-0884-74d3-9b59-93c36d9c64bc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 1158,
+      "total_deletions": 79,
+      "accepted_lines": 1111,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "additions": 156,
+          "deletions": 11,
+          "accepted_lines": 145
+        },
+        "apps/web/src/components/netease-account/AccountControl.tsx": {
+          "additions": 62,
+          "accepted_lines": 62
+        },
+        "apps/web/src/App.tsx": {
+          "additions": 18,
+          "deletions": 9,
+          "accepted_lines": 13
+        },
+        "apps/web/src/components/SettingsDialog.tsx": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/integrations/netease-account/ndsc-client.ts": {
+          "additions": 108,
+          "accepted_lines": 108
+        },
+        "apps/daemon/src/server.ts": {
+          "additions": 9,
+          "accepted_lines": 9
+        },
+        "apps/web/src/components/netease-account/useNeteaseAccount.ts": {
+          "additions": 125,
+          "deletions": 9,
+          "accepted_lines": 116
+        },
+        "apps/web/src/components/netease-account/useNeteaseOnboardingCompletion.ts": {
+          "additions": 23,
+          "accepted_lines": 23
+        },
+        "apps/daemon/src/routes/netease-account/index.ts": {
+          "additions": 45,
+          "deletions": 1,
+          "accepted_lines": 44
+        },
+        "apps/web/src/components/netease-account/AccountRailMenu.tsx": {
+          "additions": 89,
+          "accepted_lines": 89
+        },
+        "apps/web/src/components/netease-account/copy.ts": {
+          "additions": 16,
+          "deletions": 2,
+          "accepted_lines": 14
+        },
+        "apps/daemon/src/integrations/netease-account/service.ts": {
+          "additions": 127,
+          "accepted_lines": 127
+        },
+        "apps/daemon/tests/netease-account/routes.test.ts": {
+          "additions": 31,
+          "accepted_lines": 31
+        },
+        "apps/web/src/components/netease-account/AccountControl.module.css": {
+          "additions": 31,
+          "accepted_lines": 31
+        },
+        "packages/contracts/src/index.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/tests/netease-account/cli.test.ts": {
+          "additions": 20,
+          "accepted_lines": 20
+        },
+        "apps/daemon/src/cli.ts": {
+          "additions": 3,
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/integrations/netease-account/session-store.ts": {
+          "additions": 31,
+          "accepted_lines": 31
+        },
+        "apps/web/src/components/netease-account/NeteaseAccountContext.ts": {
+          "additions": 31,
+          "deletions": 3,
+          "accepted_lines": 28
+        },
+        "packages/contracts/src/api/netease-account/index.ts": {
+          "additions": 13,
+          "accepted_lines": 13
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 74,
+          "deletions": 40,
+          "accepted_lines": 51
+        },
+        "AGENTS.md": {
+          "accepted_lines": 10
+        },
+        "apps/daemon/src/integrations/netease-account/account-cli.ts": {
+          "additions": 60,
+          "accepted_lines": 60
+        },
+        "apps/daemon/tests/netease-account/service.test.ts": {
+          "additions": 82,
+          "deletions": 3,
+          "accepted_lines": 79
+        }
+      }
+    }
+  }
+}
