@@ -1,0 +1,57 @@
+apps/web/src/components/netease-account/NeteaseAccountContext.ts
+  a2f67aa9fbded94d 22-29
+apps/web/src/App.tsx
+  a2f67aa9fbded94d 46,2100-2103,6266,6358
+apps/web/src/components/EntryShell.tsx
+  a2f67aa9fbded94d 81,722-723,2250
+apps/web/src/components/netease-account/copy.ts
+  a2f67aa9fbded94d 4-5,10-11
+e2e/ui/netease-account-sign-in.test.ts
+  a2f67aa9fbded94d 2,7,32-33,50,66,73,76-125,128,165,183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "3cb0b3392880a80fd263fe8bba3e22e6479fcfd6",
+  "prompts": {
+    "a2f67aa9fbded94d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27cc4-9d80-7162-a14e-1c819defebae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 86,
+      "total_deletions": 21,
+      "accepted_lines": 85,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/App.tsx": {
+          "additions": 7,
+          "deletions": 3,
+          "accepted_lines": 7
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "additions": 63,
+          "deletions": 11,
+          "accepted_lines": 62
+        },
+        "apps/web/src/components/netease-account/copy.ts": {
+          "additions": 4,
+          "deletions": 4,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 4,
+          "deletions": 3,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/netease-account/NeteaseAccountContext.ts": {
+          "additions": 8,
+          "accepted_lines": 8
+        }
+      }
+    }
+  }
+}
