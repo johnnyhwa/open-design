@@ -3,6 +3,7 @@ import type { NeteaseAccountProfile } from '@open-design/contracts';
 import { useDismissOnOutsideInteraction } from '../../hooks/useDismissOnOutsideInteraction';
 import { Icon } from '../Icon';
 import { SignOutConfirmDialog } from '../SignOutConfirmDialog';
+import { WorkspaceSwitcher } from '../ndsc-workspaces/WorkspaceSwitcher';
 import styles from './AccountControl.module.css';
 
 type Props = {
@@ -34,6 +35,7 @@ export function AccountRailMenu({ profile, accountLabel, logoutLabel, busy, erro
   );
 
   return (
+    <>
     <section
       ref={containerRef}
       className={`entry-nav-rail__account ${styles.railAccount}${open ? ' is-menu-open' : ''}`}
@@ -85,5 +87,7 @@ export function AccountRailMenu({ profile, accountLabel, logoutLabel, busy, erro
         />
       ) : null}
     </section>
+    <WorkspaceSwitcher key={profile.id} railAnchor={containerRef} />
+    </>
   );
 }

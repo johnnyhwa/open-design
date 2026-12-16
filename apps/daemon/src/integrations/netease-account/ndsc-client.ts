@@ -1,8 +1,9 @@
 import type { NeteaseAccountProfile } from '@open-design/contracts';
+import { parseNdscDeviceCredential, type NdscDeviceCredential } from '../ndsc-workspaces/credential-client.js';
 
 type Attempt = { deviceCode: string; userCode: string; verificationUrl: string; expiresAt: number };
 type Exchange = { state: 'pending' } | { state: 'limited'; seconds: number }
-  | { state: 'denied' } | { state: 'expired' } | { state: 'success'; profile: NeteaseAccountProfile };
+  | { state: 'denied' } | { state: 'expired' } | { state: 'success'; profile: NeteaseAccountProfile; credential: NdscDeviceCredential | null };
 
 export function parseNeteaseOrigin(value: string, development: boolean): string {
   const parsed = new URL(value);
@@ -56,7 +57,9 @@ async function boundedJson(response: Response): Promise<unknown> {
 export function createNdscAccountClient(origin: string, request = fetch, now = Date.now) {
   function post(endpoint: 'start' | 'exchange', body: object, signal: AbortSignal) {
     return request(origin + '/api/app-authorization/' + endpoint, {
-      method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', redirect: 'error', headers: endpoint === 'exchange'
+        ? { 'Content-Type': 'application/json', 'X-NDSC-OpenDesign-Workspace': '1' }
+        : { 'Content-Type': 'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     });
   }
@@ -89,7 +92,12 @@ export function createNdscAccountClient(origin: string, request = fetch, now = D
     async exchange(deviceCode: string, signal: AbortSignal): Promise<Exchange> {
       const response = await post('exchange', { deviceCode }, signal);
       if (response.status === 200) {
-        return { state: 'success', profile: parseNeteaseProfile(await boundedJson(response), now()) };
+        const value = await boundedJson(response);
+        return {
+          state: 'success',
+          profile: parseNeteaseProfile(value, now()),
+          credential: isRecord(value) ? parseNdscDeviceCredential(value.appSession, now()) : null,
+        };
       }
       void response.body?.cancel().catch(() => {});
       switch (response.status) {

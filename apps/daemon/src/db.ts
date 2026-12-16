@@ -33,6 +33,7 @@ import { migrateCommentRelayOutbox } from './collab/comment-relay-outbox.js';
 import { migratePublicFilePublications } from './collab/public-file-publication-store.js';
 import { migrateCommentInboundStore } from './collab/comment-inbound-store.js';
 import { migrateOwnedContentSync } from './collab/owned-content-store.js';
+import { migrateNdscProjectBindings } from './integrations/ndsc-workspaces/project-bindings.js';
 import { migrateAmrTerminalReportOutbox } from './storage/amr-terminal-report-outbox.js';
 import {
   collapseWorkspaceProjectHomes,
@@ -727,6 +728,7 @@ function migrate(db: SqliteDb): void {
   migratePublicFilePublications(db);
   migrateCommentInboundStore(db);
   migrateOwnedContentSync(db);
+  migrateNdscProjectBindings(db);
 }
 
 /**
@@ -1178,6 +1180,7 @@ export function listProjects(db: SqliteDb) {
     .prepare(
       `SELECT ${PROJECT_COLS}
          FROM projects
+        WHERE NOT EXISTS (SELECT 1 FROM ndsc_project_bindings AS ndsc WHERE ndsc.project_id = projects.id)
         ORDER BY updated_at DESC`,
     )
     .all() as DbRow[];
@@ -1208,6 +1211,7 @@ export function listUnboundProjects(db: SqliteDb) {
          FROM projects p
          LEFT JOIN workspace_projects wp ON wp.project_id = p.id
         WHERE wp.project_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM ndsc_project_bindings AS ndsc WHERE ndsc.project_id = p.id)
         ORDER BY p.updated_at DESC`,
     )
     .all() as DbRow[];

@@ -73,7 +73,7 @@ test('disabling OpenID leaves the upstream Cloud sign-in available', async ({ pa
   await expect(page.getByRole('button', { name: /Sign in with OpenID|OpenID登录/i })).toHaveCount(0);
 });
 
-test('Home prefers OpenID without signing out of Cloud or hiding its workspace elsewhere', async ({ page }) => {
+test('OpenID hides Cloud account chrome across entry pages without signing out of Cloud', async ({ page }) => {
   await applyStandardMocks(page);
   await mockAmrPersonalWorkspace(page);
   await page.addInitScript(() => {
@@ -92,7 +92,8 @@ test('Home prefers OpenID without signing out of Cloud or hiding its workspace e
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await ensureRailOpen(page);
-  const workspace = page.getByTestId('workspace-switcher');
+  const workspace = page.locator('[data-testid="workspace-switcher"]:not([data-workspace-source="ndsc"])');
+  const internalWorkspace = page.locator('[data-testid="workspace-switcher"][data-workspace-source="ndsc"]');
   const cloudAccount = page.getByTestId('entry-nav-account');
   const credits = page.getByTestId('entry-top-right-credits');
   const referral = page.getByTestId('referral-entry');
@@ -114,15 +115,79 @@ test('Home prefers OpenID without signing out of Cloud or hiding its workspace e
   const openIdAccount = page.getByRole('button', { name: 'OpenID Member' });
   await expect(openIdAccount).toBeVisible();
   await expect(openIdLogin).toHaveCount(0);
+  await expect(internalWorkspace).toBeVisible();
   for (const control of cloudControls) await expect(control).toHaveCount(0);
 
-  await page.getByTestId('entry-nav-drafts').click();
-  await expect(page).toHaveURL((url) => url.pathname === '/drafts');
-  await expect(workspace).toBeVisible();
-  await expect(cloudAccount).toBeVisible();
+  for (const [destination, path] of [
+    ['drafts', '/drafts'],
+    ['design-systems', '/design-systems'],
+    ['plugins', '/plugins'],
+  ]) {
+    await page.getByTestId(`entry-nav-${destination}`).click();
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    await expect(openIdAccount).toBeVisible();
+    await expect(internalWorkspace).toBeVisible();
+    for (const control of cloudControls) await expect(control).toHaveCount(0);
+  }
   await page.getByTestId('entry-nav-home').click();
   await expect(openIdAccount).toBeVisible();
   await expect(cloudAccount).toHaveCount(0);
+});
+
+test('OpenID alone switches internal workspaces in the original rail position', async ({ page }) => {
+  await applyStandardMocks(page);
+  await routeSignedOutVelaStatus(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('open-design:locale', 'zh-CN');
+    localStorage.setItem('open-design:locale-source', 'manual');
+  });
+  const workspaceId = '36cad3e9-440f-47af-bc57-14c866ee73a4';
+  const managementUrl = 'https://ndsc.example.test/opendesign';
+  let selection: { kind: 'local' } | { kind: 'ndsc'; workspaceId: string } = { kind: 'local' };
+  await page.route('**/api/account/status', (route) => route.fulfill({ json: {
+    state: 'signed-in',
+    profile: { id: 'netease:test', displayName: 'OpenID Member', avatarUrl: null, expiresAt: Date.now() + 60_000 },
+  } }));
+  await page.route('**/api/account/workspaces', (route) => route.fulfill({ json: {
+    items: [{ id: workspaceId, name: '前端开发', role: 'member' }],
+    managementUrl,
+  } }));
+  await page.route('**/api/account/workspaces/current', (route) => {
+    if (route.request().method() === 'PUT') selection = route.request().postDataJSON();
+    return route.fulfill({ json: selection });
+  });
+  await page.route(`**/api/account/workspaces/${workspaceId}/projects`, (route) =>
+    route.fulfill({ json: { projects: [] } }));
+
+  await page.goto('/drafts', { waitUntil: 'domcontentloaded' });
+  await ensureRailOpen(page);
+  const railGroup = page.locator('.entry-nav-rail__group');
+  const trigger = railGroup.locator(':scope > :first-child').getByTestId('workspace-switcher');
+  await expect(trigger).toHaveText(/本地项目/);
+  await expect(page.getByTestId('workspace-chrome-account-actions').getByRole('button', { name: /工作空间：/ })).toHaveCount(0);
+  await trigger.click();
+  const menu = railGroup.getByRole('menu', { name: '工作空间' });
+  await expect(menu.getByRole('menuitem', { name: '本地项目' })).toHaveAttribute('aria-current', 'true');
+  const projectsRequested = page.waitForRequest(`**/api/account/workspaces/${workspaceId}/projects`);
+  await menu.getByRole('menuitem', { name: '前端开发' }).click();
+  await projectsRequested;
+  await expect(trigger).toHaveText(/前端开发/);
+  await expect(menu).toHaveCount(0);
+  await trigger.click();
+  const current = menu.getByRole('menuitem', { name: '前端开发' });
+  await expect(current).toHaveAttribute('aria-current', 'true');
+  await current.focus();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.context().route(managementUrl, (route) => route.fulfill({ body: 'NDSC workspace settings' }));
+  await trigger.click();
+  const create = menu.getByRole('menuitem', { name: '新建工作空间' });
+  await expect(create).toHaveAttribute('href', managementUrl);
+  const [ndscPage] = await Promise.all([page.waitForEvent('popup'), create.click()]);
+  await expect(ndscPage).toHaveURL(managementUrl);
+  await ndscPage.close();
+  await expect(trigger).toHaveText(/前端开发/);
 });
 
 test('signing into OpenID hides Cloud promotions in Models and Providers and Home', async ({ page }) => {

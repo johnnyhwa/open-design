@@ -1,4 +1,5 @@
 import type { QueuedSubmissionRequest, UserSubmissionReceipt } from "@open-design/contracts";
+import { NDSC_WORKSPACE_HEADER } from '@open-design/contracts';
 // Project / conversation / message / tab persistence — backed by the
 // daemon's SQLite store. All writes round-trip through HTTP so projects
 // stay coherent across multiple browser tabs and across restarts.
@@ -777,6 +778,7 @@ export async function createProject(
      */
     exampleReference?: CreateProjectExampleReference;
     workspaceContext?: WorkspaceCollabContext | null;
+    ndscWorkspaceId?: string | null;
   },
   retryOptions: CreateProjectRetryOptions = {},
 ): Promise<{ project: Project; conversationId: string; appliedPluginSnapshotId?: string }> {
@@ -797,14 +799,16 @@ export async function createProject(
     // vela's authority check before any row is inserted, so replaying the same
     // client-provided id is idempotent, never a duplicate project.
     const id = input.id ?? randomUUID();
+    const { ndscWorkspaceId, ...projectInput } = input;
     for (let attempt = 0; ; attempt += 1) {
       const resp = await fetch('/api/projects', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(input.workspaceContext ? workspaceProjectHeaders(input.workspaceContext) : {}),
+          ...(ndscWorkspaceId ? { [NDSC_WORKSPACE_HEADER]: ndscWorkspaceId }
+            : input.workspaceContext ? workspaceProjectHeaders(input.workspaceContext) : {}),
         },
-        body: JSON.stringify({ id, ...omitWorkspaceContext(input) }),
+        body: JSON.stringify({ id, ...omitWorkspaceContext(projectInput) }),
       });
       if (resp.ok) {
         const created = (await resp.json()) as {

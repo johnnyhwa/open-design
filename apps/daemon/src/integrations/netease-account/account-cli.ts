@@ -1,13 +1,15 @@
 import { parseArgs } from 'node:util';
 import type { NeteaseAccountStatus } from '@open-design/contracts';
+import { runNdscWorkspaceCli } from '../ndsc-workspaces/workspace-cli.js';
 
-const usage = 'Usage: od account <login|status|logout> [--daemon-url <url>] [--json]';
+const usage = 'Usage: od account <login|status|logout|workspace> [--daemon-url <url>] [--json]';
 
 export async function runNeteaseAccountCli(args: string[], dependencies: {
   daemonBaseUrl: (flags: { 'daemon-url'?: string }) => Promise<string>;
   request?: typeof fetch;
   write?: (value: string) => unknown;
 }): Promise<number> {
+  if (args[0] === 'workspace') return runNdscWorkspaceCli(args.slice(1), dependencies);
   const write = dependencies.write ?? ((value) => process.stdout.write(value));
   const request = dependencies.request ?? fetch;
   const json = args.includes('--json');

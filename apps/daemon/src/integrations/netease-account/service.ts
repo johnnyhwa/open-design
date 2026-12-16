@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { NeteaseAccountStatus } from '@open-design/contracts';
+import { createNdscWorkspaceClient, type NdscWorkspaceSession } from '../ndsc-workspaces/credential-client.js';
 import { createNdscAccountClient, parseNeteaseOrigin } from './ndsc-client.js';
 import { createNeteaseSessionStore } from './session-store.js';
 
@@ -21,7 +22,9 @@ export function createNeteaseAccountService(options: {
   }
   const store = origin ? createNeteaseSessionStore(options.dataDir, origin, now) : null;
   const client = origin ? createNdscAccountClient(origin, options.request, now) : null;
-  const profile = store?.read();
+  const stored = store?.read();
+  const profile = stored?.profile;
+  let credential = stored?.credential ?? null;
   const invalidConfiguration = Boolean(options.origin) && !client;
   let current: NeteaseAccountStatus = profile ? { state: 'signed-in', profile }
     : invalidConfiguration ? { state: 'error', reason: 'unavailable' }
@@ -31,7 +34,10 @@ export function createNeteaseAccountService(options: {
   let closed = false;
 
   function status(): NeteaseAccountStatus {
-    if (current.state === 'signed-in' && current.profile.expiresAt <= now()) current = { state: 'signed-out' };
+    if (current.state === 'signed-in' && current.profile.expiresAt <= now()) {
+      credential = null;
+      current = { state: 'signed-out' };
+    }
     if (current.state === 'pending' && current.expiresAt <= now()) {
       abort();
       current = { state: 'error', reason: 'expired' };
@@ -68,7 +74,8 @@ export function createNeteaseAccountService(options: {
         }
         if (result.state === 'success') {
           const profile = { ...result.profile, expiresAt: Math.min(result.profile.expiresAt, now() + 28_800_000) };
-          store!.write(profile);
+          store!.write(profile, result.credential);
+          credential = result.credential;
           current = { state: 'signed-in', profile };
           return;
         }
@@ -117,11 +124,20 @@ export function createNeteaseAccountService(options: {
   }
 
   function logout(): NeteaseAccountStatus {
+    const session = workspaceSession();
     abort();
     store?.clear();
+    credential = null;
     if (client) current = { state: 'signed-out' };
+    if (session) void createNdscWorkspaceClient(options.request).revoke(session).catch(() => {});
     return status();
   }
 
-  return { status, start, cancel, logout, close() { closed = true; abort(); } };
+  function workspaceSession(): NdscWorkspaceSession | null {
+    const account = status();
+    return !closed && origin && account.state === 'signed-in' && credential && credential.expiresAt > now()
+      ? { origin, actorId: account.profile.id, token: credential.token } : null;
+  }
+
+  return { status, start, cancel, logout, workspaceSession, close() { closed = true; abort(); } };
 }

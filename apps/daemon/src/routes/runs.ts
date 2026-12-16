@@ -709,6 +709,7 @@ export interface RegisterRunRoutesDeps {
   enforceWorkspaceProjectMutation?: BoundWorkspaceResourceMutationGate;
   /** Fresh exact authority for run reads/cancel after resolving run.projectId. */
   authorizeProjectRequest?: AuthorizeProjectRequest;
+  ndscProjectAuthority?: Pick<import('../integrations/ndsc-workspaces/project-authority.js').NdscProjectAuthority, 'binding' | 'watch'>;
   /**
    * Paired with `enforceWorkspaceProjectMutation` above: the SAME
    * `workspace_projects` binding lookups project's own mutation routes
@@ -1131,6 +1132,10 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     res: ApiResponse,
     projectId: string,
   ): Promise<{ ok: true; authorizedBoundMutation: boolean } | { ok: false }> {
+    if (ctx.ndscProjectAuthority?.binding(projectId)) {
+      const allowed = await ctx.authorizeProjectRequest?.(req, res, projectId, { mode: 'write', capability: 'writeFiles' });
+      return allowed ? { ok: true, authorizedBoundMutation: true } : { ok: false };
+    }
     if (!ctx.projectStore || !ctx.authorizeProjectRequest) {
       return { ok: true, authorizedBoundMutation: false };
     }
@@ -1366,6 +1371,9 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     },
   ): Promise<boolean> {
     if (!run.projectId || !ctx.authorizeProjectRequest) return true;
+    if (ctx.ndscProjectAuthority?.binding(run.projectId)) {
+      return ctx.authorizeProjectRequest(req, res, run.projectId, options);
+    }
 
     // Once a run exists, status/stream/cancel are local lifecycle operations.
     // Headerless CLI/MCP/browser callers must not lose access merely because
@@ -2931,7 +2939,8 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     if (!local.ok) {
       return sendApiError(res, 403, 'FORBIDDEN', local.message, { details: local.details });
     }
-    const activeRunCount = design.runs.list({ status: 'active' }).length;
+    const activeRunCount = design.runs.list({ status: 'active' }).filter((run) =>
+      !run.projectId || !ctx.ndscProjectAuthority?.binding(run.projectId)).length;
     res.setHeader('Cache-Control', 'no-store');
     res.json({ activeRunCount });
   });
@@ -2966,6 +2975,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     }
     const requestContext = workspaceResourceContextFromRequest(req);
     const body = await ctx.runNotices.read(after, async (notice) => {
+      if (ctx.ndscProjectAuthority?.binding(notice.projectId)) return false;
       const binding = ctx.projectStore?.getWorkspaceProjectByProjectId(db, notice.projectId);
       if (!binding) return true;
       if (requestContext === null || !ctx.authorizeProjectRequest) return false;
@@ -2985,7 +2995,10 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
 
   app.get('/api/runs', async (req: ApiRequest, res: ApiResponse) => {
     const { projectId, conversationId, status } = req.query;
-    const runs = design.runs.list({ projectId, conversationId, status });
+    const ndscProjectId = typeof projectId === 'string' && ctx.ndscProjectAuthority?.binding(projectId) ? projectId : null;
+    if (ndscProjectId && !await ctx.authorizeProjectRequest?.(req, res, ndscProjectId, { mode: 'read' })) return;
+    const runs = design.runs.list({ projectId, conversationId, status }).filter((run) =>
+      run.projectId === ndscProjectId || !run.projectId || !ctx.ndscProjectAuthority?.binding(run.projectId));
     let visibleRuns = runs;
     if (typeof projectId === 'string' && projectId) {
       const binding =
@@ -3067,7 +3080,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     res.json(body);
   });
 
-  app.get('/api/runs/by-plugin-workflow/:workflowId', (req: ApiRequest, res: ApiResponse) => {
+  app.get('/api/runs/by-plugin-workflow/:workflowId', async (req: ApiRequest, res: ApiResponse) => {
     let pluginWorkflowId: string;
     try {
       pluginWorkflowId = validatePluginWorkflowId(req.params.workflowId);
@@ -3094,6 +3107,8 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
         'plugin workflow run not found',
       );
     }
+    if (run.projectId && ctx.ndscProjectAuthority?.binding(run.projectId) &&
+        !await authorizeRunProject(req, res, run, { mode: 'read' })) return;
     res.json({
       runId: run.id,
       projectId: run.projectId,
@@ -3113,6 +3128,8 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     const runId = routeParamId(req);
     if (!runId) return sendApiError(res, 400, 'BAD_REQUEST', 'run id missing');
     const requestedRun = design.runs.get(runId);
+    if (requestedRun?.projectId && ctx.ndscProjectAuthority?.binding(requestedRun.projectId) &&
+        !await authorizeRunProject(req, res, requestedRun, { mode: 'read' })) return;
     let task;
     try {
       task = getStrategyTaskExecutionByRunId(db, runId);
@@ -3279,6 +3296,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
       run,
       { mode: 'read', allowNavigationQuery: true },
     )) return;
+    if (run.projectId) ctx.ndscProjectAuthority?.watch(req, res, run.projectId);
     design.runs.stream(run, req, res);
   });
 
@@ -3293,6 +3311,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
       run,
       { mode: 'read', allowNavigationQuery: true },
     )) return;
+    if (run.projectId) ctx.ndscProjectAuthority?.watch(req, res, run.projectId);
     const { encodeOdEventForAgui } = await import('@open-design/agui-adapter');
     const sse = createSseResponse(res);
     const lastEventId = Number(req.get('Last-Event-ID') || req.query.after || 0);

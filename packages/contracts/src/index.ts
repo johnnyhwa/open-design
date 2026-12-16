@@ -14,6 +14,7 @@ export * from './api/attribution.js';
 export * from './api/amrWallet.js';
 export * from './api/amr-auth.js';
 export * from './api/netease-account/index.js';
+export * from './api/ndsc-workspaces.js';
 export * from './api/amr-web-intent.js';
 export * from './api/automations.js';
 export * from './api/artifacts.js';

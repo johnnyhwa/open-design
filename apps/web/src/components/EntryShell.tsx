@@ -719,8 +719,8 @@ export function EntryShell({
   // view from the route rather than keeping it in component state.
   const route = useRoute();
   const view: EntryViewKind = route.kind === 'home' ? route.view : 'home';
-  const hideHomeCloudAccount = view === 'home' && hidesCloudHomeAccount(neteaseAccount, amrLoggedIn === true);
-  const hideCloudPromotions = hideHomeCloudAccount || hidesCloudPromotions(neteaseAccount.status);
+  const hideCloudPromotions = hidesCloudPromotions(neteaseAccount.status)
+    || (view === 'home' && hidesCloudHomeAccount(neteaseAccount, amrLoggedIn === true));
   const [inviteSignInRequest, setInviteSignInRequest] = useState<'start' | 'waiting' | null>(null);
   const [explicitCloudSignIn, setExplicitCloudSignIn] = useState(false);
   const cloudSignInRequested = explicitCloudSignIn || inviteSignInRequest !== null;
@@ -2247,7 +2247,7 @@ export function EntryShell({
               ) : null}
             </>
           ) : null}</> : null}
-          context={hideHomeCloudAccount ? null : railWorkspaceContext}
+          context={hideCloudPromotions ? null : railWorkspaceContext}
           billing={workspaceBilling}
           billingResponse={workspaceBillingResponse}
           balanceUsd={workspaceBalanceUsd}
@@ -2277,7 +2277,7 @@ export function EntryShell({
           recentProjectOwnerMemberIds={teamProjectOwnerMemberIds}
           onRecentProjectShared={markProjectShared}
           onRecentProjectShareFailed={markProjectShareFailed}
-          priorityAnnouncementActive={view === 'home' && goPlanSunsetMessagePending}
+          priorityAnnouncementActive={!hideCloudPromotions && view === 'home' && goPlanSunsetMessagePending}
           onPriorityAnnouncementPendingChange={setGoPlanSunsetMessagePending}
           priorityAnnouncementCurrentPlanId={deepSeekCampaignPlan}
           priorityAnnouncementAmrProfile={amrProfile}

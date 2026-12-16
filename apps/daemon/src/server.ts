@@ -912,6 +912,10 @@ import { freezeAndRenderChatArtifactCovers } from './chat-artifacts/cover.js';
 import { setMessageArtifactHtmlVersionIds } from './chat-artifacts/store.js';
 import { registerVelaRoutes } from './routes/vela.js';
 import { registerNeteaseAccountRoutes } from './routes/netease-account/index.js';
+import { isLocalNdscRequest, registerNdscWorkspaceRoutes, sendNdscWorkspaceError } from './routes/ndsc-workspaces/index.js';
+import { createNdscWorkspaceSelection } from './integrations/ndsc-workspaces/selection.js';
+import { createNdscProjectAuthority } from './integrations/ndsc-workspaces/project-authority.js';
+import { bindNdscProject, getNdscProjectBinding, listNdscProjectIds } from './integrations/ndsc-workspaces/project-bindings.js';
 import { registerFinalizeRoutes, registerImportRoutes, registerProjectExportRoutes } from './import-export-routes.js';
 import { registerHandoffRoutes } from './routes/handoff.js';
 
@@ -3587,6 +3591,15 @@ export async function startServer({
     previousLogPath: resolveDaemonPreviousLogPath(runtime),
   });
   const db = openDatabase(PROJECT_ROOT, { dataDir: RUNTIME_DATA_DIR });
+  const ndscWorkspaces = createNdscWorkspaceSelection({
+    dataDir: RUNTIME_DATA_DIR,
+    session: () => neteaseAccount.workspaceSession(),
+  });
+  const ndscProjectAuthority = createNdscProjectAuthority(
+    ndscWorkspaces,
+    (request) => isLocalNdscRequest(request, resolvedPort),
+    (projectId) => getNdscProjectBinding(db, projectId),
+  );
   daemonHealth?.setStorageProbe(() => readSqlitePageStats({ db, file: db.name }));
   const amrTerminalReportOutbox = createAmrTerminalReportOutboxStore(db);
   // P0-24 N10: notices for turns that end while this process runs (never replayed).
@@ -8971,7 +8984,7 @@ export async function startServer({
     isProjectReceivingContent: (projectId) => ownedContentSync?.isApplying(projectId) ?? false,
     sendApiError,
   });
-  const authorizeProjectRequest = process.env.OD_WORKSPACE_CONTEXT_SOURCE?.trim() === 'vela'
+  const authorizeOriginalProjectRequest = process.env.OD_WORKSPACE_CONTEXT_SOURCE?.trim() === 'vela'
     ? createVerifiedProjectRequestAuthority({
         localAuthority: localProjectRequestAuthority,
         getBinding: (projectId) => getWorkspaceProjectByProjectId(db, projectId),
@@ -8991,6 +9004,18 @@ export async function startServer({
         sendApiError,
       })
     : localProjectRequestAuthority;
+  const authorizeProjectRequest: typeof authorizeOriginalProjectRequest = async (request, response, projectId, options) => {
+    try {
+      if (await ndscProjectAuthority.check(request, projectId)) {
+        response.setHeader('Cache-Control', 'no-store');
+        return true;
+      }
+    } catch (error) {
+      sendNdscWorkspaceError(response, error);
+      return false;
+    }
+    return authorizeOriginalProjectRequest(request, response, projectId, options);
+  };
   // Legacy registrars still receive the historical bound mutation-gate shape,
   // but production delegates it to the same central authorizer as newer route
   // modules. This keeps placeholder stamps authoritative across Figma import,
@@ -9006,6 +9031,15 @@ export async function startServer({
     options,
     runId,
   ) => {
+    if (ndscProjectAuthority.binding(projectId)) {
+      try {
+        await ndscProjectAuthority.checkTool(runId, projectId);
+        return { workspace: null };
+      } catch (error) {
+        sendNdscWorkspaceError(res, error);
+        return null;
+      }
+    }
     const binding = getWorkspaceProjectByProjectId(db, projectId);
     const run = binding?.workspaceId ? design.runs.get(runId) : null;
     if (binding?.workspaceId && (!run || run.projectId !== projectId)) {
@@ -9365,6 +9399,11 @@ export async function startServer({
   });
   registerProjectRoutes(app, {
     db,
+    ndscProjects: {
+      authority: ndscProjectAuthority,
+      bind: (projectId, binding) => bindNdscProject(db, projectId, binding),
+      list: (binding) => listNdscProjectIds(db, binding).flatMap((projectId) => getProject(db, projectId) ?? []),
+    },
     publicFileMutations,
     stopPublicFilesBeforeDelete,
     design,
@@ -9927,6 +9966,7 @@ export async function startServer({
   });
   app.use('/frames', express.static(FRAMES_DIR));
   registerProjectExportRoutes(app, {
+    pinNdscPreview: ndscProjectAuthority.pinPreview,
     db,
     http: httpDeps,
     paths: pathDeps,
@@ -9956,6 +9996,7 @@ export async function startServer({
   });
   registerProjectFileRoutes(app, {
     db,
+    ndscProjectAuthority,
     isProjectEditingBusy: (projectId) => design.runs.list().some((run) =>
       run.projectId === projectId && !design.runs.isTerminal(run.status)),
     publicFileMutations,
@@ -10011,6 +10052,7 @@ export async function startServer({
     development: process.env.NODE_ENV !== 'production',
     getPort: () => resolvedPort,
   });
+  registerNdscWorkspaceRoutes(app, { service: ndscWorkspaces, getPort: () => resolvedPort });
   const velaRoutesLifecycle = registerVelaRoutes(app, {
     paths: { RUNTIME_DATA_DIR },
     appConfig: { readAppConfig },
@@ -12059,12 +12101,14 @@ export async function startServer({
     if (toolTokenGrant && toolRunWorkspaceActor) {
       toolRunWorkspaceActors.set(runId, toolRunWorkspaceActor);
     }
+    if (toolTokenGrant && typeof projectId === 'string') ndscProjectAuthority.pinTool(runId, projectId);
     let toolTokenRevoked = false;
     const revokeToolToken = (reason) => {
       if (toolTokenRevoked || !toolTokenGrant) return;
       toolTokenRevoked = true;
       toolTokenRegistry.revokeToken(toolTokenGrant.token, reason);
       toolRunWorkspaceActors.delete(runId);
+      ndscProjectAuthority.unpinTool(runId);
     };
     // The async startup phase below (compose prompt, prepare prompt file,
     // probe models, …) has many awaits and no blanket try/finally; an
@@ -15653,7 +15697,11 @@ export async function startServer({
         // same project from overwriting each other's transcript or final HTML.
         // Spec: artifacts/<projectId>/<runId>/transcript.ndjson(.gz).
         const critiqueProjectKey = typeof projectId === 'string' && projectId ? projectId : critiqueRunId;
-        const critiqueArtifactDir = path.join(ARTIFACTS_DIR, critiqueProjectKey, critiqueRunId);
+        const critiqueArtifactDir = path.join(
+          ndscProjectAuthority.binding(critiqueProjectKey) ? CRITIQUE_ARTIFACTS_DIR : ARTIFACTS_DIR,
+          critiqueProjectKey,
+          critiqueRunId,
+        );
         const stdoutIterable = (async function* () {
           for await (const chunk of child.stdout) yield String(chunk);
         })();
@@ -18216,6 +18264,7 @@ export async function startServer({
 
   registerRunRoutes(app, {
     db,
+    ndscProjectAuthority,
     design,
     runNotices,
     resources: { listAllSkillLikeEntries },

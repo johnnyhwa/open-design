@@ -22,7 +22,7 @@ import { BYOK_OPENCODE_AGENT_ID } from './runtimes/byok-opencode.js';
 import { redactSecrets } from './connectionTest.js';
 import { SidecarFactory } from '@open-design/sidecar';
 import { APP_KEYS, SIDECAR_MESSAGES } from '@open-design/sidecar-proto';
-import { EXPORT_FORMATS, EXPORT_IMAGE_FORMATS, mediaFailureNextStep, parseApiFailureDetail } from '@open-design/contracts';
+import { EXPORT_FORMATS, EXPORT_IMAGE_FORMATS, isNdscWorkspaceId, mediaFailureNextStep, NDSC_WORKSPACE_HEADER, parseApiFailureDetail } from '@open-design/contracts';
 import type { ArtifactLintFinding, LintArtifactCliResultEnvelope, LintArtifactResponse, LintFailOn } from '@open-design/contracts';
 import { buildExportCliRequestBody, buildExportCliResultEnvelope, resolveExportCliDeckMode } from './export-cli-request.js';
 import { exportRoutePath } from './export-cli-routing.js';
@@ -267,6 +267,7 @@ const PROJECT_STRING_FLAGS = new Set([
 ]);
 const PROJECT_RESOURCE_STRING_FLAGS = new Set([
   ...PROJECT_STRING_FLAGS,
+  'ndsc-workspace',
   'workspace',
   'workspace-member',
 ]);
@@ -1455,6 +1456,16 @@ function workspaceHeadersFromExplicitFlags(flags, required = false) {
       : typeof flags?.member === 'string'
         ? flags.member.trim()
         : '';
+  if (flags?.['ndsc-workspace'] !== undefined) {
+    const internal = flags['ndsc-workspace'];
+    if (required || workspaceId || workspaceMemberId || !isNdscWorkspaceId(internal)) {
+      exitWithStructuredError({
+        code: 'invalid-ndsc-workspace-scope',
+        message: 'pass a valid --ndsc-workspace <id> without Vela workspace flags',
+      });
+    }
+    return { [NDSC_WORKSPACE_HEADER]: internal };
+  }
   if (workspaceId && workspaceMemberId) {
     return {
       'x-od-workspace-id': workspaceId,
@@ -7546,6 +7557,8 @@ Common options:
   --workspace <id>     Exact Workspace for bound project requests.
   --workspace-member <id>
                        Exact caller membership for bound project requests.
+  --ndsc-workspace <id>
+                       Exact internal workspace; cannot be combined with Vela workspace flags.
   --json               Emit the raw daemon JSON response.`);
 }
 
@@ -7788,7 +7801,13 @@ Common options:
       // workspace-scoped endpoint as the implicit path.
       let listResp: any = null;
       let scopeHeaders: Record<string, string> = {};
-      if (explicitWorkspaceHeaders) {
+      if (typeof flags['ndsc-workspace'] === 'string') {
+        scopeHeaders = workspaceHeaders;
+        listResp = await fetch(
+          `${base}/api/account/workspaces/${encodeURIComponent(flags['ndsc-workspace'])}/projects`,
+          { headers: scopeHeaders },
+        );
+      } else if (explicitWorkspaceHeaders) {
         const workspaceId = String(flags.workspace).trim();
         scopeHeaders = explicitWorkspaceHeaders;
         listResp = await fetch(

@@ -45,6 +45,8 @@ import { DEFAULT_UNSELECTED_SCENARIO_PLUGIN_ID, workspaceContextHasWorkspaceIden
 import { EntryView } from './components/EntryView';
 import { defersCloudRedirectForEntry, hidesCloudHomeAccount, hidesCloudPromotions, NeteaseAccountContext } from './components/netease-account/NeteaseAccountContext';
 import { useNeteaseAccount } from './components/netease-account/useNeteaseAccount';
+import { NdscWorkspaceContext, useNdscWorkspace } from './components/ndsc-workspaces/useNdscWorkspace';
+import { listNdscProjects } from './components/ndsc-workspaces/project-transport';
 import type {
   OptimisticProjectCreationHandoff,
   ProjectTitleHint,
@@ -1002,6 +1004,12 @@ export function App() {
 function AppInner() {
   const { t, locale } = useI18n();
   const neteaseAccount = useNeteaseAccount();
+  const ndscWorkspace = useNdscWorkspace(neteaseAccount.status?.state === 'signed-in' ? neteaseAccount.status.profile.id : null);
+  const ndscWorkspaceId = ndscWorkspace.selection.kind === 'ndsc' ? ndscWorkspace.selection.workspaceId : null;
+  const ndscProjectListKey = ndscWorkspaceId
+    ? JSON.stringify(['ndsc-projects', ndscWorkspace.actorId, ndscWorkspaceId]) : null;
+  const ndscScopeRef = useRef({ id: ndscWorkspaceId, key: ndscProjectListKey, loading: ndscWorkspace.loading });
+  ndscScopeRef.current = { id: ndscWorkspaceId, key: ndscProjectListKey, loading: ndscWorkspace.loading };
   const hideCloudPromotions = hidesCloudPromotions(neteaseAccount.status);
   const [amrWebOpenFailed, setAmrWebOpenFailed] = useState(false);
   useEffect(() => { const listener = () => setAmrWebOpenFailed(true); window.addEventListener('amr-web-intent-error', listener); return () => window.removeEventListener('amr-web-intent-error', listener); }, []);
@@ -1042,6 +1050,8 @@ function AppInner() {
   workspaceContextStateRef.current = workspaceContextState;
   const listCurrentWorkspaceProjects = useCallback(
     (options?: { throwOnError?: boolean; workspaceView?: WorkspaceProjectListView }) => {
+      const scope = ndscScopeRef.current;
+      if (scope.id) return listNdscProjects(scope.id);
       const context = workspaceContextRef.current;
       return listProjects({
         ...options,
@@ -1161,7 +1171,16 @@ function AppInner() {
   const [amrCatalog, setAmrCatalog] = useState<{ identity: string; result: AmrModelsResponse } | null>(null);
   const route = useRoute();
   const [projects, setProjects] = useState<Project[]>([]);
-  const currentProjectListScope = projectListScopeKey(workspaceContext);
+  const currentProjectListScope = ndscProjectListKey ?? projectListScopeKey(workspaceContext);
+  const previousNdscListKey = useRef(ndscProjectListKey);
+  const ndscScopeChanged = previousNdscListKey.current !== ndscProjectListKey;
+  useEffect(() => {
+    const previous = previousNdscListKey.current;
+    previousNdscListKey.current = ndscProjectListKey;
+    if (previous && previous !== ndscProjectListKey && route.kind === 'project') {
+      navigate({ kind: 'home', view: 'home' }, { replace: true });
+    }
+  }, [ndscProjectListKey, route.kind]);
   const latestAppliedProjectListGenerationRef = useRef(0);
   const [appliedProjectListWitness, setAppliedProjectListWitness] = useState<{
     displayKey: string;
@@ -1188,7 +1207,7 @@ function AppInner() {
   const [, setRouteProjectSnapshotRevision] = useState(0);
   const activeAccountGeneration = currentWorkspaceAccountGeneration();
   let loadedActiveProject: Project | null = null;
-  if (route.kind === 'project') {
+  if (route.kind === 'project' && !ndscScopeChanged && !ndscWorkspace.loading) {
     const listedProject = projects.find((project) => project.id === route.projectId);
     if (listedProject) {
       const previous = routeProjectSnapshotRef.current;
@@ -1717,7 +1736,7 @@ function AppInner() {
   // dependency is stable outside a workspace, matching the fetch it triggers.
   const effectiveWorkspaceProjectView = workspaceContext ? workspaceProjectView : undefined;
   const projectDisplayAccountGeneration = currentWorkspaceAccountGeneration();
-  const currentProjectDisplayKey = projectDisplaySnapshotKey({
+  const currentProjectDisplayKey = ndscProjectListKey ?? projectDisplaySnapshotKey({
     accountGeneration: projectDisplayAccountGeneration,
     context: workspaceContext,
     view: effectiveWorkspaceProjectView,
@@ -1760,7 +1779,7 @@ function AppInner() {
   // render while it revalidates; any other identity is cleared before paint.
   const projectDisplayKeyRef = useRef(currentProjectDisplayKey);
   if (projectDisplayKeyRef.current !== currentProjectDisplayKey) {
-    const snapshot = readProjectDisplaySnapshot(currentProjectDisplayKey);
+    const snapshot = ndscProjectListKey ? null : readProjectDisplaySnapshot(currentProjectDisplayKey);
     // A create/import is immediately projected into `projects`, but opening
     // that project changes the list projection from Home's `recent` to `all`.
     // An older exact-scope `all` snapshot must not erase the pending local row:
@@ -1924,8 +1943,8 @@ function AppInner() {
       generation: projectListRequestGenerationRef.current,
       mutationVersion: projectListMutationVersionRef.current,
       accountGeneration,
-      scopeKey: projectListScopeKey(issuedContext),
-      displayKey: projectDisplaySnapshotKey({
+      scopeKey: ndscScopeRef.current.key ?? projectListScopeKey(issuedContext),
+      displayKey: ndscScopeRef.current.key ?? projectDisplaySnapshotKey({
         accountGeneration,
         context: issuedContext,
         view: effectiveView,
@@ -1938,7 +1957,7 @@ function AppInner() {
     if (
       request.generation === projectListRequestGenerationRef.current
       && request.accountGeneration === currentWorkspaceAccountGeneration()
-      && request.scopeKey === projectListScopeKey(workspaceContextRef.current)
+      && request.scopeKey === (ndscScopeRef.current.key ?? projectListScopeKey(workspaceContextRef.current))
     ) {
       setProjectListFailure({ displayKey: request.displayKey, generation: request.generation });
     }
@@ -1947,7 +1966,7 @@ function AppInner() {
   const reconcileFetchedProjects = useCallback((list: Project[], request: ProjectListRequest) => {
     if (
       request.accountGeneration !== currentWorkspaceAccountGeneration()
-      || request.scopeKey !== projectListScopeKey(workspaceContextRef.current)
+      || request.scopeKey !== (ndscScopeRef.current.key ?? projectListScopeKey(workspaceContextRef.current))
     ) {
       return false;
     }
@@ -2057,11 +2076,13 @@ function AppInner() {
       activeDeletedProjectIds.size > 0
         ? new Set(visibleList.map((project) => project.id))
         : fetchedIds;
-    writeProjectDisplaySnapshot({
-      accountGeneration: request.accountGeneration,
-      context: workspaceContextRef.current,
-      view: request.workspaceView,
-    }, visibleList);
+    if (!ndscScopeRef.current.key) {
+      writeProjectDisplaySnapshot({
+        accountGeneration: request.accountGeneration,
+        context: workspaceContextRef.current,
+        view: request.workspaceView,
+      }, visibleList);
+    }
     setProjects((current) => {
       const preserved = current.filter(
         (project) =>
@@ -2840,7 +2861,7 @@ function AppInner() {
   // local mutations (rename/delete/create). Related projections are marked
   // dirty by the mutation helpers and still revalidate when selected.
   useEffect(() => {
-    if (projectsLoading) return;
+    if (projectsLoading || ndscProjectListKey) return;
     writeProjectDisplaySnapshot({
       accountGeneration: projectDisplayAccountGeneration,
       context: workspaceContext,
@@ -2848,6 +2869,7 @@ function AppInner() {
     }, projects);
   }, [
     currentProjectDisplayKey,
+    ndscProjectListKey,
     effectiveWorkspaceProjectView,
     projectDisplayAccountGeneration,
     projects,
@@ -3709,17 +3731,19 @@ function AppInner() {
       let optimisticProjectId: string | null = input.optimisticProjectId ?? null;
       let result;
       const creationAccountGeneration = currentWorkspaceAccountGeneration();
+      const internalScope = ndscScopeRef.current;
       const stagedFiles = Array.isArray(input.pendingFiles)
         ? input.pendingFiles.filter((file): file is File => file instanceof File)
         : [];
       try {
+        if (internalScope.loading) throw new Error('WORKSPACE_CONTEXT_REQUIRED');
         // PRODUCT INVARIANT: ordinary project creation is local. Reuse a
         // current in-memory Workspace snapshot for `personal` + `local_only`
         // attribution when available, but never start identity discovery or
         // block creation on Workspace availability. Remote share/sync/move
         // operations retain their authoritative gates.
         const createWorkspaceState = workspaceContextStateRef.current;
-        createWorkspaceContext = createWorkspaceState.failure === 'unsupported'
+        createWorkspaceContext = internalScope.id || createWorkspaceState.failure === 'unsupported'
           ? null
           : workspaceResourceReadContext(createWorkspaceState);
         if (
@@ -3767,6 +3791,7 @@ function AppInner() {
             ? { exampleReference: input.exampleReference }
             : {}),
           workspaceContext: createWorkspaceContext,
+          ndscWorkspaceId: internalScope.id,
         });
       } catch (err) {
         const errorCode =
@@ -3798,6 +3823,7 @@ function AppInner() {
         }
         throw err;
       }
+      if (internalScope.key !== ndscScopeRef.current.key) return false;
       if (!result) {
         trackProjectCreateResult(
           analytics.track,
@@ -4196,9 +4222,10 @@ function AppInner() {
 
   const handleDuplicateProject = useCallback(
     async (sourceProjectId: string, input: { name?: string } = {}) => {
-      const sourceWorkspaceContext =
-        await resolveSourceProjectWorkspaceContext(sourceProjectId);
+      const sourceScope = ndscScopeRef.current;
+      const sourceWorkspaceContext = sourceScope.id ? null : await resolveSourceProjectWorkspaceContext(sourceProjectId);
       const result = await duplicateProject(sourceProjectId, input, sourceWorkspaceContext);
+      if (sourceScope.key !== ndscScopeRef.current.key) return;
       rememberLocalProject(result.project.id);
       setProjects((curr) => [
         result.project,
@@ -4273,6 +4300,7 @@ function AppInner() {
   const handleImportClaudeDesign = useCallback(async (
     file: File,
   ): Promise<ImportClaudeDesignOutcome> => {
+    if (ndscScopeRef.current.id) return { ok: false, message: t('connectors.unavailable') };
     try {
       const result = await importClaudeDesignZip(
         file,
@@ -4295,9 +4323,10 @@ function AppInner() {
         message: err instanceof Error ? err.message : 'The ZIP could not be imported.',
       };
     }
-  }, [rememberLocalProject]);
+  }, [rememberLocalProject, t]);
 
   const handleImportFolder = useCallback(async (baseDir: string) => {
+    if (ndscScopeRef.current.id) return;
     const result = await importFolderProject(
       { baseDir },
       resolvedWorkspaceContextForWrite(workspaceContextStateRef.current),
@@ -4432,6 +4461,13 @@ function AppInner() {
     projectTitleHint?: ProjectTitleHint,
   ): Promise<boolean> => {
     const routeFileName = fileName ?? null;
+    const internal = ndscScopeRef.current;
+    if (internal.id) {
+      const project = await getProject(id, null);
+      if (!project || internal.key !== ndscScopeRef.current.key) return false;
+      navigate({ kind: 'project', projectId: id, fileName: routeFileName });
+      return true;
+    }
     const hintedProjectName = projectTitleHint?.name.trim() || null;
     const requiresBoundCatalogProject = projectTitleHint?.authoritative === true;
     const openingAccountGeneration = currentWorkspaceAccountGeneration();
@@ -4725,9 +4761,11 @@ function AppInner() {
     // ownership check actually runs — see deleteProject's docblock
     // (recvq5ecTkar91: a leaked-in project was really deletable, not just
     // visible, because this call sent no workspace headers at all).
-    const mutationContext = workspaceContextRef.current;
+    const internalScope = ndscScopeRef.current;
+    const mutationContext = internalScope.id ? null : workspaceContextRef.current;
     const mutationAccountGeneration = currentWorkspaceAccountGeneration();
     await deleteProjectApi(id, mutationContext, deletedShares.capture(id, mutationContext, mutationAccountGeneration));
+    if (internalScope.key !== ndscScopeRef.current.key) return true;
     if (mutationContext) {
       removeProjectFromDisplaySnapshots({
         accountGeneration: mutationAccountGeneration,
@@ -4749,9 +4787,10 @@ function AppInner() {
     const trimmed = name.trim();
     if (!trimmed) return;
     const previous = projectsRef.current.find((project) => project.id === id) ?? null;
-    const renameContext = workspaceContextRef.current;
+    const internalScope = ndscScopeRef.current;
+    const renameContext = internalScope.id ? null : workspaceContextRef.current;
     const renameAccountGeneration = currentWorkspaceAccountGeneration();
-    const renameScopeKey = projectListScopeKey(renameContext);
+    const renameScopeKey = internalScope.key ?? projectListScopeKey(renameContext);
     const renameProjectionKey = JSON.stringify([
       renameAccountGeneration,
       renameScopeKey,
@@ -4821,7 +4860,7 @@ function AppInner() {
       }
       const isCurrentScope =
         currentWorkspaceAccountGeneration() === renameAccountGeneration
-        && projectListScopeKey(workspaceContextRef.current) === renameScopeKey;
+        && (ndscScopeRef.current.key ?? projectListScopeKey(workspaceContextRef.current)) === renameScopeKey;
       if (!isCurrentScope) return;
       if (!persisted) {
         setProjects((current) => current.map((project) =>
@@ -5294,16 +5333,18 @@ function AppInner() {
   const routeProjectListed = route.kind === 'project' && projects.some((p) => p.id === route.projectId);
   useEffect(() => {
     if (route.kind !== 'project') return;
+    if (ndscWorkspace.loading) return;
     if (loadedActiveProject || routeProjectListed) return;
     let cancelled = false;
     const projectId = route.projectId;
     setDeepLinkResolutionFailure((current) =>
       current?.projectId === projectId ? null : current
     );
-    const deepLinkContext = workspaceContextRef.current;
+    const deepLinkContext = ndscProjectListKey ? null : workspaceContextRef.current;
     const deepLinkIdentity = workspaceIdentityCacheKey(deepLinkContext);
     const identityChanged = () =>
-      workspaceIdentityCacheKey(workspaceContextRef.current) !== deepLinkIdentity;
+      (!ndscProjectListKey && workspaceIdentityCacheKey(workspaceContextRef.current) !== deepLinkIdentity) ||
+      ndscScopeRef.current.key !== ndscProjectListKey;
     const accountGeneration = currentWorkspaceAccountGeneration();
     const accountChanged = () =>
       currentWorkspaceAccountGeneration() !== accountGeneration;
@@ -5480,6 +5521,8 @@ function AppInner() {
     activeAccountGeneration,
     projectsLoading,
     workspaceContextLoading,
+    ndscWorkspace.loading,
+    ndscProjectListKey,
     daemonLive,
     deepLinkRetryRevision,
     beginProjectListRequest,
@@ -6092,7 +6135,7 @@ function AppInner() {
           amrProfile={(isAmrSessionAuthenticated(amrLoginStatus) ? amrLoginStatus?.profile?.trim() : null)
             || amrProfileForConfig(config)}
           workspaceContextOverride={
-            activeProject.workspaceId
+            ndscWorkspaceId ? null : activeProject.workspaceId
               ? activeProjectWorkspaceContext
               : undefined
           }
@@ -6238,8 +6281,8 @@ function AppInner() {
         onCreateProject={handleCreateProject}
         onCreatePluginShareProject={handleCreatePluginShareProject}
         onImportClaudeDesign={handleImportClaudeDesign}
-        onImportFolder={handleImportFolder}
-        onImportFolderResponse={handleImportFolderResponse}
+        onImportFolder={ndscWorkspaceId ? undefined : handleImportFolder}
+        onImportFolderResponse={ndscWorkspaceId ? undefined : handleImportFolderResponse}
         onOpenProject={handleOpenProject}
         onOpenLiveArtifact={handleOpenLiveArtifact}
         onDeleteProject={handleDeleteProject}
@@ -6339,7 +6382,7 @@ function AppInner() {
         ) : null}
         <div className="workspace-shell__body">
           <NeteaseAccountContext.Provider value={neteaseAccount}>
-            {appMain}
+            <NdscWorkspaceContext.Provider value={ndscWorkspace}>{appMain}</NdscWorkspaceContext.Provider>
           </NeteaseAccountContext.Provider>
         </div>
       </div>

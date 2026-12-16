@@ -641,6 +641,7 @@ type ScreenshotExportRequest = {
 };
 
 export interface RegisterProjectExportRoutesDeps extends RouteDeps<'db' | 'http' | 'paths' | 'node' | 'ids' | 'projectStore' | 'exports' | 'projectFiles' | 'validation' | 'auth' | 'projectPreviewScopes'> {
+  pinNdscPreview?(projectId: string, scope: string): void;
   authorizeProjectRequest: AuthorizeProjectRequest;
   authorizeProjectToolRequest: AuthorizeProjectToolRequest;
   resolveAccountScopedTeamExportMember?: (workspaceId: string) => Promise<string | null>;
@@ -1033,6 +1034,7 @@ export function registerProjectExportRoutes(app: Express, ctx: RegisterProjectEx
             authority.previewWorkspace,
             { ttlMs: SCREENSHOT_RENDER_PREVIEW_SCOPE_TTL_MS },
           );
+          ctx.pinNdscPreview?.(projectId, renderPreviewScope);
           const input = await buildDesktopArtifactExportInput({
             baseHref: scopedProjectPreviewBaseHref(projectId, fileName, renderPreviewScope),
             daemonUrl: daemonUrlRef.current,
@@ -1123,6 +1125,7 @@ export function registerProjectExportRoutes(app: Express, ctx: RegisterProjectEx
         authority.previewWorkspace,
         { ttlMs: SCREENSHOT_RENDER_PREVIEW_SCOPE_TTL_MS },
       );
+      ctx.pinNdscPreview?.(projectId, renderPreviewScope);
       renderOptions.baseHref = scopedProjectPreviewBaseHref(
         projectId,
         fileName,

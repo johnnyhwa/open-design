@@ -163,6 +163,10 @@ import {
   enforceLocalProjectDataPlaneRequest,
   type AuthorizeProjectRequest,
 } from '../../collab/project-request-authority.js';
+import { NdscWorkspaceError } from '../../integrations/ndsc-workspaces/credential-client.js';
+import type { NdscProjectAuthority } from '../../integrations/ndsc-workspaces/project-authority.js';
+import type { NdscProjectBinding } from '../../integrations/ndsc-workspaces/project-bindings.js';
+import { sendNdscWorkspaceError } from '../ndsc-workspaces/index.js';
 import {
   bindCreatedProjectToWorkspace,
   createCreatedProjectWorkspaceResolver,
@@ -378,6 +382,11 @@ export interface RegisterProjectRoutesDeps extends RouteDeps<'db' | 'design' | '
   verifyPersonalProjectDeleteLeaseAuthority?: VerifyWorkspaceRequestAuthority;
   /** Shared local binding gate for all project data-plane routes. */
   authorizeProjectRequest?: AuthorizeProjectRequest;
+  ndscProjects?: {
+    authority: NdscProjectAuthority;
+    bind(projectId: string, binding: NdscProjectBinding): void;
+    list(binding: NdscProjectBinding): NonNullable<ReturnType<typeof import('../../db.js').getProject>>[];
+  };
   /** Startup-hydrated O(1) quarantine lookup for stale Team mirrors. */
   isProjectRevoked?: (projectId: string) => boolean;
   /** Durable first-open placeholder stamp lookup. */
@@ -3358,6 +3367,46 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
     }
   });
 
+  function sendNdscProjectList(res: Response, projects: NonNullable<ReturnType<typeof import('../../db.js').getProject>>[], locations: Awaited<ReturnType<typeof configuredProjectLocations>>) {
+    const latestRunStatuses = listLatestProjectRunStatuses(db);
+    const awaitingInputProjects = listProjectsAwaitingInput(db);
+    const activeRunStatuses = new Map();
+    for (const run of design.runs.list()) {
+      if (!run.projectId) continue;
+      const status = projectStatusFromRun(run);
+      if (design.runs.isTerminal(run.status)) {
+        const existing = latestRunStatuses.get(run.projectId);
+        if (!existing || status.updatedAt > (existing.updatedAt ?? 0)) latestRunStatuses.set(run.projectId, status);
+      } else {
+        activeRunStatuses.set(run.projectId, status);
+      }
+    }
+    return res.json({
+      projects: projects.filter((project) => projectVisibleForLocations(project, locations))
+        .map((project) => ({
+          ...project,
+          workspaceId: null,
+          status: brandAwareProjectStatus(project, composeProjectDisplayStatus(
+            activeRunStatuses.get(project.id) ?? latestRunStatuses.get(project.id) ?? { value: 'not_started' },
+            awaitingInputProjects,
+            project.id,
+          )),
+        })),
+    });
+  }
+
+  app.get('/api/account/workspaces/:workspaceId/projects', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      if (!ctx.ndscProjects) return sendApiError(res, 404, 'NOT_FOUND', 'Internal workspaces are unavailable.');
+      const locations = await configuredProjectLocations();
+      const binding = await ctx.ndscProjects.authority.verify(req, req.params.workspaceId);
+      return sendNdscProjectList(res, ctx.ndscProjects.list(binding), locations);
+    } catch (error) {
+      return sendNdscWorkspaceError(res, error);
+    }
+  });
+
   app.get('/api/projects', async (_req, res) => {
     try {
       const locations = await configuredProjectLocations();
@@ -3935,6 +3984,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
 
   app.post('/api/projects', async (req, res) => {
     try {
+      const ndsc = await ctx.ndscProjects?.authority.forCreate(req);
       // One request-wide deadline covers every asynchronous read before the
       // transaction. Resetting a full timeout for each stage would still let a
       // sequence of merely slow reads outlive the Web's optimistic route.
@@ -4109,7 +4159,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
         }
       }
       const selectedLocationId = await awaitProjectCreatePreparation(
-        resolveCreateProjectLocationId(projectLocationId),
+        resolveCreateProjectLocationId(ndsc ? BUILT_IN_PROJECT_LOCATION_ID : projectLocationId),
         projectCreatePreparationDeadline,
         'resolving the project location',
       );
@@ -4491,6 +4541,12 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
           }
           createWorkspace.context = renewed;
         }
+        if (ndsc) {
+          const renewed = await ctx.ndscProjects?.authority.forCreate(req);
+          if (!renewed || renewed.origin !== ndsc.origin || renewed.creatorId !== ndsc.creatorId) {
+            throw new NdscWorkspaceError(403, 'Workspace membership changed during project creation.');
+          }
+        }
         project = db.transaction(() => {
           let createdProject = insertProject(db, {
             id,
@@ -4522,6 +4578,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
             id,
             now,
           );
+          if (ndsc) ctx.ndscProjects!.bind(id, ndsc);
           if (resolveBody && registry) {
             const resolved = resolvePluginSnapshot({
               db,
@@ -4599,6 +4656,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
       };
       res.json(body);
     } catch (err: any) {
+      if (err instanceof NdscWorkspaceError) return sendNdscWorkspaceError(res, err);
       if (err instanceof CreatedProjectWorkspaceResolutionError) {
         return sendApiError(
           res,
@@ -4830,7 +4888,8 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
       if (!sourceProject || !projectVisibleForLocations(sourceProject, locations)) {
         return sendApiError(res, 404, 'PROJECT_NOT_FOUND', 'not found');
       }
-      const createHome = await resolveCreatedProjectHome(req);
+      const ndsc = ctx.ndscProjects?.authority.binding(sourceProject.id);
+      const createHome = ndsc ? null : await resolveCreatedProjectHome(req);
       // recvqbhor3pai2: a project this daemon has never bound anywhere (e.g.
       // a copy left unbound by an earlier headerless duplicate — see
       // `bindDuplicateIntoRequestWorkspace`'s doc comment) must not be
@@ -4891,28 +4950,33 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
         }
 
         const now = Date.now();
-        const project = insertProject(db, {
-          id: targetProjectId,
-          name: targetName,
-          skillId: sourceProject.skillId ?? null,
-          designSystemId: sourceProject.designSystemId ?? null,
-          pendingPrompt: null,
-          metadata,
-          customInstructions: sourceProject.customInstructions ?? null,
-          createdAt: now,
-          updatedAt: now,
-        });
-        insertedProject = true;
-        bindDuplicateIntoRequestWorkspace(createHome, targetProjectId, now);
         const conversationId = randomId();
-        insertConversation(db, {
-          id: conversationId,
-          projectId: targetProjectId,
-          title: null,
-          sessionMode: 'design',
-          createdAt: now,
-          updatedAt: now,
-        });
+        if (ndsc) await ctx.ndscProjects!.authority.check(req, sourceProject.id);
+        const project = db.transaction(() => {
+          const created = insertProject(db, {
+            id: targetProjectId,
+            name: targetName,
+            skillId: sourceProject.skillId ?? null,
+            designSystemId: sourceProject.designSystemId ?? null,
+            pendingPrompt: null,
+            metadata,
+            customInstructions: sourceProject.customInstructions ?? null,
+            createdAt: now,
+            updatedAt: now,
+          });
+          bindDuplicateIntoRequestWorkspace(createHome, targetProjectId, now);
+          if (ndsc) ctx.ndscProjects!.bind(targetProjectId, ndsc);
+          insertConversation(db, {
+            id: conversationId,
+            projectId: targetProjectId,
+            title: null,
+            sessionMode: 'design',
+            createdAt: now,
+            updatedAt: now,
+          });
+          return created;
+        })();
+        insertedProject = true;
         try {
           const tabs = listTabs(db, sourceProject.id);
           setTabs(db, targetProjectId, tabs);
@@ -4935,6 +4999,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
         throw err;
       }
     } catch (err: any) {
+      if (err instanceof NdscWorkspaceError) return sendNdscWorkspaceError(res, err);
       if (err instanceof CreatedProjectWorkspaceResolutionError) {
         return sendApiError(
           res,
@@ -5705,6 +5770,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
       req.params.id,
       { mode: 'read', allowNavigationQuery: true },
     )) return;
+    ctx.ndscProjects?.authority.watch(req, res, req.params.id);
     let sub: any;
     try {
       const sse = createSseResponse(res);
@@ -5951,6 +6017,7 @@ export function registerProjectArtifactRoutes(app: Express, ctx: RegisterProject
 }
 
 export interface RegisterProjectFileRoutesDeps extends RouteDeps<'db' | 'http' | 'paths' | 'uploads' | 'node' | 'projectStore' | 'projectFiles' | 'documents' | 'artifacts' | 'projectPreviewScopes'> {
+  ndscProjectAuthority?: Pick<NdscProjectAuthority, 'binding' | 'pinPreview' | 'checkPreview'>;
   isProjectEditingBusy?: (projectId: string) => boolean;
   publicFileMutations?: PublicFileMutations;
   stopPublicFilesBeforeDelete?: CommentFileDeletion;
@@ -6922,6 +6989,7 @@ export function registerProjectFileRoutes(app: Express, ctx: RegisterProjectFile
               workspaceMemberId: requestContext.workspaceMemberId,
             },
       );
+      ctx.ndscProjectAuthority?.pinPreview(project.id, scope);
       const expiresAt = projectPreviewScopes.expiresAt(project.id, scope);
       if (expiresAt === undefined) {
         sendApiError(res, 503, 'PREVIEW_SCOPE_NOT_FOUND', 'preview scope not found');
@@ -6995,6 +7063,7 @@ export function registerProjectFileRoutes(app: Express, ctx: RegisterProjectFile
         sendApiError(res, 404, 'PREVIEW_SCOPE_NOT_FOUND', 'preview scope not found');
         return;
       }
+      ctx.ndscProjectAuthority?.pinPreview(project.id, scope);
       /** @type {import('@open-design/contracts').ProjectPreviewScopeRenewResponse} */
       const body = { expiresAt };
       res.setHeader('Cache-Control', 'no-store');
@@ -7095,7 +7164,8 @@ export function registerProjectFileRoutes(app: Express, ctx: RegisterProjectFile
             get: req.get.bind(req),
           }
         : req;
-      if (!await authorizeProjectRequest(
+      const ndscAuthorized = await ctx.ndscProjectAuthority?.checkPreview(req, projectId, scope);
+      if (!ndscAuthorized && !await authorizeProjectRequest(
         authorityRequest,
         res,
         projectId,
@@ -7110,7 +7180,10 @@ export function registerProjectFileRoutes(app: Express, ctx: RegisterProjectFile
         project.id,
         relPath,
         project.metadata,
-        () => setProjectPreviewHeaders(res),
+        () => {
+          setProjectPreviewHeaders(res);
+          if (ndscAuthorized) res.setHeader('Cache-Control', 'private, no-store');
+        },
         async (file) => maybeResolveVitePreviewHtml({
           file,
           projectId: project.id,
@@ -7121,6 +7194,7 @@ export function registerProjectFileRoutes(app: Express, ctx: RegisterProjectFile
         }),
       );
     } catch (err: any) {
+      if (err instanceof NdscWorkspaceError) return sendNdscWorkspaceError(res, err);
       const status = err && err.code === 'ENOENT' ? 404 : 400;
       sendApiError(
         res,
@@ -7244,6 +7318,7 @@ export function registerProjectFileRoutes(app: Express, ctx: RegisterProjectFile
                 }
               : null;
           const scope = projectPreviewScopes.acquire(projectId, previewWorkspace);
+          ctx.ndscProjectAuthority?.pinPreview(projectId, scope);
           // The document's own expiry, not the live one: renewal must keep the
           // scope alive without changing a single byte of what this read
           // returns.
