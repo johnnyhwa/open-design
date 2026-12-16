@@ -1,0 +1,30 @@
+docs/superpowers/specs/2026-12-16-ndsc-project-share-design.md
+  d3448048662e5303 45,48-54,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "6e954ad8091e42f95f4b0b99eba6b83bf14d28ac",
+  "prompts": {
+    "d3448048662e5303": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27db2-78b7-7c91-a7b1-deb434d2e6f5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 9,
+      "total_deletions": 1,
+      "accepted_lines": 9,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "docs/superpowers/specs/2026-12-16-ndsc-project-share-design.md": {
+          "additions": 9,
+          "deletions": 1,
+          "accepted_lines": 9
+        }
+      }
+    }
+  }
+}
