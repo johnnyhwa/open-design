@@ -1,0 +1,30 @@
+docs/superpowers/specs/2026-12-16-ndsc-workspace-design.md
+  9841b98f21f8be4f 26-35,38,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "9a94177ba5d1aa8c4a8e431278e0af0d5640aba9",
+  "prompts": {
+    "9841b98f21f8be4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27cd1-88a1-7f43-90f5-8468eff167b5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 12,
+      "total_deletions": 1,
+      "accepted_lines": 12,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "docs/superpowers/specs/2026-12-16-ndsc-workspace-design.md": {
+          "additions": 12,
+          "deletions": 1,
+          "accepted_lines": 12
+        }
+      }
+    }
+  }
+}
