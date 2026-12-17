@@ -96,17 +96,37 @@ test('OpenID hides Cloud account chrome across entry pages without signing out o
   const internalWorkspace = page.locator('[data-testid="workspace-switcher"][data-workspace-source="ndsc"]');
   const cloudAccount = page.getByTestId('entry-nav-account');
   const credits = page.getByTestId('entry-top-right-credits');
+  const socialLinks = page.getByTestId('entry-nav-rail-social');
   const referral = page.getByTestId('referral-entry');
   const invite = page.getByTestId('workspace-chrome-account-actions').getByRole('button', { name: '邀请', exact: true });
   const inviteBanner = page.getByText('免费邀请同事，一起看设计、聊想法', { exact: true });
   const cloudControls = [workspace, cloudAccount, credits, referral, invite, inviteBanner];
+  const destinations = [
+    ['drafts', '/drafts'],
+    ['design-systems', '/design-systems'],
+    ['plugins', '/plugins'],
+  ] as const;
   for (const control of cloudControls) await expect(control).toBeVisible();
+  await expect(socialLinks).toBeVisible();
 
   status = { state: 'signed-out' };
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   const openIdLogin = page.getByRole('button', { name: 'OpenID登录' });
   await expect(openIdLogin).toBeVisible();
   for (const control of cloudControls) await expect(control).toHaveCount(0);
+
+  for (const [destination, path] of destinations) {
+    await page.getByTestId(`entry-nav-${destination}`).click();
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    await expect(openIdLogin).toBeVisible();
+    for (const control of cloudControls) await expect(control).toHaveCount(0);
+  }
+  await page.goto('/all-projects', { waitUntil: 'domcontentloaded' });
+  await ensureRailOpen(page);
+  await expect(openIdLogin).toBeVisible();
+  for (const control of cloudControls) await expect(control).toHaveCount(0);
+  await page.getByTestId('entry-nav-home').click();
+  await expect(page).toHaveURL((url) => url.pathname === '/');
 
   status = { state: 'signed-in', profile: {
     id: 'netease:test', displayName: 'OpenID Member', avatarUrl: null, expiresAt: Date.now() + 60_000,
@@ -116,17 +136,15 @@ test('OpenID hides Cloud account chrome across entry pages without signing out o
   await expect(openIdAccount).toBeVisible();
   await expect(openIdLogin).toHaveCount(0);
   await expect(internalWorkspace).toBeVisible();
+  await expect(socialLinks).toHaveCount(0);
   for (const control of cloudControls) await expect(control).toHaveCount(0);
 
-  for (const [destination, path] of [
-    ['drafts', '/drafts'],
-    ['design-systems', '/design-systems'],
-    ['plugins', '/plugins'],
-  ]) {
+  for (const [destination, path] of destinations) {
     await page.getByTestId(`entry-nav-${destination}`).click();
     await expect(page).toHaveURL((url) => url.pathname === path);
     await expect(openIdAccount).toBeVisible();
     await expect(internalWorkspace).toBeVisible();
+    await expect(socialLinks).toHaveCount(0);
     for (const control of cloudControls) await expect(control).toHaveCount(0);
   }
   await page.getByTestId('entry-nav-home').click();

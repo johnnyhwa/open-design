@@ -96,6 +96,7 @@ import type { Project } from '../types';
 import { isRtlLocale, useI18n } from '../i18n';
 import { communityForLocale } from '../lib/community-links';
 import { FeishuIcon } from './chat/support-brand-icons';
+import { hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
 import { useDismissOnOutsideInteraction } from '../hooks/useDismissOnOutsideInteraction';
 import {
   beginWorkspaceScopedRead,
@@ -988,6 +989,7 @@ interface EntryTopRightClusterProps {
    *  campaign badge on Home). */
   leadingSlot?: ReactNode;
   inviteSlot?: ReactNode;
+  hideCloudActions?: boolean;
   /** Update-ready host; rides the account row right after the avatar chip. */
   updaterSlot?: ReactNode;
   /**
@@ -1033,6 +1035,7 @@ export function EntryTopRightCluster({
   balanceUsd,
   leadingSlot,
   inviteSlot,
+  hideCloudActions = false,
   updaterSlot,
   accountHost,
   onOpenSettings,
@@ -1045,6 +1048,7 @@ export function EntryTopRightCluster({
   priorityAnnouncementMetricsConsent,
 }: EntryTopRightClusterProps) {
   const { t, locale } = useI18n();
+  const hideSocialLinks = hidesCloudPromotions(useNeteaseAccountContext().status);
   const analytics = useAnalytics();
   const workspaceDimensions = workspaceAnalyticsDimensions(context);
   const [chromeActionsHost, setChromeActionsHost] = useState<HTMLElement | null>(
@@ -1389,7 +1393,7 @@ export function EntryTopRightCluster({
           {/* GitHub star chip: its own option in the cluster, right after the
               campaign badge (per product) — it used to live in the account
               menu's social row. */}
-          {clusterVisible ? (
+          {clusterVisible && !hideCloudActions ? (
             <a
               className="entry-top-right-github"
               href={REPO_URL}
@@ -1413,7 +1417,7 @@ export function EntryTopRightCluster({
               anchor around it owns the hover region for the billing panel
               below: the panel is a DOM child, so crossing from the pill into
               it never leaves the anchor and never arms the close. */}
-          {context && showCreditsPill ? (
+          {!hideCloudActions && context && showCreditsPill ? (
             <div
               ref={creditsAnchorRef}
               className="entry-top-right-credits-anchor"
@@ -1530,7 +1534,7 @@ export function EntryTopRightCluster({
       {accountInRail
         ? createPortal(
             <div className="entry-nav-rail__account-dock">
-              <RailSocialRow page={page} dimensions={workspaceDimensions} />
+              {!hideSocialLinks ? <RailSocialRow page={page} dimensions={workspaceDimensions} /> : null}
               <div
                 ref={accountContainerRef}
                 className={`entry-nav-rail__account${accountOpen ? ' is-menu-open' : ''}`}
@@ -1769,6 +1773,7 @@ export function EntryTopRightCluster({
  * authority explicitly; an unbound local project deliberately falls back to
  * the shell's ambient account context. */
 export function WorkspaceTopRightAccountCluster({
+  hideCloudActions = false,
   amrProfile,
   workspaceQuotaStatus,
   onOpenSettings,
@@ -1782,6 +1787,7 @@ export function WorkspaceTopRightAccountCluster({
   metricsConsent = false,
   installationId,
 }: {
+  hideCloudActions?: boolean;
   amrProfile?: string | null;
   workspaceQuotaStatus?: Pick<VelaLoginStatus, 'profile' | 'consoleOrigin'> | null;
   onOpenSettings?: (section?: EntrySettingsSection) => void;
@@ -1835,6 +1841,7 @@ export function WorkspaceTopRightAccountCluster({
     <EntryTopRightCluster
       amrProfile={amrProfile}
       page="project"
+      hideCloudActions={hideCloudActions}
       workspaceQuotaStatus={workspaceQuotaStatus}
       context={context}
       billing={billing}
@@ -2009,6 +2016,7 @@ export function EntryNavRail({
   priorityAnnouncementMetricsConsent,
 }: Props) {
   const { t } = useI18n();
+  const hideSocialLinks = hidesCloudPromotions(useNeteaseAccountContext().status);
   const analytics = useAnalytics();
   const analyticsPage = entryViewToTracking(view);
   const workspaceDimensions = workspaceAnalyticsDimensions(context);
@@ -2654,12 +2662,14 @@ export function EntryNavRail({
               Settings already has a navigation entry; do not add a duplicate
               local identity or message-centre row above the card. Existing
               community links remain outside this local-row correction. */}
-          <div
-            className="entry-nav-rail__account-dock entry-nav-rail__account-dock--local"
-            data-testid="entry-nav-local-account-dock"
-          >
-            <RailSocialRow page={analyticsPage} dimensions={workspaceDimensions} />
-          </div>
+          {!hideSocialLinks ? (
+            <div
+              className="entry-nav-rail__account-dock entry-nav-rail__account-dock--local"
+              data-testid="entry-nav-local-account-dock"
+            >
+              <RailSocialRow page={analyticsPage} dimensions={workspaceDimensions} />
+            </div>
+          ) : null}
         </div>
       )}
       </div>

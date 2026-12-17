@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  listNdscProjects, readNdscWorkspaceDirectory, updateNdscWorkspaceSelection,
+  listNdscProjects, ndscCatalogProjectWorkspaceId, readNdscWorkspaceDirectory, updateNdscWorkspaceSelection,
 } from '../../src/components/ndsc-workspaces/project-transport';
 
 const workspaceId = '36cad3e9-440f-47af-bc57-14c866ee73a4';
@@ -31,6 +31,8 @@ it('uses the chosen workspace for the mutation and reads only its project direct
   expect(request.mock.calls[0]).toEqual(['/api/account/workspaces/current', expect.objectContaining({
     method: 'PUT', body: JSON.stringify(selection), cache: 'no-store',
   })]);
-  await expect(listNdscProjects(workspaceId)).resolves.toEqual([{ id: 'managed-project' }]);
+  const projects = await listNdscProjects(workspaceId);
+  expect(projects).toEqual([{ id: 'managed-project', ndscCatalogWorkspaceId: workspaceId }]);
+  expect(ndscCatalogProjectWorkspaceId(projects[0]!)).toBe(workspaceId);
   expect(request.mock.calls[1]?.[0]).toBe('/api/account/workspaces/' + workspaceId + '/projects');
 });

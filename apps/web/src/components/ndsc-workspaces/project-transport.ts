@@ -3,6 +3,11 @@ import type { Project } from '../../types';
 
 const base = '/api/account/workspaces';
 
+export function ndscCatalogProjectWorkspaceId(project: Project): string | null {
+  return 'ndscCatalogWorkspaceId' in project && isNdscWorkspaceId(project.ndscCatalogWorkspaceId)
+    ? project.ndscCatalogWorkspaceId : null;
+}
+
 export class NdscWorkspaceRequestError extends Error {
   constructor(readonly status: number) {
     super('Internal workspace request failed');
@@ -46,5 +51,5 @@ export async function updateNdscWorkspaceSelection(selection: NdscWorkspaceSelec
 
 export async function listNdscProjects(workspaceId: string) {
   const response = await request<{ projects: Project[] }>(base + '/' + encodeURIComponent(workspaceId) + '/projects');
-  return response.projects;
+  return response.projects.map(project => ({ ...project, ndscCatalogWorkspaceId: workspaceId }));
 }

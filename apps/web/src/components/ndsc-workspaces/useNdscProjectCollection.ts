@@ -44,5 +44,5 @@ export function useNdscProjectCollection(projects: readonly { id: string }[]) {
     };
   }, [workspaceId, scopeKey, projectKey]);
 
-  return { workspaceId, shared: scopeKey && snapshot?.scopeKey === scopeKey ? snapshot.shared : undefined };
+  return { workspaceId, scopeKey, shared: scopeKey && snapshot?.scopeKey === scopeKey ? snapshot.shared : undefined };
 }

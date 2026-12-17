@@ -78,7 +78,7 @@ import type {
 import { agentIdToTracking } from '@open-design/contracts/analytics';
 import { useI18n, useT } from '../i18n';
 import { AccountControl } from './netease-account/AccountControl';
-import { defersCloudRedirectForEntry, hidesCloudHomeAccount, hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
+import { defersCloudRedirectForEntry, hidesCloudEntryChrome, hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
 import type { NeteaseAccountControlState } from './netease-account/useNeteaseAccount';
 import { useNeteaseOnboardingCompletion } from './netease-account/useNeteaseOnboardingCompletion';
 import { navigate, useRoute } from '../router';
@@ -719,8 +719,7 @@ export function EntryShell({
   // view from the route rather than keeping it in component state.
   const route = useRoute();
   const view: EntryViewKind = route.kind === 'home' ? route.view : 'home';
-  const hideCloudPromotions = hidesCloudPromotions(neteaseAccount.status)
-    || (view === 'home' && hidesCloudHomeAccount(neteaseAccount, amrLoggedIn === true));
+  const hideCloudPromotions = hidesCloudEntryChrome(view, neteaseAccount, amrLoggedIn === true);
   const [inviteSignInRequest, setInviteSignInRequest] = useState<'start' | 'waiting' | null>(null);
   const [explicitCloudSignIn, setExplicitCloudSignIn] = useState(false);
   const cloudSignInRequested = explicitCloudSignIn || inviteSignInRequest !== null;

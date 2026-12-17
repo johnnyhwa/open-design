@@ -37,6 +37,7 @@ import { useBatchProjectShareCount } from './project-actions/useBatchProjectShar
 import { useProjectDuplicateFlow } from './project-actions/useProjectDuplicateFlow';
 import { useWorkspaceProjectMove } from './project-actions/useWorkspaceProjectMove';
 import { useNdscProjectCollection } from './ndsc-workspaces/useNdscProjectCollection';
+import { ndscCatalogProjectWorkspaceId } from './ndsc-workspaces/project-transport';
 import { isDesignSystemProject } from './design-system-project';
 import type { SharedProjectPredicate } from '../collab/all-projects-list';
 import { useTeamMembers } from '../collab/useTeamMembers';
@@ -409,7 +410,7 @@ export function RecentProjectsStrip({
     }, requestId ? { requestId } : undefined);
   }
   const selfMemberId = workspaceContext?.workspaceMemberId ?? null;
-  const { workspaceId: ndscWorkspaceId, shared: ndscShared } = useNdscProjectCollection(projects);
+  const { workspaceId: ndscWorkspaceId, scopeKey: ndscScopeKey, shared: ndscShared } = useNdscProjectCollection(projects);
   // Project sharing needs an exact Workspace/member identity and permission;
   // the resource plane now accepts Personal workspaces as well as Team.
   const collaborationAvailable =
@@ -759,7 +760,7 @@ export function RecentProjectsStrip({
   // though, so include that one transition to start its first real scan.
   const coverFetchKey = visibleProjects
     .map(({ project }) =>
-      `${project.id}:${project.metadata?.sharedProjectPlaceholderAt == null ? 'ready' : 'placeholder'}`,
+      `${project.id}:${project.metadata?.sharedProjectPlaceholderAt == null ? 'ready' : 'placeholder'}:${ndscCatalogProjectWorkspaceId(project) ?? ''}`,
     )
     .join('|');
   const visibleProjectsRef = useRef(new Map<string, Project>());
@@ -779,6 +780,7 @@ export function RecentProjectsStrip({
       controller: AbortController;
       generation: number;
       promise: Promise<void>;
+      snapshotKey: string;
     }>(),
   );
   // The decision itself lives in `lib/project-cover-pipeline`
@@ -797,10 +799,13 @@ export function RecentProjectsStrip({
     options: { force?: boolean } = {},
   ): Promise<void> => {
     if (!activeRef.current) return Promise.resolve();
-    if (workspaceContextLoadingRef.current) return Promise.resolve();
-    const requestWorkspaceContext = workspaceContextRef.current;
+    const internalWorkspaceId = ndscCatalogProjectWorkspaceId(project);
+    if (internalWorkspaceId ? internalWorkspaceId !== ndscWorkspaceId : workspaceContextLoadingRef.current) {
+      return Promise.resolve();
+    }
+    const requestWorkspaceContext = internalWorkspaceId ? null : workspaceContextRef.current;
     const snapshotKey = projectCoverSnapshotKey(
-      workspaceIdentityCacheKey(requestWorkspaceContext),
+      internalWorkspaceId ? `ndsc:${ndscScopeKey}` : workspaceIdentityCacheKey(requestWorkspaceContext),
       project.id,
       project.updatedAt,
     );
@@ -822,7 +827,7 @@ export function RecentProjectsStrip({
       }
     }
     const existing = coverInFlightRef.current.get(project.id);
-    if (existing && !options.force) return existing.promise;
+    if (existing?.snapshotKey === snapshotKey && !options.force) return existing.promise;
     const generation = (coverGenerationRef.current.get(project.id) ?? 0) + 1;
     coverGenerationRef.current.set(project.id, generation);
     const controller = new AbortController();
@@ -853,12 +858,12 @@ export function RecentProjectsStrip({
           coverInFlightRef.current.delete(project.id);
         }
       });
-    coverInFlightRef.current.set(project.id, { controller, generation, promise });
+    coverInFlightRef.current.set(project.id, { controller, generation, promise, snapshotKey });
     // Install the replacement first so a force-refresh enters the front of the
     // queue before aborting its stale predecessor releases a slot.
     existing?.controller.abort();
     return promise;
-  }, [coverQueue, loadProjectCover]);
+  }, [coverQueue, loadProjectCover, ndscScopeKey, ndscWorkspaceId]);
 
   const abortBackgroundCoverRequests = useCallback(() => {
     coverQueue.withoutDraining(() => {
@@ -878,7 +883,6 @@ export function RecentProjectsStrip({
   useEffect(() => {
     abortBackgroundCoverRequests();
     setCoverByProject({});
-    if (workspaceContextLoading) return;
     for (const project of visibleProjectsRef.current.values()) {
       if (!coverSentinelSeenRef.current.has(project.id)) continue;
       void requestProjectCover(project);
@@ -892,7 +896,6 @@ export function RecentProjectsStrip({
   const handleCoverCardVisible = useCallback((projectId: string) => {
     if (coverSentinelSeenRef.current.has(projectId)) return;
     coverSentinelSeenRef.current.add(projectId);
-    if (workspaceContextLoadingRef.current) return;
     const project = visibleProjectsRef.current.get(projectId);
     if (!project) return;
     void requestProjectCover(project);
@@ -924,8 +927,8 @@ export function RecentProjectsStrip({
     // authority before the forced scan so another force refresh in the same
     // burst cannot make the file-list layer reuse its earlier [] response.
     invalidateProjectCoverSnapshots(projectId);
-    invalidateProjectFilesCache(projectId, workspaceContextRef.current);
     const project = visibleProjectsRef.current.get(projectId);
+    invalidateProjectFilesCache(projectId, project && ndscCatalogProjectWorkspaceId(project) ? null : workspaceContextRef.current);
     if (!project) return;
     if (!coverSentinelSeenRef.current.has(projectId)) return;
     // Supersedes an older initial scan that may still be resolving against
@@ -1508,10 +1511,11 @@ export function RecentProjectsStrip({
         role="list"
       >
         {visibleProjects.map(({ project, creator }) => {
+          const coverWorkspaceContext = ndscCatalogProjectWorkspaceId(project) ? null : workspaceContext;
           const cover = projectCover(
             project,
             coverByProject[project.id] ?? null,
-            workspaceContext,
+            coverWorkspaceContext,
           );
           const designSystemProject = isDesignSystemProject(project);
           const shared = isShared(project.id);
@@ -1654,7 +1658,7 @@ export function RecentProjectsStrip({
                       initial={cover.initial}
                       diagnostic={`${project.id}:${cover.name ?? 'unknown'}`}
                       deckCoverOnly={project.metadata?.kind === 'deck'}
-                      workspaceContext={workspaceContext}
+                      workspaceContext={coverWorkspaceContext}
                     />
                   ) : (
                     <span className="recent-projects__card-glyph">{cover.initial}</span>

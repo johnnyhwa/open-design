@@ -6343,6 +6343,7 @@ function AppInner() {
             the routes are mutually exclusive, so exactly one is on screen. */}
         {route.kind === 'project' ? (
           <WorkspaceTopRightAccountCluster
+            hideCloudActions={Boolean(ndscWorkspaceId || ndscWorkspace.loading) && !activeProject?.workspaceId}
             amrProfile={amrProfileForConfig(config)}
             workspaceQuotaStatus={amrLoginStatus}
             onOpenSettings={openSettings}

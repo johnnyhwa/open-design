@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { NeteaseAccountStatus } from '@open-design/contracts';
-import type { Route } from '../../router';
+import type { EntryHomeView, Route } from '../../router';
 import type { NeteaseAccountControlState } from './useNeteaseAccount';
 
 export const NeteaseAccountContext = createContext<NeteaseAccountControlState>({
@@ -25,6 +25,20 @@ export function hidesCloudHomeAccount(
 ) {
   return hidesCloudPromotions(status)
     || (cloudSignedIn && (status ? status.state !== 'disabled' : !requestFailed));
+}
+
+const openIdFirstEntryViews: readonly EntryHomeView[] = [
+  'home', 'drafts', 'all-projects', 'design-systems', 'plugins',
+];
+
+export function hidesCloudEntryChrome(
+  view: EntryHomeView,
+  account: Pick<NeteaseAccountControlState, 'status' | 'requestFailed'>,
+  cloudSignedIn: boolean,
+) {
+  return openIdFirstEntryViews.includes(view)
+    ? hidesCloudHomeAccount(account, cloudSignedIn)
+    : hidesCloudPromotions(account.status);
 }
 
 export function defersCloudRedirectForEntry(
