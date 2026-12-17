@@ -1,0 +1,308 @@
+apps/daemon/src/integrations/ndsc-project-share/routes.ts
+  d3448048662e5303 1-79
+apps/daemon/src/cli.ts
+  d3448048662e5303 344,7552-7553,7555,7606-7607,7623-7641
+apps/web/src/components/ndsc-workspaces/share-transport.ts
+  d3448048662e5303 1-35
+apps/daemon/tests/ndsc-workspaces/project-data-plane.test.ts
+  d3448048662e5303 3,31-33,92-97
+apps/web/tests/ndsc-workspaces/project-card-visibility.test.tsx
+  d3448048662e5303 1-59
+apps/web/src/App.tsx
+  d3448048662e5303 4767
+packages/contracts/src/api/ndsc-project-share.ts
+  d3448048662e5303 1-45
+apps/daemon/src/routes/collab-sync.ts
+  d3448048662e5303 449
+apps/daemon/src/integrations/ndsc-project-share/comments.ts
+  d3448048662e5303 1-211
+apps/web/src/components/ndsc-workspaces/WorkspaceSwitcher.tsx
+  d3448048662e5303 50,53,58,67,69,104,108,113,116
+apps/web/src/components/ndsc-workspaces/useNdscWorkspace.ts
+  d3448048662e5303 1,100-105
+apps/web/src/components/share/useProjectShareHistory.ts
+  d3448048662e5303 6-7,26-29,47-48,72
+packages/contracts/src/index.ts
+  d3448048662e5303 18
+apps/daemon/src/integrations/ndsc-workspaces/workspace-cli.ts
+  d3448048662e5303 4,33-35,55
+packages/contracts/tests/ndsc-project-share.test.ts
+  d3448048662e5303 1-22
+apps/daemon/src/routes/project/conversations.ts
+  d3448048662e5303 25
+apps/web/src/providers/registry.ts
+  d3448048662e5303 2,1978,1988,1991,2068,2072,2084,2092,2136,2144
+apps/web/src/components/project-actions/useProjectDeleteFlow.ts
+  d3448048662e5303 14,43-45
+apps/web/tests/ndsc-workspaces/share-transport.test.ts
+  d3448048662e5303 1-17
+apps/daemon/src/routes/project/index.ts
+  d3448048662e5303 351-352,5710
+apps/web/tests/ndsc-workspaces/WorkspaceSwitcher.test.tsx
+  d3448048662e5303 1-35
+apps/web/src/components/project-actions/useWorkspaceProjectMove.ts
+  d3448048662e5303 11,39,51,59-65,80-84,99,124,133-137,171,179
+apps/daemon/tests/ndsc-project-share/publication.test.ts
+  d3448048662e5303 1-21
+apps/daemon/src/routes/project/comments.ts
+  d3448048662e5303 35-40,466,541-542,574-581,642-643,674,697,979
+apps/web/src/components/FileViewer.tsx
+  d3448048662e5303 8-11,7428-7429,7879,7916-7919,7922-7923,8011-8027,8042,8097,8231,8326,8386,8487-8489,8507,8616,8696-8700,8716-8724,8727,8729-8731,18012-18013,18018,18020-18023
+apps/daemon/src/server.ts
+  d3448048662e5303 917-919,943,5623-5644,9428-9434,18891-18892
+apps/web/src/components/ndsc-workspaces/useNdscProjectCollection.ts
+  d3448048662e5303 1-48
+apps/web/src/components/project-actions/useBatchProjectShareCount.ts
+  d3448048662e5303 10-11,27-31,41,43-44,50,73,78-79
+apps/web/tests/ndsc-workspaces/project-delete.test.tsx
+  d3448048662e5303 1-96
+apps/daemon/src/integrations/ndsc-project-share/client.ts
+  d3448048662e5303 1-76
+packages/contracts/src/api/ndsc-workspaces.ts
+  d3448048662e5303 21
+apps/daemon/src/integrations/ndsc-workspaces/selection.ts
+  d3448048662e5303 4,26-27,35,37,96-98,104-107,109-112,116-117,120
+apps/daemon/tests/ndsc-project-share/routes.test.ts
+  d3448048662e5303 1-28
+apps/daemon/tests/ndsc-project-share/watcher.test.ts
+  d3448048662e5303 1-61
+apps/web/src/components/RecentProjectsStrip.tsx
+  d3448048662e5303 39,412,416,418,433,537,551-554,565,601,1136,1139,1146,1149-1152,1154
+apps/daemon/tests/ndsc-workspaces/selection.test.ts
+  d3448048662e5303 1,6,10,12,21,26-27,32-45,48,51-52,56-63,70-72,76,81
+apps/web/src/components/share/ShareTab.tsx
+  d3448048662e5303 124-125,130,177,184-185,224,254,438-440,442,446,460
+apps/daemon/tests/ndsc-workspaces/workspace-cli.test.ts
+  d3448048662e5303 19-27
+apps/daemon/src/integrations/ndsc-project-share/publication.ts
+  d3448048662e5303 1-230
+apps/web/src/state/projects.ts
+  d3448048662e5303 1187,1192-1193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "fc0021c8fe7015ecb89ea5a774d92be4d10f94b9",
+  "prompts": {
+    "4c69d02e02b0f550": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a281dd-7f71-7532-9794-1924d0c117e7",
+        "model": "deepseek-flash"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 3644,
+      "total_deletions": 0,
+      "accepted_lines": 0,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "index.html": {
+          "additions": 3644
+        }
+      }
+    },
+    "d3448048662e5303": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27db2-78b7-7c91-a7b1-deb434d2e6f5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 1467,
+      "total_deletions": 183,
+      "accepted_lines": 1415,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/daemon/tests/ndsc-workspaces/selection.test.ts": {
+          "additions": 45,
+          "deletions": 19,
+          "accepted_lines": 37
+        },
+        "apps/web/src/components/FileViewer.tsx": {
+          "additions": 69,
+          "deletions": 21,
+          "accepted_lines": 66
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscWorkspace.ts": {
+          "additions": 7,
+          "deletions": 1,
+          "accepted_lines": 7
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscProjectCollection.ts": {
+          "additions": 51,
+          "deletions": 3,
+          "accepted_lines": 48
+        },
+        "apps/daemon/src/routes/collab-sync.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/tests/ndsc-workspaces/workspace-cli.test.ts": {
+          "additions": 9,
+          "accepted_lines": 9
+        },
+        "packages/contracts/src/api/ndsc-workspaces.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/tests/ndsc-workspaces/share-transport.test.ts": {
+          "additions": 17,
+          "accepted_lines": 17
+        },
+        "apps/web/src/App.tsx": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-project-share/client.ts": {
+          "additions": 77,
+          "deletions": 1,
+          "accepted_lines": 76
+        },
+        "apps/daemon/tests/ndsc-workspaces/project-data-plane.test.ts": {
+          "additions": 10,
+          "deletions": 2,
+          "accepted_lines": 10
+        },
+        "apps/daemon/src/routes/project/index.ts": {
+          "additions": 4,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/integrations/ndsc-project-share/comments.ts": {
+          "additions": 216,
+          "deletions": 5,
+          "accepted_lines": 211
+        },
+        "apps/daemon/src/routes/project/comments.ts": {
+          "additions": 23,
+          "deletions": 2,
+          "accepted_lines": 23
+        },
+        "apps/web/tests/ndsc-workspaces/WorkspaceSwitcher.test.tsx": {
+          "additions": 35,
+          "accepted_lines": 35
+        },
+        "apps/web/src/components/ndsc-workspaces/share-transport.ts": {
+          "additions": 36,
+          "deletions": 1,
+          "accepted_lines": 35
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/selection.ts": {
+          "additions": 26,
+          "deletions": 26,
+          "accepted_lines": 19
+        },
+        "apps/web/src/components/project-actions/useProjectDeleteFlow.ts": {
+          "additions": 4,
+          "deletions": 2,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/RecentProjectsStrip.tsx": {
+          "additions": 20,
+          "deletions": 12,
+          "accepted_lines": 20
+        },
+        "packages/contracts/tests/ndsc-project-share.test.ts": {
+          "additions": 22,
+          "accepted_lines": 22
+        },
+        "apps/daemon/tests/ndsc-project-share/publication.test.ts": {
+          "additions": 21,
+          "accepted_lines": 21
+        },
+        "apps/web/tests/ndsc-workspaces/project-delete.test.tsx": {
+          "additions": 96,
+          "accepted_lines": 96
+        },
+        "apps/daemon/tests/ndsc-project-share/routes.test.ts": {
+          "additions": 28,
+          "accepted_lines": 28
+        },
+        "apps/daemon/tests/ndsc-project-share/watcher.test.ts": {
+          "additions": 61,
+          "accepted_lines": 61
+        },
+        "apps/web/src/components/ndsc-workspaces/WorkspaceSwitcher.tsx": {
+          "additions": 9,
+          "deletions": 11,
+          "accepted_lines": 9
+        },
+        "apps/web/src/components/share/ShareTab.tsx": {
+          "additions": 22,
+          "deletions": 14,
+          "accepted_lines": 14
+        },
+        "apps/web/src/components/share/useProjectShareHistory.ts": {
+          "additions": 9,
+          "deletions": 3,
+          "accepted_lines": 9
+        },
+        "apps/web/tests/ndsc-workspaces/project-card-visibility.test.tsx": {
+          "additions": 59,
+          "accepted_lines": 59
+        },
+        "packages/contracts/src/index.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/workspace-cli.ts": {
+          "additions": 5,
+          "deletions": 8,
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/server.ts": {
+          "additions": 36,
+          "deletions": 1,
+          "accepted_lines": 35
+        },
+        "apps/web/src/state/projects.ts": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/project-actions/useBatchProjectShareCount.ts": {
+          "additions": 15,
+          "deletions": 7,
+          "accepted_lines": 14
+        },
+        "packages/contracts/src/api/ndsc-project-share.ts": {
+          "additions": 45,
+          "accepted_lines": 45
+        },
+        "apps/daemon/src/integrations/ndsc-project-share/routes.ts": {
+          "additions": 79,
+          "accepted_lines": 79
+        },
+        "apps/web/src/providers/registry.ts": {
+          "additions": 12,
+          "deletions": 7,
+          "accepted_lines": 10
+        },
+        "apps/daemon/src/cli.ts": {
+          "additions": 25,
+          "deletions": 3,
+          "accepted_lines": 25
+        },
+        "apps/daemon/src/routes/project/conversations.ts": {
+          "additions": 2,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/project-actions/useWorkspaceProjectMove.ts": {
+          "additions": 32,
+          "deletions": 26,
+          "accepted_lines": 25
+        },
+        "apps/daemon/src/integrations/ndsc-project-share/publication.ts": {
+          "additions": 233,
+          "deletions": 3,
+          "accepted_lines": 230
+        }
+      }
+    }
+  }
+}
