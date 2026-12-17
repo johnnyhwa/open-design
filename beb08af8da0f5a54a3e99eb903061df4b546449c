@@ -1,0 +1,98 @@
+e2e/ui/netease-account-sign-in.test.ts
+  0a6ef7af5cc86792 99,104-108,110,118-125,128-129,139,142,147
+apps/web/tests/ndsc-workspaces/project-card-cover.test.tsx
+  0a6ef7af5cc86792 1-68
+apps/web/src/components/ndsc-workspaces/useNdscProjectCollection.ts
+  0a6ef7af5cc86792 47
+apps/web/src/components/EntryShell.tsx
+  0a6ef7af5cc86792 81,722
+apps/web/src/components/ndsc-workspaces/project-transport.ts
+  0a6ef7af5cc86792 6-10,54
+apps/web/src/components/netease-account/NeteaseAccountContext.ts
+  0a6ef7af5cc86792 3,30-41
+apps/web/src/App.tsx
+  0a6ef7af5cc86792 6346
+apps/web/src/components/RecentProjectsStrip.tsx
+  0a6ef7af5cc86792 40,413,763,783,802-806,808,830,861,866,931,1514,1518,1661
+apps/web/tests/ndsc-workspaces/project-chrome.test.tsx
+  0a6ef7af5cc86792 1-29
+apps/web/tests/ndsc-workspaces/project-transport.test.ts
+  0a6ef7af5cc86792 3,34-36
+apps/web/src/components/EntryNavRail.tsx
+  0a6ef7af5cc86792 99,992,1038,1051,1396,1420,1537,1776,1790,1844,2019,2665-2672
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "beb08af8da0f5a54a3e99eb903061df4b546449c",
+  "prompts": {
+    "0a6ef7af5cc86792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a282c3-b1d3-76d1-a5af-37c2a6e32a0e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 199,
+      "total_deletions": 49,
+      "accepted_lines": 189,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "additions": 23,
+          "deletions": 5,
+          "accepted_lines": 23
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscProjectCollection.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/src/App.tsx": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/ndsc-workspaces/project-transport.ts": {
+          "additions": 6,
+          "deletions": 1,
+          "accepted_lines": 6
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 2,
+          "deletions": 3,
+          "accepted_lines": 2
+        },
+        "apps/web/tests/ndsc-workspaces/project-transport.test.ts": {
+          "additions": 4,
+          "deletions": 2,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/RecentProjectsStrip.tsx": {
+          "additions": 17,
+          "deletions": 13,
+          "accepted_lines": 17
+        },
+        "apps/web/tests/ndsc-workspaces/project-chrome.test.tsx": {
+          "additions": 29,
+          "accepted_lines": 29
+        },
+        "apps/web/tests/ndsc-workspaces/project-card-cover.test.tsx": {
+          "additions": 69,
+          "deletions": 1,
+          "accepted_lines": 68
+        },
+        "apps/web/src/components/netease-account/NeteaseAccountContext.ts": {
+          "additions": 15,
+          "deletions": 1,
+          "accepted_lines": 15
+        },
+        "apps/web/src/components/EntryNavRail.tsx": {
+          "additions": 32,
+          "deletions": 22,
+          "accepted_lines": 23
+        }
+      }
+    }
+  }
+}
