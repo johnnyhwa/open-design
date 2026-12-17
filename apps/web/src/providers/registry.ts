@@ -1,4 +1,5 @@
 import { prepareAmrWebUrl } from "./amr-web-intent";
+import { ndscShareHeaders } from '../components/ndsc-workspaces/share-transport';
 import {
   PUBLIC_FILE_MANUAL_REVOKE_REQUIRED,
   SHARE_ENTRY_INDEX_CONFLICT,
@@ -1974,6 +1975,7 @@ export async function publishProjectFilePublic(
   workspaceContext?: WorkspaceCollabContext | null,
   requestId?: string,
   mode?: SharePublishRequest['mode'],
+  ndscWorkspaceId?: string | null,
 ): Promise<WebPublicFileShareLink> {
   // Carry the active workspace identity so the daemon's `canShareProjectsForRequest`
   // gate (apps/daemon/src/routes/collab-sync.ts) reads the real permission bit
@@ -1983,10 +1985,10 @@ export async function publishProjectFilePublic(
     `/api/projects/${encodeURIComponent(projectId)}/files/${encodeURIComponent(fileName)}/publish-public`,
     {
       method: 'POST',
-      ...(workspaceContext || requestId || mode
+      ...(workspaceContext || requestId || mode || ndscWorkspaceId
         ? {
             headers: {
-              ...(workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
+              ...(ndscWorkspaceId ? ndscShareHeaders(ndscWorkspaceId) : workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
               ...clientRequestIdHeaders(requestId),
               ...(mode ? { 'content-type': 'application/json' } : {}),
             },
@@ -2063,10 +2065,11 @@ export async function fetchProjectFilePublicShareFreshness(
   projectId: string,
   fileName: string,
   workspaceContext: WorkspaceCollabContext | null,
+  ndscWorkspaceId?: string | null,
 ): Promise<import('@open-design/contracts').ShareContentFreshness> {
   const response = await fetch(
     `/api/projects/${encodeURIComponent(projectId)}/files/${encodeURIComponent(fileName)}/publish-public?localOnly=true`,
-    { headers: workspaceContext ? workspaceProjectHeaders(workspaceContext) : {} },
+    { headers: ndscWorkspaceId ? ndscShareHeaders(ndscWorkspaceId) : workspaceContext ? workspaceProjectHeaders(workspaceContext) : {} },
   );
   if (!response.ok) return 'unknown';
   const body: unknown = await response.json();
@@ -2078,6 +2081,7 @@ export async function fetchProjectFilePublicShareState(
   projectId: string,
   fileName: string,
   workspaceContext?: WorkspaceCollabContext | null,
+  ndscWorkspaceId?: string | null,
 ): Promise<ProjectFilePublicShareResponse> {
   const requestId = randomUUID();
   const started = performance.now();
@@ -2085,7 +2089,7 @@ export async function fetchProjectFilePublicShareState(
   try {
     const resp = await fetch(
       `/api/projects/${encodeURIComponent(projectId)}/files/${encodeURIComponent(fileName)}/publish-public`,
-      { headers: { ...(workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
+      { headers: { ...(ndscWorkspaceId ? ndscShareHeaders(ndscWorkspaceId) : workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
         ...clientRequestIdHeaders(requestId) } },
     );
     status = resp.status;
@@ -2129,6 +2133,7 @@ export async function unpublishProjectFilePublic(
   slug: string,
   workspaceContext?: WorkspaceCollabContext | null,
   requestId?: string,
+  ndscWorkspaceId?: string | null,
 ): Promise<ShareUnpublishResponse> {
   const resp = await fetch(
     `/api/projects/${encodeURIComponent(projectId)}/files/${encodeURIComponent(fileName)}/publish-public`,
@@ -2136,7 +2141,7 @@ export async function unpublishProjectFilePublic(
       method: 'DELETE',
       headers: {
         'content-type': 'application/json',
-        ...(workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
+        ...(ndscWorkspaceId ? ndscShareHeaders(ndscWorkspaceId) : workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
         ...clientRequestIdHeaders(requestId),
       },
       body: JSON.stringify({ slug }),

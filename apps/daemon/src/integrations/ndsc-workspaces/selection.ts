@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isNdscWorkspaceId, type NdscWorkspaceSelection } from '@open-design/contracts';
+import { isNdscWorkspaceId, NDSC_DEFAULT_WORKSPACE_ID, type NdscWorkspaceSelection } from '@open-design/contracts';
 import { createNdscWorkspaceClient, NdscWorkspaceError, type NdscWorkspaceSession } from './credential-client.js';
 
 const local = { kind: 'local' } as const;
@@ -23,7 +23,8 @@ export function createNdscWorkspaceSelection(options: {
     try {
       const payload = JSON.parse(readFileSync(target, 'utf8'));
       if (typeof payload === 'object' && payload !== null && !Array.isArray(payload)) {
-        return Object.fromEntries(Object.entries(payload).filter((entry): entry is [string, string] => isNdscWorkspaceId(entry[1])));
+        return Object.fromEntries(Object.entries(payload).filter((entry): entry is [string, string] =>
+          isNdscWorkspaceId(entry[1])));
       }
     } catch {
       return {};
@@ -31,11 +32,9 @@ export function createNdscWorkspaceSelection(options: {
     return {};
   }
 
-  function save(session: NdscWorkspaceSession, workspaceId?: string) {
+  function save(session: NdscWorkspaceSession, workspaceId: string) {
     const choices = read();
-    if (workspaceId) choices[key(session)] = workspaceId;
-    else if (!(key(session) in choices)) return;
-    else delete choices[key(session)];
+    choices[key(session)] = workspaceId;
     const temporary = target + '.' + randomUUID();
     try {
       writeFileSync(temporary, JSON.stringify(choices), { mode: 0o600, flag: 'wx' });
@@ -94,30 +93,31 @@ export function createNdscWorkspaceSelection(options: {
     },
     async current(): Promise<NdscWorkspaceSelection> {
       const session = options.session();
-      const workspaceId = session && read()[key(session)];
-      if (!session || !workspaceId) return local;
+      if (!session) return local;
+      const selectedWorkspace = read()[key(session)];
+      let workspaceId = selectedWorkspace ?? NDSC_DEFAULT_WORKSPACE_ID;
       const issued = generation;
       try {
         await client.get(session, workspaceId);
-        assertCurrent(session);
-        if (issued !== generation) throw new NdscWorkspaceError(409, 'The workspace selection changed.');
-        return { kind: 'ndsc', workspaceId };
       } catch (failure) {
         assertCurrent(session);
-        if (issued === generation && failure instanceof NdscWorkspaceError && failure.status === 403) {
-          save(session);
-          generation++;
-        }
-        throw failure;
+        if (issued !== generation || workspaceId === NDSC_DEFAULT_WORKSPACE_ID ||
+            !(failure instanceof NdscWorkspaceError) || failure.status !== 403) throw failure;
+        workspaceId = NDSC_DEFAULT_WORKSPACE_ID;
+        await client.get(session, workspaceId);
       }
+      assertCurrent(session);
+      if (issued !== generation) throw new NdscWorkspaceError(409, 'The workspace selection changed.');
+      if (selectedWorkspace !== workspaceId) save(session, workspaceId);
+      return { kind: 'ndsc', workspaceId };
     },
     async select(selection: NdscWorkspaceSelection): Promise<NdscWorkspaceSelection> {
-      const issued = ++generation;
       if (selection.kind === 'local') {
-        const session = options.session();
-        if (session) save(session);
+        if (options.session()) throw new NdscWorkspaceError(409, 'Choose an internal workspace.');
+        generation++;
         return local;
       }
+      const issued = ++generation;
       const { session } = await verify(selection.workspaceId);
       if (issued !== generation) throw new NdscWorkspaceError(409, 'The workspace selection changed.');
       save(session, selection.workspaceId);

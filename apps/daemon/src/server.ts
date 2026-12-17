@@ -914,6 +914,9 @@ import { registerVelaRoutes } from './routes/vela.js';
 import { registerNeteaseAccountRoutes } from './routes/netease-account/index.js';
 import { isLocalNdscRequest, registerNdscWorkspaceRoutes, sendNdscWorkspaceError } from './routes/ndsc-workspaces/index.js';
 import { createNdscWorkspaceSelection } from './integrations/ndsc-workspaces/selection.js';
+import { createNdscPublication } from './integrations/ndsc-project-share/publication.js';
+import { registerNdscShareRoutes } from './integrations/ndsc-project-share/routes.js';
+import { createNdscCommentSync } from './integrations/ndsc-project-share/comments.js';
 import { createNdscProjectAuthority } from './integrations/ndsc-workspaces/project-authority.js';
 import { bindNdscProject, getNdscProjectBinding, listNdscProjectIds } from './integrations/ndsc-workspaces/project-bindings.js';
 import { registerFinalizeRoutes, registerImportRoutes, registerProjectExportRoutes } from './import-export-routes.js';
@@ -937,6 +940,7 @@ import {
   registerCollabPresenceRoutes,
 } from './routes/collab-presence.js';
 import {
+  buildSharePlan,
   registerCollabSyncRoutes,
   type TeamMirrorPullScope,
 } from './routes/collab-sync.js';
@@ -5616,6 +5620,28 @@ export async function startServer({
   );
   const localPublicShareOwnership = createLocalPublicShareOwnership(db, projectId =>
     revokedTeamProjectMirrors.has(projectId) || (ownedContentSync?.isApplying(projectId) ?? false));
+  const ndscPublication = createNdscPublication({
+    database: db,
+    binding: ndscProjectAuthority.binding,
+    session: ndscWorkspaces.session,
+    plan: async (projectId, filePath) => {
+      const project = getProject(db, projectId);
+      if (project) await ensureProject(PROJECTS_DIR, projectId, project.metadata);
+      const directory = await resolveProjectShareDir(PROJECTS_DIR, projectId, project, resolveProjectDir);
+      return buildSharePlan(directory, filePath, project?.metadata);
+    },
+    subscribe: (projectId, onChange) => subscribeFileEvents(PROJECTS_DIR, projectId, (event) => {
+      if (event.type === 'file-changed') onChange();
+    }, { metadata: getProject(db, projectId)?.metadata }),
+    onPublished: (row) => {
+      try { ndscCommentSync.backfill(row); } catch {}
+      ndscCommentSync.schedule();
+    },
+  });
+  const ndscCommentSync = createNdscCommentSync(db, ndscPublication, (projectId) => {
+    emitProjectEvent(projectId, { type: 'comment-changed', projectId, at: Date.now() });
+  });
+  registerNdscShareRoutes(app, ndscProjectAuthority, ndscPublication);
   const collabSyncRoutes = registerCollabSyncRoutes(app, {
     collab,
     publicFilePublicationStore,
@@ -9399,6 +9425,13 @@ export async function startServer({
   });
   registerProjectRoutes(app, {
     db,
+    stopNdscSharesBeforeDelete: ndscPublication.stopProject,
+    ndscComments: {
+      bound: (projectId) => Boolean(ndscProjectAuthority.binding(projectId)),
+      actorId: (projectId) => ndscPublication.sessionFor(projectId).session.actorId,
+      enqueue: ndscCommentSync.enqueue,
+      pull: ndscCommentSync.pullProject,
+    },
     ndscProjects: {
       authority: ndscProjectAuthority,
       bind: (projectId, binding) => bindNdscProject(db, projectId, binding),
@@ -18855,6 +18888,8 @@ export async function startServer({
     // work below.
     let messageEventPayloadHeal: MessageEventPayloadHealHandle | null = null;
     const cleanupDaemonBackgroundWork = () => {
+      ndscCommentSync.close();
+      ndscPublication.close();
       neteaseAccount.close();
       stopDiagnosticConfigObserver();
       stopDiagnosticApiObserver();

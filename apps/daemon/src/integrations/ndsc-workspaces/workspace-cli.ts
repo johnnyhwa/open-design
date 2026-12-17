@@ -1,12 +1,11 @@
 import { parseArgs } from 'node:util';
 import { isNdscWorkspaceId, type NdscWorkspaceDirectory, type NdscWorkspaceSelection } from '@open-design/contracts';
 
-const usage = 'Usage: od account workspace <list|current|use <workspace-id>|use --local> [--daemon-url <url>] [--json]';
+const usage = 'Usage: od account workspace <list|current|use <workspace-id>> [--daemon-url <url>] [--json]';
 const options = {
   help: { type: 'boolean', short: 'h' },
   json: { type: 'boolean' },
   'daemon-url': { type: 'string' },
-  local: { type: 'boolean' },
 } as const;
 
 export async function runNdscWorkspaceCli(args: string[], dependencies: {
@@ -31,11 +30,9 @@ export async function runNdscWorkspaceCli(args: string[], dependencies: {
     print({ usage }, usage);
     return 0;
   }
-  const selection: NdscWorkspaceSelection | null = command === 'use'
-    ? values.local && positionals.length === 1 ? { kind: 'local' }
-      : !values.local && positionals.length === 2 && isNdscWorkspaceId(id) ? { kind: 'ndsc', workspaceId: id } : null
-    : null;
-  if (!selection && !((command === 'list' || command === 'current') && positionals.length === 1 && !values.local)) return invalid();
+  const selection: NdscWorkspaceSelection | null = command === 'use' && positionals.length === 2 && isNdscWorkspaceId(id)
+    ? { kind: 'ndsc', workspaceId: id } : null;
+  if (!selection && !((command === 'list' || command === 'current') && positionals.length === 1)) return invalid();
   try {
     const base = await dependencies.daemonBaseUrl(values);
     const response = await (dependencies.request ?? fetch)(base + '/api/account/workspaces' + (command === 'list' ? '' : '/current'), {
@@ -55,7 +52,7 @@ export async function runNdscWorkspaceCli(args: string[], dependencies: {
       print(data, data.items.map(({ id: workspaceId, name, role }) => workspaceId + '\t' + name + '\t' + role).join('\n') || 'No internal workspaces.');
     } else {
       const data = await response.json() as NdscWorkspaceSelection;
-      print(data, data.kind === 'local' ? 'Local projects' : data.workspaceId);
+      print(data, data.kind === 'local' ? 'No internal workspace selected.' : data.workspaceId);
     }
     return 0;
   } catch {

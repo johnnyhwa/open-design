@@ -1184,11 +1184,13 @@ export async function deleteProject(
   id: string,
   workspaceContext?: WorkspaceCollabContext | null,
   onShareResiduals?: (rows: ReadonlyArray<ProjectDeleteShareResidual>) => void,
+  ndscWorkspaceId?: string | null,
 ): Promise<true> {
   try {
     const resp = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      ...(workspaceContext ? { headers: workspaceProjectHeaders(workspaceContext) } : {}),
+      ...(ndscWorkspaceId ? { headers: { [NDSC_WORKSPACE_HEADER]: ndscWorkspaceId } }
+        : workspaceContext ? { headers: workspaceProjectHeaders(workspaceContext) } : {}),
     });
     if (!resp.ok) {
       let message = `project delete failed with status ${resp.status}`;

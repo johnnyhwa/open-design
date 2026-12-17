@@ -32,6 +32,12 @@ export type ProjectCommentWorkspaceContextResolution =
     };
 
 export interface RegisterProjectCommentRoutesDeps extends RouteDeps<'db' | 'projectStore' | 'conversations'> {
+  ndscComments?: {
+    bound(projectId: string): boolean;
+    actorId(projectId: string): string;
+    enqueue(comment: PreviewComment, deleted: boolean): void;
+    pull(projectId: string): Promise<void>;
+  };
   /** Optional in focused CRUD fixtures; production supplies request-scoped analytics. */
   telemetry?: RouteDeps<'telemetry'>['telemetry'];
   /**
@@ -457,6 +463,7 @@ export function registerProjectCommentRoutes(app: Express, ctx: RegisterProjectC
     comment: PreviewComment,
     context: WorkspaceCollabContext | null,
   ): Promise<boolean> {
+    if (ctx.ndscComments?.bound(projectId)) return true;
     const author = comment.authorMemberId;
     if (!author) {
       if (!ctx.isSharedProject) return true;
@@ -531,6 +538,8 @@ export function registerProjectCommentRoutes(app: Express, ctx: RegisterProjectC
     if (!conv) {
       return res.status(404).json({ error: 'conversation not found' });
     }
+    if (ctx.ndscComments?.bound(req.params.id)
+        && !await enforceCommentWorkspaceMutation(req, res, req.params.id)) return;
     const workspaceResolution = await resolveReadRequestWorkspaceContext(
       req,
       req.params.id,
@@ -561,6 +570,15 @@ export function registerProjectCommentRoutes(app: Express, ctx: RegisterProjectC
     const conversationId = req.params.cid;
     if (!getRoutableConversation(projectId, conversationId)) {
       return res.status(404).json({ error: 'conversation not found' });
+    }
+    if (ctx.ndscComments?.bound(projectId)) {
+      if (!await enforceCommentWorkspaceMutation(req, res, projectId)) return;
+      try {
+        await ctx.ndscComments.pull(projectId);
+        return res.json({ pulled: true, comments: listPreviewComments(db, projectId, conversationId, { includeProjectAnchor: true }) });
+      } catch {
+        return res.status(503).json({ error: 'COMMENT_PULL_UNAVAILABLE' });
+      }
     }
     if (!ctx.pullCommentsNow) return res.status(503).json({ error: 'COMMENT_PULL_UNAVAILABLE' });
     try {
@@ -621,7 +639,8 @@ export function registerProjectCommentRoutes(app: Express, ctx: RegisterProjectC
       if (jsonBodyByteLength(req) > SHARE_COMMENT_MAX_BYTES) {
         return sendCommentPayloadTooLarge(res);
       }
-      const authorMemberId = await resolveCaller(req, workspaceContext);
+      const ndsc = ctx.ndscComments?.bound(req.params.id) ? ctx.ndscComments : undefined;
+      const authorMemberId = ndsc ? ndsc.actorId(req.params.id) : await resolveCaller(req, workspaceContext);
       const requestedId = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : '';
       let existing: PreviewComment | null = null;
       if (requestedId) {
@@ -652,7 +671,7 @@ export function registerProjectCommentRoutes(app: Express, ctx: RegisterProjectC
         if (authorDisplayName?.trim()) body.authorDisplayName = authorDisplayName.trim();
       }
       if (existing?.sourceFileId) body.sourceFileId = existing.sourceFileId;
-      else if (!requestedId && ctx.prepareCommentFile) {
+      else if (!requestedId && !ndsc && ctx.prepareCommentFile) {
         const sourceFileId = await ctx.prepareCommentFile(req.params.id, body.target?.filePath ?? '', workspaceContext);
         if (sourceFileId) body.sourceFileId = sourceFileId;
       }
@@ -675,6 +694,7 @@ export function registerProjectCommentRoutes(app: Express, ctx: RegisterProjectC
         const saved = upsertPreviewComment(db, req.params.id, targetConversationId, body, {
           pinPendingCloudConfirm: syncEnabled,
         });
+        if (saved && ndsc) ndsc.enqueue(saved as unknown as PreviewComment, false);
         updateProject(db, req.params.id, {});
         if (saved && syncEnabled) {
           // SAFETY: the DB normalizer returns the PreviewComment fields consumed by the relay.
@@ -956,6 +976,7 @@ export function registerProjectCommentRoutes(app: Express, ctx: RegisterProjectC
             req.params.commentId,
           );
           if (!deleted) return false;
+          if (ctx.ndscComments?.bound(req.params.id)) ctx.ndscComments.enqueue(existing, true);
           if (ctx.onPublishedCommentMutation && ctx.onPublishedCommentMutation(existing, workspaceContext, true) === false) throw new Error('failed to persist published comment mutation');
           updateProject(db, req.params.id, {});
           if (syncEnabled) {

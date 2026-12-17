@@ -8,6 +8,7 @@ import { workspaceAnalyticsDimensions } from '../../analytics/workspace';
 import { notifyTeamProjectsChanged } from '../../collab/useWorkspaceContext';
 import { moveWorkspaceProject, workspaceProjectMoveErrorCode } from '../../state/projects';
 import type { Project } from '../../types';
+import { ndscProjectVisibility } from '../ndsc-workspaces/share-transport';
 
 export type ProjectMoveAction = 'to-team' | 'to-personal';
 
@@ -35,6 +36,7 @@ export interface ProjectMoveError {
  */
 export function useWorkspaceProjectMove(input: {
   workspaceContext: WorkspaceCollabContext | null | undefined;
+  ndscWorkspaceId?: string | null;
   analyticsPage: TrackingProjectCollectionPage;
   onProjectShared?: (project: WorkspaceProjectSummary) => void;
   onProjectShareFailed?: (projectId: string) => void;
@@ -46,6 +48,7 @@ export function useWorkspaceProjectMove(input: {
 }) {
   const {
     workspaceContext,
+    ndscWorkspaceId,
     analyticsPage,
     onProjectShared,
     onProjectShareFailed,
@@ -53,6 +56,13 @@ export function useWorkspaceProjectMove(input: {
     onMoveStart,
     onMoveSettled,
   } = input;
+  const persistVisibility = useCallback(async (projectId: string, visibility: 'personal' | 'team') => {
+    if (ndscWorkspaceId) {
+      await ndscProjectVisibility(projectId, ndscWorkspaceId, visibility);
+      return null;
+    }
+    return moveWorkspaceProject({ projectId, visibility, workspaceContext: workspaceContext ?? null });
+  }, [ndscWorkspaceId, workspaceContext]);
   const analytics = useAnalytics();
   const [sharingId, setSharingId] = useState<string | null>(null);
   const [unsharingId, setUnsharingId] = useState<string | null>(null);
@@ -67,13 +77,11 @@ export function useWorkspaceProjectMove(input: {
     onMoveStart?.(project, 'to-team');
     setSharingId(project.id);
     try {
-      const movedProject = await moveWorkspaceProject({
-        projectId: project.id,
-        visibility: 'team',
-        workspaceContext: workspaceContext ?? null,
-      });
-      onProjectShared?.(movedProject);
-      notifyTeamProjectsChanged();
+      const movedProject = await persistVisibility(project.id, 'team');
+      if (movedProject) {
+        onProjectShared?.(movedProject);
+        notifyTeamProjectsChanged();
+      }
       trackWorkspaceProjectActionResult(analytics.track, {
         page_name: analyticsPage,
         area: 'project_collection',
@@ -88,7 +96,7 @@ export function useWorkspaceProjectMove(input: {
       onMoveSettled?.(project, 'to-team', true);
       return true;
     } catch (err) {
-      onProjectShareFailed?.(project.id);
+      if (!ndscWorkspaceId) onProjectShareFailed?.(project.id);
       console.warn('[useWorkspaceProjectMove] share project to team failed:', err);
       setError({
         projectId: project.id,
@@ -113,7 +121,7 @@ export function useWorkspaceProjectMove(input: {
     } finally {
       setSharingId(null);
     }
-  }, [analytics.track, analyticsPage, onMoveSettled, onMoveStart, onProjectShareFailed, onProjectShared, workspaceContext]);
+  }, [analytics.track, analyticsPage, ndscWorkspaceId, onMoveSettled, onMoveStart, onProjectShareFailed, onProjectShared, persistVisibility, workspaceContext]);
 
   const unshareFromTeam = useCallback(async (project: Project): Promise<boolean> => {
     const startedAt = performance.now();
@@ -122,13 +130,11 @@ export function useWorkspaceProjectMove(input: {
     onMoveStart?.(project, 'to-personal');
     setUnsharingId(project.id);
     try {
-      await moveWorkspaceProject({
-        projectId: project.id,
-        visibility: 'personal',
-        workspaceContext: workspaceContext ?? null,
-      });
-      onProjectUnshared?.(project.id);
-      notifyTeamProjectsChanged();
+      await persistVisibility(project.id, 'personal');
+      if (!ndscWorkspaceId) {
+        onProjectUnshared?.(project.id);
+        notifyTeamProjectsChanged();
+      }
       trackWorkspaceProjectActionResult(analytics.track, {
         page_name: analyticsPage,
         area: 'project_collection',
@@ -162,7 +168,7 @@ export function useWorkspaceProjectMove(input: {
     } finally {
       setUnsharingId(null);
     }
-  }, [analytics.track, analyticsPage, onMoveSettled, onMoveStart, onProjectUnshared, workspaceContext]);
+  }, [analytics.track, analyticsPage, ndscWorkspaceId, onMoveSettled, onMoveStart, onProjectUnshared, persistVisibility, workspaceContext]);
 
   const move = useCallback(
     (project: Project, action: ProjectMoveAction) =>
@@ -170,5 +176,5 @@ export function useWorkspaceProjectMove(input: {
     [shareToTeam, unshareFromTeam],
   );
 
-  return { sharingId, unsharingId, error, clearError, shareToTeam, unshareFromTeam, move };
+  return { sharingId, unsharingId, error, clearError, shareToTeam, unshareFromTeam, move, persistVisibility };
 }

@@ -3,6 +3,8 @@ import type { ProjectShareHistoryResponse, WorkspaceCollabContext } from '@open-
 import { currentWorkspaceAccountGeneration, workspaceAccountScopedCacheKey, workspaceProjectHeaders } from '../../collab/workspace-identity';
 import { AMR_LOGIN_STATUS_EVENT } from '../amrLoginPolling';
 import { PROJECT_SHARE_HISTORY_CHANGED_EVENT } from './share-publication-events';
+import { ndscShareHeaders } from '../ndsc-workspaces/share-transport';
+import { useNdscProjectScope } from '../ndsc-workspaces/useNdscWorkspace';
 
 export function isProjectShareHistory(value: unknown, projectId: string): value is ProjectShareHistoryResponse {
   if (!value || typeof value !== 'object') return false;
@@ -21,7 +23,10 @@ export type ProjectShareReadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export function useProjectShareHistoryState(projectId: string | undefined, context: WorkspaceCollabContext | null | undefined, publicationKey: string) {
   const generation = currentWorkspaceAccountGeneration();
-  const scope = JSON.stringify([projectId, workspaceAccountScopedCacheKey(context), publicationKey]);
+  const ndsc = useNdscProjectScope();
+  const ndscWorkspaceId = ndsc?.workspaceId;
+  const cloudContext = ndscWorkspaceId ? null : context;
+  const scope = JSON.stringify([projectId, ndsc ?? workspaceAccountScopedCacheKey(cloudContext), publicationKey, generation]);
   const [result, setResult] = useState<{ scope: string; history: ProjectShareHistoryResponse | null } | null>(null);
   useEffect(() => {
     let disposed = false;
@@ -39,7 +44,8 @@ export function useProjectShareHistoryState(projectId: string | undefined, conte
         try {
           const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/share-state`, {
             cache: 'no-store', signal: controller?.signal,
-            ...(context ? { headers: workspaceProjectHeaders(context) } : {}),
+            ...(ndscWorkspaceId ? { headers: ndscShareHeaders(ndscWorkspaceId) }
+              : cloudContext ? { headers: workspaceProjectHeaders(cloudContext) } : {}),
           });
           value = response.ok ? await response.json() : null;
         } catch {
@@ -63,7 +69,7 @@ export function useProjectShareHistoryState(projectId: string | undefined, conte
       window.removeEventListener('focus', refresh);
       window.removeEventListener(PROJECT_SHARE_HISTORY_CHANGED_EVENT, refreshChangedProject);
     };
-  }, [projectId, context, generation, scope]);
+  }, [projectId, cloudContext, ndscWorkspaceId, generation, scope]);
   const current = result?.scope === scope ? result : null;
   const status: ProjectShareReadStatus = !projectId ? 'idle' : !current ? 'loading' : current.history ? 'ready' : 'error';
   return { history: current?.history ?? null, status };

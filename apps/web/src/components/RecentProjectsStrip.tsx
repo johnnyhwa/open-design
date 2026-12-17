@@ -36,6 +36,7 @@ import { useProjectDeleteFlow } from './project-actions/useProjectDeleteFlow';
 import { useBatchProjectShareCount } from './project-actions/useBatchProjectShareCount';
 import { useProjectDuplicateFlow } from './project-actions/useProjectDuplicateFlow';
 import { useWorkspaceProjectMove } from './project-actions/useWorkspaceProjectMove';
+import { useNdscProjectCollection } from './ndsc-workspaces/useNdscProjectCollection';
 import { isDesignSystemProject } from './design-system-project';
 import type { SharedProjectPredicate } from '../collab/all-projects-list';
 import { useTeamMembers } from '../collab/useTeamMembers';
@@ -43,7 +44,6 @@ import {
   notifyTeamProjectsChanged,
   useWorkspaceContext,
 } from '../collab/useWorkspaceContext';
-import { moveWorkspaceProject } from '../state/projects';
 import {
   workspaceContextHasWorkspaceIdentity,
   type WorkspaceCollabContext,
@@ -409,12 +409,13 @@ export function RecentProjectsStrip({
     }, requestId ? { requestId } : undefined);
   }
   const selfMemberId = workspaceContext?.workspaceMemberId ?? null;
+  const { workspaceId: ndscWorkspaceId, shared: ndscShared } = useNdscProjectCollection(projects);
   // Project sharing needs an exact Workspace/member identity and permission;
   // the resource plane now accepts Personal workspaces as well as Team.
   const collaborationAvailable =
-    collaborationEnabled ??
+    Boolean(ndscWorkspaceId) || (collaborationEnabled ??
     (workspaceContextHasWorkspaceIdentity(workspaceContext) &&
-      workspaceContext?.permissions.canShareProjects === true);
+      workspaceContext?.permissions.canShareProjects === true));
   const canManageCollection =
     canManageProjectCollection ??
     (workspaceContext?.permissions.canManageSharedResources === true ||
@@ -429,7 +430,7 @@ export function RecentProjectsStrip({
   const showCollectionTabs = space === 'drafts';
   // Every verified workspace may now have projects explicitly shared to its
   // members; a private project still belongs only in the personal collection.
-  const teamCollectionAvailable = workspaceContextHasWorkspaceIdentity(workspaceContext);
+  const teamCollectionAvailable = Boolean(ndscWorkspaceId) || workspaceContextHasWorkspaceIdentity(workspaceContext);
   const collectionOptions = teamCollectionAvailable
     ? COLLECTION_OPTIONS
     : COLLECTION_OPTIONS.filter((option) => option.id !== 'teamProjects');
@@ -533,6 +534,7 @@ export function RecentProjectsStrip({
   // (re)opening it until the request succeeds.
   const moveFlow = useWorkspaceProjectMove({
     workspaceContext,
+    ndscWorkspaceId,
     analyticsPage,
     onProjectShared,
     onProjectShareFailed,
@@ -546,7 +548,10 @@ export function RecentProjectsStrip({
   // Whether a card is team-shared is decided upstream, not here — the grids'
   // 全部项目 / 草稿 partition reads the very same predicate, so the badge and the
   // card's grid can no longer disagree.
-  const isShared = isSharedProject ?? NOTHING_SHARED;
+  const isShared = useCallback(
+    (projectId: string) => ndscWorkspaceId ? ndscShared?.get(projectId) === true : (isSharedProject ?? NOTHING_SHARED)(projectId),
+    [isSharedProject, ndscShared, ndscWorkspaceId],
+  );
   // The card's "{creator}创建" line. Self-owned projects use the account identity
   // instead of the literal "我 / Me" (whose first letter previously produced the
   // misleading M avatar). Other owners still resolve through the team directory.
@@ -557,7 +562,7 @@ export function RecentProjectsStrip({
     ownedBySelf: boolean;
   } => {
     const ownerMemberId = projectOwnerMemberIds?.get(projectId) ?? null;
-    if (ownerMemberId === selfMemberId || (!ownerMemberId && !isShared(projectId))) {
+    if (ndscWorkspaceId || ownerMemberId === selfMemberId || (!ownerMemberId && !isShared(projectId))) {
       const name = workspaceContext?.displayName?.trim() || t('recentProjects.selfCreator');
       const initial = Array.from(name.trim())[0]?.toUpperCase() ?? 'M';
       return {
@@ -593,6 +598,7 @@ export function RecentProjectsStrip({
     [
       collection,
       isShared,
+      ndscWorkspaceId,
       kindFilter,
       ownerFilter,
       showCollectionTabs,
@@ -1127,23 +1133,25 @@ export function RecentProjectsStrip({
     const moved = await Promise.all(
       ids.map(async (id) => {
         try {
-          const project = await moveWorkspaceProject({ projectId: id, visibility, workspaceContext });
+          const project = await moveFlow.persistVisibility(id, visibility);
           return { id, project };
         } catch (err) {
-          if (action === 'to-team') onProjectShareFailed?.(id);
+          if (action === 'to-team' && !ndscWorkspaceId) onProjectShareFailed?.(id);
           console.warn('[RecentProjectsStrip] bulk move project failed:', err);
           return null;
         }
       }),
     );
     const succeeded = moved.filter(
-      (result): result is { id: string; project: WorkspaceProjectSummary } => result !== null,
+      (result) => result !== null,
     );
     for (const result of succeeded) {
-      if (action === 'to-team') onProjectShared?.(result.project);
-      else onProjectUnshared?.(result.id);
+      if (!ndscWorkspaceId) {
+        if (action === 'to-team' && result.project) onProjectShared?.(result.project);
+        else if (action === 'to-personal') onProjectUnshared?.(result.id);
+      }
     }
-    if (succeeded.length > 0) notifyTeamProjectsChanged();
+    if (succeeded.length > 0 && !ndscWorkspaceId) notifyTeamProjectsChanged();
     const failedCount = ids.length - succeeded.length;
     trackWorkspaceProjectActionResult(analytics.track, {
       page_name: analyticsPage,

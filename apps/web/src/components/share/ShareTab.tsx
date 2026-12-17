@@ -121,10 +121,13 @@ export function ShareTab({
   projectId,
   filePath,
   workspaceContext,
+  ndscShare = false,
+  onNdscSignIn,
   t,
   shareAccess,
   shareAccessMenuOpen,
   shareAccessBusy,
+  shareAccessUnavailable = false,
   shareAccessFailureKey,
   retryWorkspaceShareAccess,
   viewerOnly,
@@ -171,12 +174,15 @@ export function ShareTab({
   shareAccess: 'private' | 'workspace';
   shareAccessMenuOpen: boolean;
   shareAccessBusy: boolean;
+  shareAccessUnavailable?: boolean;
   shareAccessFailureKey?: SharePublishFailureKey | 'fileViewer.workspaceShareFailed' | 'fileViewer.workspaceUnshareFailed' | 'recentProjects.shareOwnerConflict' | null;
   retryWorkspaceShareAccess?: () => void;
   viewerOnly: boolean;
   setShareAccessMenuOpen: Dispatch<SetStateAction<boolean>>;
   setWorkspaceShareAccess: (nextAccess: 'private' | 'workspace') => void;
   canPublishPublic: boolean;
+  ndscShare?: boolean;
+  onNdscSignIn?: () => void;
   filePublished: boolean;
   publishedLinkUnavailable?: boolean;
   publishedFileUrl: string;
@@ -215,7 +221,7 @@ export function ShareTab({
   useEffect(() => { setPrepublishLinkAccess(true); }, [projectId, filePath]);
   // A retained personal-project URL may outlive the signed-in workspace context.
   // It remains readable/copyable, but mutations require an authenticated workspace.
-  const canMutatePublicShare = canPublishPublic && workspaceContext !== null;
+  const canMutatePublicShare = canPublishPublic && (ndscShare || workspaceContext !== null);
   const initialUnpublished = !filePublished && publicationStatus == null;
   const linkAccessChecked = filePublished || (initialUnpublished && prepublishLinkAccess);
   const shownConflict = publishConflict;
@@ -245,7 +251,7 @@ export function ShareTab({
   const copyInFlight = useRef(false);
   const { scopeTriggerRef, scopeOptionsRef, handleScopeKeyDown } = useShareScopeKeyboard({
     open: shareAccessMenuOpen,
-    disabled: shareAccessBusy || viewerOnly,
+    disabled: shareAccessBusy || shareAccessUnavailable || viewerOnly,
     setOpen: setShareAccessMenuOpen,
   });
 
@@ -429,13 +435,15 @@ export function ShareTab({
                               ever been shared. When a stale link is already shown above
                               (the filePublished branch just above), this instead plays
                               S13's secondary "sign in to update" role next to it. */}
-                          <ShareSignInButton variant={filePublished && publishedFileUrl ? 'soft' : 'primary'}
+                          {ndscShare ? <ShareButton variant="primary" onClick={onNdscSignIn}>
+                            {t('fileViewer.signInToShare')}
+                          </ShareButton> : <ShareSignInButton variant={filePublished && publishedFileUrl ? 'soft' : 'primary'}
                             actionLabel={canResumeUpdateAfterLogin ? t('fileViewer.signInToUpdate') : t('fileViewer.signInToShare')}
-                            onLoginSuccess={canResumeUpdateAfterLogin ? onUpdateLoginSuccess : onSignInSuccess} />
+                            onLoginSuccess={canResumeUpdateAfterLogin ? onUpdateLoginSuccess : onSignInSuccess} />}
                         </div>
                       )}
                       {/* Project visibility uses the same workspace identity as the project menus. */}
-                      {workspaceContextHasWorkspaceIdentity(workspaceContext) ? (
+                      {ndscShare || workspaceContextHasWorkspaceIdentity(workspaceContext) ? (
                       <>
                       <div className={styles.scopeHeading}>
                         <div className={styles.scopeRow}>
@@ -449,7 +457,7 @@ export function ShareTab({
                               ref={scopeTriggerRef}
                               aria-haspopup="listbox"
                               aria-expanded={shareAccessMenuOpen}
-                              disabled={shareAccessBusy || viewerOnly}
+                              disabled={shareAccessBusy || shareAccessUnavailable || viewerOnly}
                               onClick={() => setShareAccessMenuOpen((v) => !v)}
                             >
                               <span className="share-menu-icon">

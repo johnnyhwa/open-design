@@ -16,3 +16,12 @@ it('switches the same workspace endpoint as Web without exposing a session crede
     expect.objectContaining({ method: 'PUT', body: JSON.stringify(selection) }));
   expect(write).toHaveBeenCalledWith(JSON.stringify(selection) + '\n');
 });
+
+it('does not offer local projects as an internal workspace', async () => {
+  const request = vi.fn<typeof fetch>();
+  const write = vi.fn();
+  expect(await runNeteaseAccountCli(['workspace', 'use', '--local', '--json'], {
+    daemonBaseUrl: async () => base, request, write,
+  })).toBe(2);
+  expect(request).not.toHaveBeenCalled();
+});

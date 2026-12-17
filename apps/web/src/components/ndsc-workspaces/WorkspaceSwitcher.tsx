@@ -1,6 +1,5 @@
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { NdscWorkspaceSelection } from '@open-design/contracts';
 import { isOpenDesignHostAvailable } from '@open-design/host';
 import { useDismissOnOutsideInteraction } from '../../hooks/useDismissOnOutsideInteraction';
 import { useI18n } from '../../i18n';
@@ -48,16 +47,15 @@ export function WorkspaceSwitcher({ railAnchor }: { railAnchor: RefObject<HTMLEl
   useDismissOnOutsideInteraction(open, hostRef, () => setOpen(false));
   if (!workspace || !actorId || !host) return null;
   const labels = locale.startsWith('zh') ? {
-    local: '本地项目', empty: '尚未加入工作空间', reauthorize: '请退出后重新授权。',
+    empty: '尚未加入工作空间', reauthorize: '请退出后重新授权。',
     removed: '已失去工作空间访问权限。', unavailable: '无法连接 NDSC。', create: '新建工作空间',
   } : {
-    local: 'Local projects', empty: 'No internal workspaces', reauthorize: 'Sign out and authorize again.',
+    empty: 'No internal workspaces', reauthorize: 'Sign out and authorize again.',
     removed: 'Workspace access was removed.', unavailable: 'Could not reach NDSC.', create: 'Create workspace',
   };
   const selection = workspace.selection;
   const activeId = selection.kind === 'ndsc' ? selection.workspaceId : null;
-  const name = workspace.items.find((item) => item.id === activeId)?.name ?? labels.local;
-  const rows = [{ id: null, name: labels.local }, ...workspace.items];
+  const name = workspace.items.find((item) => item.id === activeId)?.name ?? t('workspaceSwitcher.title');
   const { managementUrl } = workspace;
   const canRetry = workspace.error && workspace.error !== 'reauthorize';
 
@@ -66,9 +64,9 @@ export function WorkspaceSwitcher({ railAnchor }: { railAnchor: RefObject<HTMLEl
     triggerRef.current?.focus();
   }
 
-  async function select(target: NdscWorkspaceSelection) {
+  async function select(workspaceId: string) {
     triggerRef.current?.focus();
-    if (await workspace?.select(target)) close();
+    if (await workspace?.select({ kind: 'ndsc', workspaceId })) close();
   }
 
   return createPortal(
@@ -103,19 +101,19 @@ export function WorkspaceSwitcher({ railAnchor }: { railAnchor: RefObject<HTMLEl
           >
             <div className={styles.workspaceMenuHead}>{t('workspaceSwitcher.title')}</div>
             <div className="entry-nav-rail__workspace-list" data-testid="workspace-switcher-list">
-              {rows.map((row) => {
+              {workspace.items.map((row) => {
                 const active = row.id === activeId;
                 return (
                   <button
-                    key={row.id ?? 'local'}
+                    key={row.id}
                     type="button"
                     className={`entry-nav-rail__menu-item${active ? ' is-current' : ''}`}
                     role="menuitem"
                     aria-current={active ? 'true' : undefined}
-                    disabled={workspace.switching || (row.id !== null && workspace.loading)}
+                    disabled={workspace.switching || workspace.loading}
                     onClick={() => {
                       if (active && !workspace.error) close();
-                      else void select(row.id === null ? { kind: 'local' } : { kind: 'ndsc', workspaceId: row.id });
+                      else void select(row.id);
                     }}
                   >
                     <span className="entry-nav-rail__team-avatar" aria-hidden>{row.name.charAt(0).toUpperCase()}</span>

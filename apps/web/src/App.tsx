@@ -4764,7 +4764,7 @@ function AppInner() {
     const internalScope = ndscScopeRef.current;
     const mutationContext = internalScope.id ? null : workspaceContextRef.current;
     const mutationAccountGeneration = currentWorkspaceAccountGeneration();
-    await deleteProjectApi(id, mutationContext, deletedShares.capture(id, mutationContext, mutationAccountGeneration));
+    await deleteProjectApi(id, mutationContext, deletedShares.capture(id, mutationContext, mutationAccountGeneration), internalScope.id);
     if (internalScope.key !== ndscScopeRef.current.key) return true;
     if (mutationContext) {
       removeProjectFromDisplaySnapshots({

@@ -348,6 +348,8 @@ function assertProjectCreatePreparationWithinDeadline(
 export interface RegisterProjectRoutesDeps extends RouteDeps<'db' | 'design' | 'http' | 'paths' | 'projectStore' | 'projectFiles' | 'conversations' | 'templates' | 'status' | 'events' | 'ids' | 'telemetry' | 'appConfig' | 'agents' | 'validation' | 'collabSync'> {
   /** Stop public bindings before any catalog/local deletion; production supplies this capability. */
   stopPublicFilesBeforeDelete?: CommentFileDeletion;
+  stopNdscSharesBeforeDelete?: (projectId: string) => Promise<void>;
+  ndscComments?: NonNullable<import('./comments.js').RegisterProjectCommentRoutesDeps['ndscComments']>;
   publicFileMutations?: PublicFileMutations;
   /**
    * Request-wide deadline for the read-only preparation POST /api/projects
@@ -5705,6 +5707,7 @@ export function registerProjectRoutes(app: Express, ctx: RegisterProjectRoutesDe
         'delete',
       )) return;
       let shareResiduals: ProjectDeleteResponse['shareResiduals'];
+      await ctx.stopNdscSharesBeforeDelete?.(project.id);
       try {
         await ctx.stopPublicFilesBeforeDelete?.(project.id);
       } catch (error) {

@@ -5,7 +5,10 @@ import { indexCommentTargets } from '../comments/target-index';
 import { useShareSourceGuard } from './share/useShareSourceGuard';
 import { useExperienceError } from '../observability/use-experience-error';
 import { daemonErrorCodeProp, failureDetailProps } from '../analytics/failure-detail';
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { NdscWorkspaceContext } from './ndsc-workspaces/useNdscWorkspace';
+import { ndscProjectVisibility } from './ndsc-workspaces/share-transport';
+import { useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
 import type { ArtifactExportFormat } from '../runtime/chat/artifact-export';
 import { boundedPublishProgress, ShareTab, type SharePublishFailureKey } from './share/ShareTab';
 import type { ObservedPublicShareLink, ObservedShareUpdateRequest } from './share/observed-public-share-link';
@@ -7422,6 +7425,8 @@ function HtmlViewer({
     };
   }
   const workspaceContext = stableWorkspaceContextRef.current.value;
+  const ndscWorkspace = useContext(NdscWorkspaceContext);
+  const ndscWorkspaceId = ndscWorkspace?.selection.kind === 'ndsc' ? ndscWorkspace.selection.workspaceId : null;
   const workspaceScopedSharedAssets = Boolean(
     workspaceContext
     && (workspaceContext.workspaceType === 'team' || projectVisibility === 'team'),
@@ -7871,6 +7876,7 @@ function HtmlViewer({
   const [shareAccessBusy, setShareAccessBusy] = useState(false);
   const [shareAccessFailureKey, setShareAccessFailureKey] = useState<SharePublishFailureKey | 'fileViewer.workspaceShareFailed' | 'fileViewer.workspaceUnshareFailed' | 'recentProjects.shareOwnerConflict' | null>(null);
   const [shareAccessFailureTarget, setShareAccessFailureTarget] = useState<'private' | 'workspace' | null>(null);
+  const [shareAccessRetry, setShareAccessRetry] = useState(0);
   const shareAccessRequestSeqRef = useRef(0);
   const [publicQuery, setPublicQuery] = useState<{ identity: string; status: 'loading' | 'error' | 'success' }>({ identity: '', status: 'loading' });
   const [publicQueryRetry, setPublicQueryRetry] = useState(0);
@@ -7907,10 +7913,14 @@ function HtmlViewer({
   const filePublished = publishedFileSlug.length > 0;
   const publishedLinkUnavailable = filePublished && publishedFileUrl.length === 0;
   // Public links need a signed-in workspace (any type); see canPublishPublicFile.
-  const canPublishPublic = canPublishPublicFile(workspaceContext);
+  const neteaseAccount = useNeteaseAccountContext();
+  const canPublishPublic = ndscWorkspaceId !== null
+    ? neteaseAccount.status?.state === 'signed-in'
+    : canPublishPublicFile(workspaceContext);
   const publicFileRequestSeqRef = useRef(0);
   const publicFileIdentityRef = useRef({ projectId, fileName: file.name });
-  const publicFileReadIdentity = JSON.stringify([projectId, file.name, workspaceAccountScopedCacheKey(workspaceContext)]);
+  const publicFileReadIdentity = JSON.stringify([projectId, file.name, workspaceAccountScopedCacheKey(workspaceContext),
+    ndscWorkspaceId, ndscWorkspace?.actorId]);
   const publicFileStateReadRef = useRef<{
     key: string; promise: Promise<ProjectFilePublicShareResponse>;
   } | null>(null);
@@ -7998,6 +8008,23 @@ function HtmlViewer({
 
   useEffect(() => {
     if (!workspaceActive) return;
+    if (ndscWorkspaceId) {
+      if (!deployMenuOpen) return;
+      let disposed = false;
+      const mutation = shareAccessRequestSeqRef.current;
+      const current = () => !disposed && mutation === shareAccessRequestSeqRef.current;
+      setShareAccessBusy(true);
+      setShareAccessFailureTarget(null);
+      setShareAccessFailureKey(null);
+      void ndscProjectVisibility(projectId, ndscWorkspaceId).then((visibility) => {
+        if (current()) setShareAccess(visibility === 'team' ? 'workspace' : 'private');
+      }).catch(() => {
+        if (current()) setShareAccessFailureKey('fileViewer.workspaceShareFailed');
+      }).finally(() => {
+        if (current()) setShareAccessBusy(false);
+      });
+      return () => { disposed = true; };
+    }
     let cancelled = false;
     let refreshSeq = 0;
     const refreshShareAccess = (event?: Event) => {
@@ -8012,7 +8039,7 @@ function HtmlViewer({
       cancelled = true;
       window.removeEventListener(TEAM_PROJECTS_CHANGED_EVENT, refreshShareAccess);
     };
-  }, [projectId, deployMenuOpen, workspaceActive, workspaceContext]);
+  }, [projectId, deployMenuOpen, workspaceActive, workspaceContext, ndscWorkspaceId, shareAccessRetry]);
 
   // Collapse the nested workspace-access listbox whenever the unified share
   // popover itself closes, so it never re-opens mid-flight.
@@ -8067,7 +8094,7 @@ function HtmlViewer({
     const key = publicFileReadIdentity;
     const pending = publicFileStateReadRef.current;
     if (pending?.key === key) return pending.promise;
-    const promise = fetchProjectFilePublicShareState(projectId, file.name, workspaceContext);
+    const promise = fetchProjectFilePublicShareState(projectId, file.name, workspaceContext, ...(ndscWorkspaceId ? [ndscWorkspaceId] as const : []));
     const entry = { key, promise };
     publicFileStateReadRef.current = entry;
     // The callers handle read errors; this chain only releases the pending entry.
@@ -8201,7 +8228,7 @@ function HtmlViewer({
     let cancelled = false;
     const generation = currentWorkspaceAccountGeneration();
     setFileShareFreshness('unknown');
-    void fetchProjectFilePublicShareFreshness(projectId, file.name, workspaceContext)
+    void fetchProjectFilePublicShareFreshness(projectId, file.name, workspaceContext, ...(ndscWorkspaceId ? [ndscWorkspaceId] as const : []))
       .then(freshness => {
         if (cancelled || generation !== currentWorkspaceAccountGeneration()) return;
         setFileShareFreshness(freshness);
@@ -8296,7 +8323,7 @@ function HtmlViewer({
     }
     let reRead: ProjectFilePublicShareResponse | null = null;
     if (!outcome.link.url) {
-      reRead = await fetchProjectFilePublicShareState(projectId, file.name, workspaceContext)
+      reRead = await fetchProjectFilePublicShareState(projectId, file.name, workspaceContext, ...(ndscWorkspaceId ? [ndscWorkspaceId] as const : []))
         .catch(() => null);
       const current = publicFileIdentityRef.current;
       if (publicFileRequestSeqRef.current !== requestSeq
@@ -8356,6 +8383,7 @@ function HtmlViewer({
         workspaceContext,
         publishRequestId,
         mode,
+        ...(ndscWorkspaceId ? [ndscWorkspaceId] as const : []),
       );
       firePublishResult({
         action: 'publish',
@@ -8456,7 +8484,9 @@ function HtmlViewer({
     const started = performance.now();
     const requestId = analytics.newRequestId();
     try {
-      const response = await publishProjectFilePublic(requestProjectId, requestFileName, workspaceContext, requestId);
+      const response = ndscWorkspaceId
+        ? await publishProjectFilePublic(requestProjectId, requestFileName, workspaceContext, requestId, undefined, ndscWorkspaceId)
+        : await publishProjectFilePublic(requestProjectId, requestFileName, workspaceContext, requestId);
       firePublishResult({
         action: 'publish', result: 'success',
         publish_id: response.slug,
@@ -8474,7 +8504,7 @@ function HtmlViewer({
       setUpdateToast('success');
       // The source may change again during upload. Only the daemon's COMPLETE
       // publish-plan fingerprint comparison can claim the new link is current.
-      void fetchProjectFilePublicShareState(requestProjectId, requestFileName, workspaceContext)
+      void fetchProjectFilePublicShareState(requestProjectId, requestFileName, workspaceContext, ...(ndscWorkspaceId ? [ndscWorkspaceId] as const : []))
         .then((state) => {
           if (requestSeq !== publicFileRequestSeqRef.current) return;
           setFileShareStatus(state.status ?? null);
@@ -8583,6 +8613,7 @@ function HtmlViewer({
         requestSlug,
         workspaceContext,
         unpublishRequestId,
+        ...(ndscWorkspaceId ? [ndscWorkspaceId] as const : []),
       );
       firePublishResult({
         action: 'unpublish',
@@ -8662,6 +8693,11 @@ function HtmlViewer({
   function setWorkspaceShareAccess(nextAccess: 'private' | 'workspace') {
     setShareAccessMenuOpen(false);
     if (nextAccess === shareAccess || shareAccessBusy || viewerOnly) return;
+    if (ndscWorkspaceId) {
+      if (nextAccess === 'workspace' && !window.confirm(t('fileViewer.workspaceShareWorkspaceDescription'))) return;
+      void commitWorkspaceShareAccess(nextAccess);
+      return;
+    }
     if (moveConfirmSkipped()) {
       void commitWorkspaceShareAccess(nextAccess);
       return;
@@ -8677,16 +8713,22 @@ function HtmlViewer({
     setShareAccessFailureKey(null);
     setShareAccessBusy(true);
     try {
-      await moveWorkspaceProject({
-        projectId,
-        visibility: nextAccess === 'workspace' ? 'team' : 'personal',
-        workspaceContext,
-      });
+      if (ndscWorkspaceId) {
+        await ndscProjectVisibility(projectId, ndscWorkspaceId, nextAccess === 'workspace' ? 'team' : 'personal');
+      } else {
+        await moveWorkspaceProject({
+          projectId,
+          visibility: nextAccess === 'workspace' ? 'team' : 'personal',
+          workspaceContext,
+        });
+      }
       if (!isCurrent()) return;
       setShareAccess(nextAccess);
-      notifyTeamProjectsChanged();
+      if (!ndscWorkspaceId) notifyTeamProjectsChanged();
       setShareGuideToast({
-        message: nextAccess === 'workspace'
+        message: ndscWorkspaceId
+          ? t(nextAccess === 'workspace' ? 'fileViewer.workspaceAccessMembers' : 'fileViewer.workspaceAccessPrivate')
+          : nextAccess === 'workspace'
           ? t('fileViewer.workspaceShareSuccess')
           : t('fileViewer.workspaceUnshareSuccess'),
         tone: 'success',
@@ -17967,12 +18009,18 @@ function HtmlViewer({
                         filePath={file.name}
                         menuOrigin={menuOrigin}
                         workspaceContext={workspaceContext}
+                        ndscShare={ndscWorkspaceId !== null}
+                        onNdscSignIn={() => { void neteaseAccount.act('login'); }}
                         t={t}
                         shareAccess={shareAccess}
                         shareAccessMenuOpen={shareAccessMenuOpen}
                         shareAccessBusy={shareAccessBusy}
+                        shareAccessUnavailable={Boolean(ndscWorkspaceId && shareAccessFailureKey && !shareAccessFailureTarget)}
                         shareAccessFailureKey={shareAccessFailureKey}
-                        retryWorkspaceShareAccess={() => { if (shareAccessFailureTarget) void commitWorkspaceShareAccess(shareAccessFailureTarget); }}
+                        retryWorkspaceShareAccess={() => {
+                          if (shareAccessFailureTarget) void commitWorkspaceShareAccess(shareAccessFailureTarget);
+                          else if (ndscWorkspaceId) setShareAccessRetry(value => value + 1);
+                        }}
                         viewerOnly={viewerOnly}
                         setShareAccessMenuOpen={setShareAccessMenuOpen}
                         setWorkspaceShareAccess={setWorkspaceShareAccess}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { NdscWorkspace, NdscWorkspaceSelection } from '@open-design/contracts';
 import {
   NdscWorkspaceRequestError, readNdscWorkspaceDirectory, readNdscWorkspaceSelection, updateNdscWorkspaceSelection,
@@ -97,3 +97,9 @@ export function useNdscWorkspace(actorId: string | null) {
 }
 
 export const NdscWorkspaceContext = createContext<ReturnType<typeof useNdscWorkspace> | null>(null);
+
+export function useNdscProjectScope() {
+  const workspace = useContext(NdscWorkspaceContext);
+  if (!workspace?.actorId || workspace.selection.kind !== 'ndsc') return null;
+  return { workspaceId: workspace.selection.workspaceId, actorId: workspace.actorId };
+}

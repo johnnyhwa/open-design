@@ -341,7 +341,7 @@ const SHARE_BOOLEAN_FLAGS = new Set([
   'help', 'h', 'json',
 ]);
 const COMMENT_STRING_FLAGS = new Set([
-  'daemon-url', 'workspace', 'workspace-member', 'prompt', 'prompt-file', 'target', 'status', 'read-at', 'file', 'comment-ids',
+  'daemon-url', 'workspace', 'workspace-member', 'ndsc-workspace', 'prompt', 'prompt-file', 'target', 'status', 'read-at', 'file', 'comment-ids',
 ]);
 const COMMENT_BOOLEAN_FLAGS = new Set(['help', 'h', 'json']);
 // Defined near the top because `runFigma` is reachable through the
@@ -7549,8 +7549,10 @@ function printProjectShareHelp() {
 
   od project share retry-stop <id> --path <file> --slug <slug> [--json]
                     Retry one persisted stop, including after project deletion.
+  od project share visibility <id> --ndsc-workspace <id> [--visibility <personal|team>] [--json]
+                    Read or update who may use this internal project's share links.
 
-Supported actions: preflight, publish, resume, get, status, stop, and retry-stop.
+Supported actions: preflight, publish, resume, get, status, stop, retry-stop, and visibility.
 
 Common options:
   --daemon-url <url>   OpenDesign daemon HTTP base.
@@ -7601,7 +7603,8 @@ async function runProjectShare(args) {
   const [requestedAction, ...rest] = args;
   // Resume shares the owner-verified endpoint but carries a distinct no-upload intent.
   const action = requestedAction === 'status' ? 'get' : requestedAction;
-  const stringFlags = new Set(['path', 'daemon-url', 'workspace', 'workspace-member',
+  const stringFlags = new Set(['path', 'daemon-url', 'workspace', 'workspace-member', 'ndsc-workspace',
+    ...(action === 'visibility' ? ['visibility'] : []),
     ...(['stop', 'retry-stop'].includes(action) ? ['slug'] : [])]);
   let flags;
   try {
@@ -7617,6 +7620,25 @@ async function runProjectShare(args) {
   const missingFlagValue = [...stringFlags].some((key) =>
     typeof flags[key] === 'string' && (!flags[key].trim() || flags[key].startsWith('--')));
   const slug = typeof flags.slug === 'string' ? flags.slug.trim() : '';
+  if (action === 'visibility') {
+    const visibility = flags.visibility;
+    if (positional.length !== 1 || !id?.trim() || missingFlagValue || !flags['ndsc-workspace'] || filePath || flags['local-only'] ||
+        (visibility !== undefined && visibility !== 'personal' && visibility !== 'team')) {
+      return exitWithStructuredError({ code: 'invalid-share-visibility',
+        message: 'Usage: od project share visibility <id> --ndsc-workspace <id> [--visibility personal|team] [--json]' });
+    }
+    const headers = workspaceHeadersFromExplicitFlags(flags) ?? {};
+    const base = (await projectDaemonUrl(flags)).replace(/\/$/, '');
+    let response: Response;
+    try {
+      response = await fetch(`${base}/api/projects/${encodeURIComponent(id)}/ndsc-share-visibility`, visibility
+        ? { method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ visibility }) }
+        : { headers });
+    } catch { return exitWithStructuredError({ code: 'daemon-not-running', message: 'Failed to reach daemon.' }); }
+    if (!response.ok) return projectShareHttpFailure(response);
+    const data = await response.json();
+    return console.log(flags.json ? JSON.stringify(data, null, 2) : data.visibility);
+  }
   if (!['publish', 'preflight', 'resume', 'get', 'stop', 'retry-stop'].includes(action) || positional.length !== 1 || !id?.trim() || (!filePath && !projectStatus) || missingFlagValue || (['stop', 'retry-stop'].includes(action) && !slug)) {
     console.error('Usage: od project share <preflight|publish|resume|get|status|stop|retry-stop> <id> --path <file> [--json] (stop requires --slug <slug>)');
     process.exit(2);

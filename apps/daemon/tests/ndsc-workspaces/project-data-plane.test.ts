@@ -1,5 +1,6 @@
 import type { Server } from 'node:http';
 import { join } from 'node:path';
+import { NDSC_DEFAULT_WORKSPACE_ID } from '@open-design/contracts';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createNeteaseSessionStore } from '../../src/integrations/netease-account/session-store.js';
 import { startServer } from '../../src/server.js';
@@ -27,6 +28,9 @@ beforeAll(async () => {
     expect(new Headers(options?.headers).get('authorization')).toBe('Bearer ' + token);
     if (value.endsWith('/' + workspaceId) && member) return Response.json(workspace);
     if (value.endsWith('/' + otherWorkspaceId) && member) return Response.json({ ...workspace, id: otherWorkspaceId });
+    if (value.endsWith('/' + NDSC_DEFAULT_WORKSPACE_ID)) {
+      return Response.json({ id: NDSC_DEFAULT_WORKSPACE_ID, name: 'EasyData Design', role: 'member' });
+    }
     if (value.endsWith('/workspaces')) return Response.json({ items: member ? [workspace] : [], nextCursor: null });
     return new Response(null, { status: 404 });
   }));
@@ -85,8 +89,12 @@ it('isolates project creation, browsing, previews, duplication and revocation', 
   expect((await request(base + preview.url, { headers: { origin: 'null' } })).status).toBe(403);
   expect((await request(base + projectPath + '/files', { headers: { cookie: cookie! } })).status).toBe(403);
   expect((await request(base + projectPath, { headers: scoped })).status).toBe(403);
-  expect((await request(base + '/api/account/workspaces/current')).status).toBe(403);
-  expect(await (await request(base + '/api/account/workspaces/current')).json()).toEqual({ kind: 'local' });
+  const fallback = await request(base + '/api/account/workspaces/current');
+  expect(fallback.status).toBe(200);
+  expect(await fallback.json()).toEqual({ kind: 'ndsc', workspaceId: NDSC_DEFAULT_WORKSPACE_ID });
+  const defaultCookie = fallback.headers.get('set-cookie')?.split(';')[0];
+  expect(defaultCookie).toMatch(/^od_ndsc_workspace=/);
+  expect((await request(base + projectPath + '/files', { headers: { cookie: defaultCookie! } })).status).toBe(403);
   member = true;
   expect((await request(base + projectPath, { headers: scoped })).status).toBe(200);
 });

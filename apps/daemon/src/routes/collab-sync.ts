@@ -446,7 +446,7 @@ const PUBLIC_FILE_RESOURCE_KIND = 'project';
 const MAX_ERROR_LOG_FIELD_LENGTH = 2_048;
 
 /** Builds the share payload through the deploy planner without inheriting its hook. */
-async function buildSharePlan(
+export async function buildSharePlan(
   projectDir: string,
   entryName: string,
   metadata: unknown,
