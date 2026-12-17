@@ -11,6 +11,7 @@ import { useRegistrationInvite } from './useRegistrationInvite';
 
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -145,6 +146,10 @@ import { HomeInviteSurface, HomeInviteTrigger } from './HomeInviteSurface';
 import { entryStrategyRoutingFields } from './entry-strategy-routing';
 import { EntryBlankState } from './EntryBlankState';
 import { RecentProjectsStrip, type ProjectCollectionScope } from './RecentProjectsStrip';
+import { NdscTeamProjectsContext } from './ndsc-workspaces/useNdscTeamProjects';
+import { NdscWorkspaceContext } from './ndsc-workspaces/useNdscWorkspace';
+import { openNdscTeamProject } from './ndsc-workspaces/team-project-transport';
+import { teamProjectCopy } from './ndsc-workspaces/team-project-copy';
 import {
   createPluginAuthoringHandoff,
   createPluginUseHandoff,
@@ -711,7 +716,13 @@ export function EntryShell({
   onSignedOut,
   onAmrLoginStatusChange,
 }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const ndscTeam = useContext(NdscTeamProjectsContext);
+  const ndscWorkspaceLoading = useContext(NdscWorkspaceContext)?.loading === true;
+  const ndscTeamRef = useRef(ndscTeam);
+  ndscTeamRef.current = ndscTeam;
+  const ndscTeamWorkspaceId = ndscTeam?.workspaceId ?? null;
+  const [ndscOpenFailed, setNdscOpenFailed] = useState<string | null>(null);
   const neteaseAccount = useNeteaseAccountContext();
   // Each entry sub-view (home / projects / design-systems) is its own
   // URL now, so the browser back/forward buttons work and a deep link
@@ -1054,7 +1065,7 @@ export function EntryShell({
     sharedFallbackName: t('recentProjects.sharedProjectFallbackName'),
     isShared: isSharedProject,
   });
-  const projectSearchProjects = buildProjectSearchCatalog(draftProjectsList, allProjectsList);
+  const projectSearchProjects = ndscTeamWorkspaceId ? ndscTeam!.projects : buildProjectSearchCatalog(draftProjectsList, allProjectsList);
   const homeProjectsList = useMemo(
     () => reconcileSharedProjectCatalogFields({
       projects,
@@ -1233,6 +1244,22 @@ export function EntryShell({
     else if (view === 'drafts') setProjectsCollection('recent');
   }, [view]);
   async function handleOpenAllProjects(id: string): Promise<boolean> {
+    if (ndscTeamWorkspaceId && ndscTeam) {
+      const target = ndscTeam.cards.get(id);
+      if (!target) return ndscTeam.projects.some((project) => project.id === id)
+        ? (await onOpenProject(id)) !== false : false;
+      if (pullingProjectId) return false;
+      setPullingProjectId(id);
+      setNdscOpenFailed(null);
+      try {
+        const opened = await openNdscTeamProject(ndscTeamWorkspaceId, target.entry.teamProjectId);
+        if (ndscTeamRef.current?.scope !== ndscTeam.scope) return false;
+        return (await onOpenProject(opened)) !== false;
+      } catch {
+        if (ndscTeamRef.current?.scope === ndscTeam.scope) setNdscOpenFailed(ndscTeam.scope);
+        return false;
+      } finally { setPullingProjectId(null); }
+    }
     // The grid already reconciled the local row with the authoritative team
     // catalog (notably the owner's current project name). Carry its title and
     // provenance into App before navigation. Passing only the id made App reopen its local
@@ -1340,16 +1367,17 @@ export function EntryShell({
   // project list — `buildDraftsList` folds to every local project — and the
   // rail's 项目 item opens it on both branches.
   const isWorkspaceOnlyView =
-    view === 'all-projects' ||
+    (view === 'all-projects' && !ndscTeamWorkspaceId) ||
     view === 'members' ||
     view === 'board' ||
     view === 'workspace-settings';
   useEffect(() => {
-    if (workspaceLoading) return;
+    if (workspaceLoading || (view === 'all-projects' && (ndscWorkspaceLoading ||
+      (neteaseAccount.status === null && !neteaseAccount.requestFailed)))) return;
     if (isWorkspaceOnlyView && !hasWorkspaceContext) {
       navigate({ kind: 'home', view: 'home' }, { replace: true });
     }
-  }, [workspaceLoading, isWorkspaceOnlyView, hasWorkspaceContext]);
+  }, [workspaceLoading, isWorkspaceOnlyView, hasWorkspaceContext, view, ndscWorkspaceLoading, neteaseAccount.status, neteaseAccount.requestFailed]);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   // Home has NO low-balance surface, and since T66 (product 2026-09-07) neither
   // does anywhere else: a positive balance produces nothing at all and the run
@@ -2263,7 +2291,7 @@ export function EntryShell({
           /* Same catalog and same opener the 全部项目 grid uses below, so the
              rail's 最近浏览过 list and that view's 最近浏览过 tab are two views of
              ONE list rather than two sorts of two lists. */
-          recentProjects={projectSearchProjects}
+          recentProjects={ndscTeamWorkspaceId ? projects : projectSearchProjects}
           onOpenRecentProject={handleOpenAllProjects}
           /* Same handlers the projects grid drives its own row menu with, so a
              rename or a delete from the rail lands in exactly one place. */
@@ -2521,7 +2549,8 @@ export function EntryShell({
               // which has its own loading state and restarts from empty
               // whenever the entry shell remounts (e.g. returning from a
               // project); wait for BOTH reads before calling the page empty.
-              !projectsLoading && projectSearchProjects.length === 0 && (projectsLoadFailed || teamProjects.error) ? (
+              !projectsLoading && projectSearchProjects.length === 0 &&
+                (projectsLoadFailed || (ndscTeamWorkspaceId ? ndscTeam?.state === 'unavailable' : teamProjects.error)) ? (
                 <div className="entry-section">
                   <header className="entry-section__head">
                     <h1 className="entry-section__title">{t('entry.navDrafts')}</h1>
@@ -2529,13 +2558,16 @@ export function EntryShell({
                   <div className={styles.projectListError} role="alert">
                     <p>{t('entry.projectsLoadFailed')}</p>
                     <Button onClick={() => {
-                      teamProjects.reload();
+                      if (ndscTeamWorkspaceId) ndscTeam?.refresh();
+                      else teamProjects.reload();
                       void Promise.resolve(onProjectsRefresh?.()).catch(() => {});
                     }}>{t('preview.retry')}</Button>
                   </div>
                 </div>
-              ) : projectsLoading || (projectSearchProjects.length === 0 && teamProjects.loading) ? (
+              ) : projectsLoading || (projectSearchProjects.length === 0 &&
+                (ndscTeamWorkspaceId ? ndscTeam?.state === 'loading' : teamProjects.loading)) ? (
                 <div className="entry-section">
+                  {ndscOpenFailed && ndscOpenFailed === ndscTeam?.scope ? <p role="alert">{teamProjectCopy(locale).openFailed}</p> : null}
                   <CenteredLoader label={t('common.loading')} />
                 </div>
               ) : projectSearchProjects.length === 0 ? (
@@ -2569,7 +2601,7 @@ export function EntryShell({
                     onDuplicate={onDuplicateProject}
                     onRename={onRenameProject}
                     canAssignInviteRoles={workspaceContext?.permissions.canInviteMembers === true}
-                    canManageProjectCollection={workspaceContext?.permissions.canShareProjects === true}
+                    canManageProjectCollection={ndscTeamWorkspaceId ? ndscTeam?.state === 'ready' : workspaceContext?.permissions.canShareProjects === true}
                   />
                 </div>
               )

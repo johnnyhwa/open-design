@@ -40,11 +40,11 @@ export function createNdscShareClient(fetcher = fetch) {
       const response = await request(session, url, visibility === undefined ? undefined : {
         method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visibility }),
       });
-      const result = await response.json() as { visibility?: unknown };
+      const result = await response.json() as { visibility?: unknown; editable?: unknown };
       if (result.visibility !== 'personal' && result.visibility !== 'team') {
         throw new NdscShareError(502, 'SHARE_STATE_UNAVAILABLE', 'The NDSC share service returned an invalid visibility.');
       }
-      return { visibility: result.visibility };
+      return { visibility: result.visibility, editable: result.editable === true };
     },
     read(session: NdscWorkspaceSession, workspaceId: string, source: NdscShareSource) {
       const url = endpoint(session, workspaceId);

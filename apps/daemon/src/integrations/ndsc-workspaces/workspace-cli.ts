@@ -1,7 +1,8 @@
 import { parseArgs } from 'node:util';
 import { isNdscWorkspaceId, type NdscWorkspaceDirectory, type NdscWorkspaceSelection } from '@open-design/contracts';
+import { runNdscTeamProjectCli } from '../ndsc-team-projects/cli.js';
 
-const usage = 'Usage: od account workspace <list|current|use <workspace-id>> [--daemon-url <url>] [--json]';
+const usage = 'Usage: od account workspace <list|current|use <workspace-id>|team-project> [--daemon-url <url>] [--json]';
 const options = {
   help: { type: 'boolean', short: 'h' },
   json: { type: 'boolean' },
@@ -13,6 +14,7 @@ export async function runNdscWorkspaceCli(args: string[], dependencies: {
   request?: typeof fetch;
   write?: (value: string) => unknown;
 }) {
+  if (args[0] === 'team-project') return runNdscTeamProjectCli(args.slice(1), dependencies);
   const json = args.includes('--json');
   const write = dependencies.write ?? ((value: string) => process.stdout.write(value));
   const print = (data: object, readable: string) => write((json ? JSON.stringify(data) : readable) + '\n');

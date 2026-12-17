@@ -917,6 +917,14 @@ import { createNdscWorkspaceSelection } from './integrations/ndsc-workspaces/sel
 import { createNdscPublication } from './integrations/ndsc-project-share/publication.js';
 import { registerNdscShareRoutes } from './integrations/ndsc-project-share/routes.js';
 import { createNdscCommentSync } from './integrations/ndsc-project-share/comments.js';
+import { createDaemonSnapshotCapture } from './integrations/ndsc-team-projects/daemon-capture.js';
+import { createNdscSnapshotPublisher } from './integrations/ndsc-team-projects/publisher.js';
+import { createNdscSnapshotMirrors, isNdscMirrorId } from './integrations/ndsc-team-projects/mirror.js';
+import { createNdscMirrorAuthority } from './integrations/ndsc-team-projects/mirror-authority.js';
+import { createMirrorComments } from './integrations/ndsc-team-projects/mirror-comments.js';
+import { registerNdscMirrorRoutes } from './integrations/ndsc-team-projects/mirror-routes.js';
+import { registerNdscSnapshotRoutes } from './integrations/ndsc-team-projects/routes.js';
+import type { SnapshotHistoryLookups } from './integrations/ndsc-team-projects/timeline.js';
 import { createNdscProjectAuthority } from './integrations/ndsc-workspaces/project-authority.js';
 import { bindNdscProject, getNdscProjectBinding, listNdscProjectIds } from './integrations/ndsc-workspaces/project-bindings.js';
 import { registerFinalizeRoutes, registerImportRoutes, registerProjectExportRoutes } from './import-export-routes.js';
@@ -5641,7 +5649,34 @@ export async function startServer({
   const ndscCommentSync = createNdscCommentSync(db, ndscPublication, (projectId) => {
     emitProjectEvent(projectId, { type: 'comment-changed', projectId, at: Date.now() });
   });
+  const ndscTeamMirrors = createNdscSnapshotMirrors({
+    database: db, dataRoot: RUNTIME_DATA_DIR, session: ndscWorkspaces.session,
+    localProjectExists: (id) => Boolean(getProject(db, id)),
+  });
+  registerNdscMirrorRoutes(app, createNdscMirrorAuthority(ndscTeamMirrors, {
+    isLocal: (request) => isLocalNdscRequest(request, resolvedPort),
+    browserScope: ndscProjectAuthority.browserScope,
+  }), createMirrorComments(undefined, (view) => { ndscTeamMirrors.sessionFor(view.entry, view.session); }));
   registerNdscShareRoutes(app, ndscProjectAuthority, ndscPublication);
+  let ndscSnapshotTerminal: SnapshotHistoryLookups['terminal'];
+  const ndscSnapshotPublisher = createNdscSnapshotPublisher({
+    database: db,
+    dataRoot: RUNTIME_DATA_DIR,
+    binding: ndscProjectAuthority.binding,
+    session: ndscWorkspaces.session,
+    hasActiveRun: (projectId) => ownerProjectHasActiveRun(projectId),
+    capture: createDaemonSnapshotCapture({
+      db, dataRoot: RUNTIME_DATA_DIR, projectsRoot: PROJECTS_DIR, blobs: CHAT_ARTIFACT_BLOBS,
+      terminal: (runId) => ndscSnapshotTerminal?.(runId),
+    }),
+    subscribe: (projectId, onChange) => subscribeFileEvents(PROJECTS_DIR, projectId, (event) => {
+      if (event.type === 'file-changed') onChange();
+    }, { metadata: getProject(db, projectId)?.metadata }),
+  });
+  registerNdscSnapshotRoutes(app, {
+    authority: ndscProjectAuthority, session: ndscWorkspaces.session, publisher: ndscSnapshotPublisher, mirrors: ndscTeamMirrors,
+    isLocal: (request) => isLocalNdscRequest(request, resolvedPort),
+  });
   const collabSyncRoutes = registerCollabSyncRoutes(app, {
     collab,
     publicFilePublicationStore,
@@ -8486,6 +8521,10 @@ export async function startServer({
           kind: 'active_run', at: record.timestamp, runId: run.id, agentId: run.agentId,
           projectId: run.projectId, conversationId: run.conversationId,
         });
+        if (record.event === 'start' && run.projectId) {
+          try { ndscSnapshotPublisher.runStarted(run.projectId, run.id); }
+          catch { console.warn('[od] NDSC team snapshot run tracking failed'); }
+        }
         const fault = observeDiagnosticRun(run, record);
         if (fault) {
           const incidentId = automaticDiagnostics?.record(fault);
@@ -8494,6 +8533,15 @@ export async function startServer({
         if (record.event === 'end') {
           automaticDiagnostics?.finishRun(run.id);
           if (run.projectId) queueMicrotask(() => {
+            try {
+              const outcome = run.status;
+              if ((outcome === 'succeeded' || outcome === 'failed' || outcome === 'canceled') &&
+                  ndscSnapshotPublisher.status(run.projectId)) {
+                finalizeRunMessageEvents(db, run);
+                ndscSnapshotPublisher.runSettled(run.projectId, run.id,
+                  outcome === 'succeeded' && run.endedWithUnfinishedWork ? 'failed' : outcome);
+              }
+            } catch { console.warn('[od] NDSC team snapshot run settlement failed'); }
             commentFilePublications.settled(run.projectId);
             const binding = getWorkspaceProjectByProjectId(db, run.projectId);
             if (!ownerProjectHasActiveRun(run.projectId) && binding?.visibility === 'team'
@@ -8685,6 +8733,13 @@ export async function startServer({
   // live-artifact refresh. Starting a Run any other way drops its analytics
   // silently, which is what OPEND-2365 was.
   ownerProjectHasActiveRun = (projectId) => design.runs.list({ projectId, status: 'active' }).length > 0;
+  ndscSnapshotTerminal = (runId) => {
+    const run = design.runs.get(runId);
+    const outcome = run?.status;
+    if (outcome !== 'succeeded' && outcome !== 'failed' && outcome !== 'canceled') return undefined;
+    return { outcome, startedAt: run.startedAt ?? undefined, endedAt: run.terminalAt ?? undefined };
+  };
+  ndscSnapshotPublisher.start();
   // Recover delayed root work without a UI subscriber. Existing persisted
   // content checkpoints decide whether bytes changed; receipts/creator CAS,
   // never snapshot equality, authorize the retirement before the next upload.
@@ -9031,6 +9086,10 @@ export async function startServer({
       })
     : localProjectRequestAuthority;
   const authorizeProjectRequest: typeof authorizeOriginalProjectRequest = async (request, response, projectId, options) => {
+    if (isNdscMirrorId(projectId)) {
+      sendApiError(response, 403, 'WORKSPACE_PROJECT_PERMISSION_DENIED', 'Use the read-only team snapshot view.');
+      return false;
+    }
     try {
       if (await ndscProjectAuthority.check(request, projectId)) {
         response.setHeader('Cache-Control', 'no-store');
@@ -9057,6 +9116,10 @@ export async function startServer({
     options,
     runId,
   ) => {
+    if (isNdscMirrorId(projectId)) {
+      sendApiError(res, 403, 'WORKSPACE_PROJECT_PERMISSION_DENIED', 'Team snapshot mirrors do not allow tools.');
+      return null;
+    }
     if (ndscProjectAuthority.binding(projectId)) {
       try {
         await ndscProjectAuthority.checkTool(runId, projectId);
@@ -9425,7 +9488,10 @@ export async function startServer({
   });
   registerProjectRoutes(app, {
     db,
-    stopNdscSharesBeforeDelete: ndscPublication.stopProject,
+    stopNdscSharesBeforeDelete: async (projectId) => {
+      await ndscPublication.stopProject(projectId);
+      await ndscSnapshotPublisher.beforeSourceDelete(projectId);
+    },
     ndscComments: {
       bound: (projectId) => Boolean(ndscProjectAuthority.binding(projectId)),
       actorId: (projectId) => ndscPublication.sessionFor(projectId).session.actorId,
@@ -18890,6 +18956,7 @@ export async function startServer({
     const cleanupDaemonBackgroundWork = () => {
       ndscCommentSync.close();
       ndscPublication.close();
+      ndscSnapshotPublisher.close();
       neteaseAccount.close();
       stopDiagnosticConfigObserver();
       stopDiagnosticApiObserver();

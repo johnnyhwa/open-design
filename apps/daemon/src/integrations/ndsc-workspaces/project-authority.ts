@@ -57,6 +57,7 @@ export function createNdscProjectAuthority(
     binding,
     check,
     verify,
+    browserScope,
     forCreate(request: Request) {
       const workspaceId = request.get(NDSC_WORKSPACE_HEADER);
       return workspaceId === undefined ? null : verify(request, workspaceId);

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { expect, it, vi } from 'vitest';
 import { registerNdscShareRoutes } from '../../src/integrations/ndsc-project-share/routes.js';
+import { createNdscShareClient } from '../../src/integrations/ndsc-project-share/client.js';
 
 it('does not fall back to Vela when an internal project fails authorization', async () => {
   const projectId = randomUUID();
@@ -25,4 +26,13 @@ it('does not fall back to Vela when an internal project fails authorization', as
     expect(fallback).not.toHaveBeenCalled();
     expect(await (await fetch(`${base}/${randomUUID()}/files/draft.html/publish-public`)).json()).toEqual({ fallback: true });
   } finally { server.close(); }
+});
+
+it.each([
+  [{ visibility: 'personal' }, false],
+  [{ visibility: 'personal', editable: true }, true],
+])('carries only explicit server permission through the daemon', async (payload, editable) => {
+  const client = createNdscShareClient(vi.fn(async () => Response.json(payload)));
+  const session = { origin: 'https://ndsc.example.test', actorId: 'owner', token: 'fixture' };
+  await expect(client.visibility(session, randomUUID(), randomUUID())).resolves.toEqual({ visibility: 'personal', editable });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import type { WorkspaceCollabContext, WorkspaceProjectSummary } from '@open-design/contracts';
 import type { TrackingProjectCollectionPage } from '@open-design/contracts/analytics';
 
@@ -9,6 +9,8 @@ import { notifyTeamProjectsChanged } from '../../collab/useWorkspaceContext';
 import { moveWorkspaceProject, workspaceProjectMoveErrorCode } from '../../state/projects';
 import type { Project } from '../../types';
 import { ndscProjectVisibility } from '../ndsc-workspaces/share-transport';
+import { NdscTeamProjectsContext } from '../ndsc-workspaces/useNdscTeamProjects';
+import { NdscTeamProjectRequestError, publishNdscTeamProject, unshareNdscTeamProject } from '../ndsc-workspaces/team-project-transport';
 
 export type ProjectMoveAction = 'to-team' | 'to-personal';
 
@@ -46,6 +48,7 @@ export function useWorkspaceProjectMove(input: {
   /** The request settled; `ok` false means `error` now names the project. */
   onMoveSettled?: (project: Project, action: ProjectMoveAction, ok: boolean) => void;
 }) {
+  const ndscTeamProjects = useContext(NdscTeamProjectsContext);
   const {
     workspaceContext,
     ndscWorkspaceId,
@@ -58,11 +61,22 @@ export function useWorkspaceProjectMove(input: {
   } = input;
   const persistVisibility = useCallback(async (projectId: string, visibility: 'personal' | 'team') => {
     if (ndscWorkspaceId) {
+      if (ndscTeamProjects?.workspaceId === ndscWorkspaceId) {
+        if (ndscTeamProjects.state !== 'ready') throw new NdscTeamProjectRequestError(503);
+        if (visibility === 'team') await publishNdscTeamProject(ndscWorkspaceId, projectId);
+        else {
+          const card = ndscTeamProjects.cards.get(projectId);
+          if (!card?.localOwner) throw new NdscTeamProjectRequestError(403);
+          await unshareNdscTeamProject(ndscWorkspaceId, card.entry.teamProjectId);
+        }
+        ndscTeamProjects.refresh();
+        return null;
+      }
       await ndscProjectVisibility(projectId, ndscWorkspaceId, visibility);
       return null;
     }
     return moveWorkspaceProject({ projectId, visibility, workspaceContext: workspaceContext ?? null });
-  }, [ndscWorkspaceId, workspaceContext]);
+  }, [ndscWorkspaceId, workspaceContext, ndscTeamProjects]);
   const analytics = useAnalytics();
   const [sharingId, setSharingId] = useState<string | null>(null);
   const [unsharingId, setUnsharingId] = useState<string | null>(null);

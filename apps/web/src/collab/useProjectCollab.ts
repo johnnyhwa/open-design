@@ -91,6 +91,7 @@ function localFilesAreNotTheContentYet(signals: {
 }
 
 export interface UseProjectCollabOptions {
+  ndscSnapshot?: { publisherName?: string } | null;
   /**
    * Project-bound Workspace authority. Production project views pass the
    * persisted project's resolved context here so ambient navigation cannot
@@ -660,12 +661,12 @@ export function useProjectCollab(
     present: collab.present,
     publishedVersion: collab.publishedVersion,
     syncState: collab.syncState,
-    viewerOnly,
-    writerAuthority,
+    viewerOnly: Boolean(options.ndscSnapshot) || viewerOnly,
+    writerAuthority: options.ndscSnapshot ? 'denied' : writerAuthority,
     isOwner,
     isEffectiveOwner,
-    isSharedNonOwner,
-    ownerDisplayName: collab.ownerDisplayName,
+    isSharedNonOwner: Boolean(options.ndscSnapshot) || isSharedNonOwner,
+    ownerDisplayName: options.ndscSnapshot?.publisherName ?? collab.ownerDisplayName,
     ownerRole: collab.ownerRole,
     downloadPending,
     materializationPending,

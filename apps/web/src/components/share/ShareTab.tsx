@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { EntryIndexConflictDetails } from '@open-design/contracts';
 import { useShareScopeKeyboard } from './useShareScopeKeyboard';
 import { ShareButton } from './ShareButton';
 import { shareEntryPresentation, workspaceContextHasWorkspaceIdentity, type ShareContentFreshness, type WorkspaceCollabContext } from '@open-design/contracts';
 import type { PublicFilePublishFailureKey } from '../../collab/public-file-publish';
-import type { useT } from '../../i18n';
+import { useI18n, type useT } from '../../i18n';
 import { RemixIcon } from '../RemixIcon';
 import { Icon } from '../Icon';
 import { ShareSignInButton } from './ShareSignInButton';
@@ -15,6 +15,8 @@ import { ShareNoticeRow } from './ShareNoticeRow';
 import { ShareErrorRow } from './ShareErrorRow';
 import { ShareProgressButton } from './ShareProgressButton';
 import { ShareConflictRow } from './ShareConflictRow';
+import { ndscShareLinkAccessCopy } from '../ndsc-workspaces/share-link-access-copy';
+import { NdscTeamProjectsContext } from '../ndsc-workspaces/useNdscTeamProjects';
 import styles from './ShareTab.module.css';
 export type SharePublishFailureKey =
   | PublicFilePublishFailureKey
@@ -122,6 +124,7 @@ export function ShareTab({
   filePath,
   workspaceContext,
   ndscShare = false,
+  ndscLegacyVisibilityEditable = false,
   onNdscSignIn,
   t,
   shareAccess,
@@ -182,6 +185,7 @@ export function ShareTab({
   setWorkspaceShareAccess: (nextAccess: 'private' | 'workspace') => void;
   canPublishPublic: boolean;
   ndscShare?: boolean;
+  ndscLegacyVisibilityEditable?: boolean;
   onNdscSignIn?: () => void;
   filePublished: boolean;
   publishedLinkUnavailable?: boolean;
@@ -209,6 +213,12 @@ export function ShareTab({
   canOpenSharePage: boolean;
   shareLinkStatusHint: string;
 }) {
+  const { locale } = useI18n();
+  const teamSnapshots = useContext(NdscTeamProjectsContext);
+  const showWorkspaceAccess = ndscShare
+    ? ndscLegacyVisibilityEditable && !teamSnapshots?.enabled
+    : workspaceContextHasWorkspaceIdentity(workspaceContext);
+  const ndscLinkDescription = ndscShare ? ndscShareLinkAccessCopy(locale) : null;
   const [copyingLink, setCopyingLink] = useState(false);
   const publishing = publishingPublicFile;
   const publishRetry = publishFailureKey !== null
@@ -251,7 +261,7 @@ export function ShareTab({
   const copyInFlight = useRef(false);
   const { scopeTriggerRef, scopeOptionsRef, handleScopeKeyDown } = useShareScopeKeyboard({
     open: shareAccessMenuOpen,
-    disabled: shareAccessBusy || shareAccessUnavailable || viewerOnly,
+    disabled: !showWorkspaceAccess || shareAccessBusy || shareAccessUnavailable || viewerOnly,
     setOpen: setShareAccessMenuOpen,
   });
 
@@ -281,7 +291,7 @@ export function ShareTab({
                       <>
                       <LinkAccessRow
                         label={t('fileViewer.linkAccessTitle')}
-                        description={t('fileViewer.linkAccessDescription')}
+                        description={ndscLinkDescription ?? t('fileViewer.linkAccessDescription')}
                         checked={linkAccessChecked}
                         busy={publishing && (publicOperation === 'stop' || publicOperation === 'resume')}
                         disabled={publicationQueryState !== 'success' || !canMutatePublicShare || viewerOnly || publishing || (!filePublished && streaming)}
@@ -420,6 +430,7 @@ export function ShareTab({
                           <div className={styles.linkAccessHeading}>
                             <span className={styles.linkAccessLabel}>{t('fileViewer.linkAccessTitle')}</span>
                             <p className={styles.linkAccessDescription}>{t(canResumeUpdateAfterLogin ? 'fileViewer.shareOutdatedSignInHint' : 'fileViewer.signInToShareDescription')}</p>
+                            {filePublished && ndscLinkDescription ? <p className={styles.linkAccessDescription}>{ndscLinkDescription}</p> : null}
                           </div>
                           {filePublished && publishedFileUrl ? (
                             <SharePublishedLinkControls
@@ -443,7 +454,7 @@ export function ShareTab({
                         </div>
                       )}
                       {/* Project visibility uses the same workspace identity as the project menus. */}
-                      {ndscShare || workspaceContextHasWorkspaceIdentity(workspaceContext) ? (
+                      {showWorkspaceAccess ? (
                       <>
                       <div className={styles.scopeHeading}>
                         <div className={styles.scopeRow}>

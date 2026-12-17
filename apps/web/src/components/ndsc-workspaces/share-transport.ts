@@ -14,7 +14,9 @@ export function ndscShareHeaders(workspaceId: string): Record<string, string> {
   return { [NDSC_WORKSPACE_HEADER]: workspaceId };
 }
 
-export async function ndscProjectVisibility(projectId: string, workspaceId: string, visibility?: Visibility, signal?: AbortSignal) {
+async function requestNdscProjectVisibility(
+  projectId: string, workspaceId: string, visibility?: Visibility, signal?: AbortSignal,
+): Promise<{ visibility: Visibility; editable: boolean }> {
   const headers = ndscShareHeaders(workspaceId);
   const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/ndsc-share-visibility`, {
     cache: 'no-store',
@@ -24,8 +26,17 @@ export async function ndscProjectVisibility(projectId: string, workspaceId: stri
     } : { headers }),
   });
   if (!response.ok) throw new Error('Internal project visibility is unavailable');
-  const data = await response.json() as { visibility?: unknown };
+  const data = await response.json() as { visibility?: unknown; editable?: unknown };
   if (data.visibility !== 'personal' && data.visibility !== 'team') throw new Error('Invalid internal project visibility');
+  return { visibility: data.visibility, editable: data.editable === true };
+}
+
+export function readNdscProjectVisibility(projectId: string, workspaceId: string, signal?: AbortSignal) {
+  return requestNdscProjectVisibility(projectId, workspaceId, undefined, signal);
+}
+
+export async function ndscProjectVisibility(projectId: string, workspaceId: string, visibility?: Visibility, signal?: AbortSignal) {
+  const data = await requestNdscProjectVisibility(projectId, workspaceId, visibility, signal);
   if (visibility && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent<VisibilityChange>(visibilityChanged, {
       detail: { projectId, workspaceId, visibility: data.visibility },

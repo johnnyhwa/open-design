@@ -12,6 +12,7 @@ import { reportProjectFailure } from '../observability/experience-diagnostics';
 import type { CSSProperties } from 'react';
 import {
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -38,6 +39,11 @@ import { useProjectDuplicateFlow } from './project-actions/useProjectDuplicateFl
 import { useWorkspaceProjectMove } from './project-actions/useWorkspaceProjectMove';
 import { useNdscProjectCollection } from './ndsc-workspaces/useNdscProjectCollection';
 import { ndscCatalogProjectWorkspaceId } from './ndsc-workspaces/project-transport';
+import { NdscTeamProjectsContext } from './ndsc-workspaces/useNdscTeamProjects';
+import { isNdscTeamProjectCardId } from './ndsc-workspaces/team-project-transport';
+import { teamProjectCopy } from './ndsc-workspaces/team-project-copy';
+import { NdscTeamSyncAction } from './ndsc-workspaces/NdscTeamSyncAction';
+import { useI18n } from '../i18n';
 import { isDesignSystemProject } from './design-system-project';
 import type { SharedProjectPredicate } from '../collab/all-projects-list';
 import { useTeamMembers } from '../collab/useTeamMembers';
@@ -376,6 +382,9 @@ export function RecentProjectsStrip({
   isActive = true,
 }: Props) {
   const t = useT();
+  const ndscTeam = useContext(NdscTeamProjectsContext);
+  const { locale } = useI18n();
+  const snapshotCopy = teamProjectCopy(locale);
   const analytics = useAnalytics();
   const analyticsPage = space === 'drafts' ? 'drafts' : space === 'team' ? 'all_projects' : 'home';
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -410,11 +419,12 @@ export function RecentProjectsStrip({
     }, requestId ? { requestId } : undefined);
   }
   const selfMemberId = workspaceContext?.workspaceMemberId ?? null;
-  const { workspaceId: ndscWorkspaceId, scopeKey: ndscScopeKey, shared: ndscShared } = useNdscProjectCollection(projects);
+  const { workspaceId: ndscWorkspaceId, scopeKey: ndscScopeKey, shared: ndscShared } = useNdscProjectCollection(ndscTeam ? [] : projects);
+  const ndscSnapshotMode = Boolean(ndscTeam && ndscWorkspaceId && ndscTeam.workspaceId === ndscWorkspaceId);
   // Project sharing needs an exact Workspace/member identity and permission;
   // the resource plane now accepts Personal workspaces as well as Team.
   const collaborationAvailable =
-    Boolean(ndscWorkspaceId) || (collaborationEnabled ??
+    ndscSnapshotMode ? ndscTeam?.state === 'ready' : Boolean(ndscWorkspaceId) || (collaborationEnabled ??
     (workspaceContextHasWorkspaceIdentity(workspaceContext) &&
       workspaceContext?.permissions.canShareProjects === true));
   const canManageCollection =
@@ -550,8 +560,9 @@ export function RecentProjectsStrip({
   // 全部项目 / 草稿 partition reads the very same predicate, so the badge and the
   // card's grid can no longer disagree.
   const isShared = useCallback(
-    (projectId: string) => ndscWorkspaceId ? ndscShared?.get(projectId) === true : (isSharedProject ?? NOTHING_SHARED)(projectId),
-    [isSharedProject, ndscShared, ndscWorkspaceId],
+    (projectId: string) => ndscSnapshotMode ? ndscTeam?.cards.has(projectId) === true
+      : ndscWorkspaceId ? ndscShared?.get(projectId) === true : (isSharedProject ?? NOTHING_SHARED)(projectId),
+    [isSharedProject, ndscShared, ndscWorkspaceId, ndscSnapshotMode, ndscTeam],
   );
   // The card's "{creator}创建" line. Self-owned projects use the account identity
   // instead of the literal "我 / Me" (whose first letter previously produced the
@@ -562,14 +573,19 @@ export function RecentProjectsStrip({
     avatarUrl: string | null;
     ownedBySelf: boolean;
   } => {
+    const snapshot = ndscSnapshotMode ? ndscTeam?.cards.get(projectId) : undefined;
+    if (snapshot) {
+      const name = snapshot.entry.publisherName?.trim() || t(snapshot.localOwner ? 'recentProjects.selfCreator' : 'recentProjects.teamMemberCreator');
+      return { name, initial: Array.from(name)[0]?.toUpperCase() ?? 'T', avatarUrl: null, ownedBySelf: snapshot.localOwner };
+    }
     const ownerMemberId = projectOwnerMemberIds?.get(projectId) ?? null;
     if (ndscWorkspaceId || ownerMemberId === selfMemberId || (!ownerMemberId && !isShared(projectId))) {
-      const name = workspaceContext?.displayName?.trim() || t('recentProjects.selfCreator');
+      const name = (!ndscWorkspaceId ? workspaceContext?.displayName?.trim() : null) || t('recentProjects.selfCreator');
       const initial = Array.from(name.trim())[0]?.toUpperCase() ?? 'M';
       return {
         name,
         initial,
-        avatarUrl: workspaceContext?.avatarUrl?.trim() || null,
+        avatarUrl: (!ndscWorkspaceId ? workspaceContext?.avatarUrl?.trim() : null) || null,
         ownedBySelf: true,
       };
     }
@@ -599,6 +615,7 @@ export function RecentProjectsStrip({
     [
       collection,
       isShared,
+      ndscTeam,
       ndscWorkspaceId,
       kindFilter,
       ownerFilter,
@@ -640,7 +657,7 @@ export function RecentProjectsStrip({
       project_key: project.id,
       project_relation: resolveCreator(project.id).ownedBySelf ? 'self' : 'other',
     });
-    if (moveDontRemind) {
+    if (moveDontRemind && !ndscSnapshotMode) {
       void (action === 'to-team' ? handleShareToTeam(project) : handleUnshareFromTeam(project));
       return;
     }
@@ -649,7 +666,7 @@ export function RecentProjectsStrip({
   }
   function commitMove() {
     if (!moveTarget) return;
-    if (moveDontRemind) {
+    if (moveDontRemind && !ndscSnapshotMode) {
       try {
         window.localStorage.setItem(MOVE_CONFIRM_SKIP_KEY, '1');
       } catch {
@@ -799,6 +816,7 @@ export function RecentProjectsStrip({
     options: { force?: boolean } = {},
   ): Promise<void> => {
     if (!activeRef.current) return Promise.resolve();
+    if (ndscSnapshotMode && isNdscTeamProjectCardId(project.id)) return Promise.resolve();
     const internalWorkspaceId = ndscCatalogProjectWorkspaceId(project);
     if (internalWorkspaceId ? internalWorkspaceId !== ndscWorkspaceId : workspaceContextLoadingRef.current) {
       return Promise.resolve();
@@ -863,7 +881,7 @@ export function RecentProjectsStrip({
     // queue before aborting its stale predecessor releases a slot.
     existing?.controller.abort();
     return promise;
-  }, [coverQueue, loadProjectCover, ndscScopeKey, ndscWorkspaceId]);
+  }, [coverQueue, loadProjectCover, ndscScopeKey, ndscWorkspaceId, ndscSnapshotMode]);
 
   const abortBackgroundCoverRequests = useCallback(() => {
     coverQueue.withoutDraining(() => {
@@ -1096,6 +1114,7 @@ export function RecentProjectsStrip({
   /** Shared by the single-card and the bulk move confirmations so both spell
    *  out the same consequence of crossing the team-space boundary. */
   function moveDescription(action: 'to-team' | 'to-personal') {
+    if (ndscSnapshotMode && action === 'to-team') return snapshotCopy.confirm;
     return action === 'to-team' ? (
       <>
         {t('recentProjects.moveToTeamDescPre')}
@@ -1116,7 +1135,7 @@ export function RecentProjectsStrip({
     trackCollection(action === 'to-team' ? 'bulk_move_to_team' : 'bulk_move_to_personal', {
       selection_count_bucket: countBucket(selectedCount),
     });
-    if (moveDontRemind) {
+    if (moveDontRemind && !ndscSnapshotMode) {
       void commitBulkMove(action);
       return;
     }
@@ -1519,6 +1538,7 @@ export function RecentProjectsStrip({
           );
           const designSystemProject = isDesignSystemProject(project);
           const shared = isShared(project.id);
+          const snapshotCard = ndscTeam?.cards.get(project.id);
           const selected = selectedProjectIds.has(project.id);
           const readonlyShared = shared && !creator.ownedBySelf;
           const opening = openingProjectId === project.id;
@@ -1855,6 +1875,10 @@ export function RecentProjectsStrip({
                           )}
                         </div>
                       ) : null}
+                      {ndscWorkspaceId && ndscTeam && snapshotCard?.localOwner ? (
+                        <NdscTeamSyncAction workspaceId={ndscWorkspaceId} teamProjectId={snapshotCard.entry.teamProjectId}
+                          sourceProjectId={project.id} onSynced={ndscTeam.refresh} />
+                      ) : null}
                       {onDelete ? (
                         <button
                           type="button"
@@ -1940,14 +1964,14 @@ export function RecentProjectsStrip({
           </DialogTitle>
           <DialogDescription>{moveDescription(moveTarget.action)}</DialogDescription>
           <DialogFooter className="row">
-            <label className="recent-projects__move-remind">
+            {!ndscSnapshotMode ? <label className="recent-projects__move-remind">
               <input
                 type="checkbox"
                 checked={moveDontRemind}
                 onChange={(event) => setMoveDontRemind(event.target.checked)}
               />
               {t('recentProjects.moveDontRemind')}
-            </label>
+            </label> : null}
             <button type="button" onClick={() => setMoveTarget(null)}>
               {t('designs.renameCancel')}
             </button>
@@ -1979,14 +2003,14 @@ export function RecentProjectsStrip({
           </DialogTitle>
           <DialogDescription>{moveDescription(bulkMoveAction)}</DialogDescription>
           <DialogFooter className="row">
-            <label className="recent-projects__move-remind">
+            {!ndscSnapshotMode ? <label className="recent-projects__move-remind">
               <input
                 type="checkbox"
                 checked={moveDontRemind}
                 onChange={(event) => setMoveDontRemind(event.target.checked)}
               />
               {t('recentProjects.moveDontRemind')}
-            </label>
+            </label> : null}
             <button type="button" onClick={() => setBulkMoveAction(null)}>
               {t('designs.renameCancel')}
             </button>

@@ -7,7 +7,7 @@ import { useExperienceError } from '../observability/use-experience-error';
 import { daemonErrorCodeProp, failureDetailProps } from '../analytics/failure-detail';
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type CSSProperties, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { NdscWorkspaceContext } from './ndsc-workspaces/useNdscWorkspace';
-import { ndscProjectVisibility } from './ndsc-workspaces/share-transport';
+import { ndscProjectVisibility, readNdscProjectVisibility } from './ndsc-workspaces/share-transport';
 import { useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
 import type { ArtifactExportFormat } from '../runtime/chat/artifact-export';
 import { boundedPublishProgress, ShareTab, type SharePublishFailureKey } from './share/ShareTab';
@@ -7874,6 +7874,9 @@ function HtmlViewer({
   const [shareAccessMenuOpen, setShareAccessMenuOpen] = useState(false);
   const [shareAccessConfirm, setShareAccessConfirm] = useState<'private' | 'workspace' | null>(null);
   const [shareAccessBusy, setShareAccessBusy] = useState(false);
+  const [ndscEditableVisibilityKey, setNdscEditableVisibilityKey] = useState<string | null>(null);
+  const ndscVisibilityKey = ndscWorkspaceId ? JSON.stringify([ndscWorkspace?.actorId, ndscWorkspaceId, projectId]) : null;
+  const ndscLegacyVisibilityEditable = ndscVisibilityKey !== null && ndscVisibilityKey === ndscEditableVisibilityKey;
   const [shareAccessFailureKey, setShareAccessFailureKey] = useState<SharePublishFailureKey | 'fileViewer.workspaceShareFailed' | 'fileViewer.workspaceUnshareFailed' | 'recentProjects.shareOwnerConflict' | null>(null);
   const [shareAccessFailureTarget, setShareAccessFailureTarget] = useState<'private' | 'workspace' | null>(null);
   const [shareAccessRetry, setShareAccessRetry] = useState(0);
@@ -8009,6 +8012,7 @@ function HtmlViewer({
   useEffect(() => {
     if (!workspaceActive) return;
     if (ndscWorkspaceId) {
+      setNdscEditableVisibilityKey(null);
       if (!deployMenuOpen) return;
       let disposed = false;
       const mutation = shareAccessRequestSeqRef.current;
@@ -8016,8 +8020,11 @@ function HtmlViewer({
       setShareAccessBusy(true);
       setShareAccessFailureTarget(null);
       setShareAccessFailureKey(null);
-      void ndscProjectVisibility(projectId, ndscWorkspaceId).then((visibility) => {
-        if (current()) setShareAccess(visibility === 'team' ? 'workspace' : 'private');
+      void readNdscProjectVisibility(projectId, ndscWorkspaceId).then(({ visibility, editable }) => {
+        if (current()) {
+          setShareAccess(visibility === 'team' ? 'workspace' : 'private');
+          if (editable) setNdscEditableVisibilityKey(ndscVisibilityKey);
+        }
       }).catch(() => {
         if (current()) setShareAccessFailureKey('fileViewer.workspaceShareFailed');
       }).finally(() => {
@@ -8039,7 +8046,7 @@ function HtmlViewer({
       cancelled = true;
       window.removeEventListener(TEAM_PROJECTS_CHANGED_EVENT, refreshShareAccess);
     };
-  }, [projectId, deployMenuOpen, workspaceActive, workspaceContext, ndscWorkspaceId, shareAccessRetry]);
+  }, [projectId, deployMenuOpen, workspaceActive, workspaceContext, ndscWorkspaceId, ndscVisibilityKey, shareAccessRetry]);
 
   // Collapse the nested workspace-access listbox whenever the unified share
   // popover itself closes, so it never re-opens mid-flight.
@@ -8694,6 +8701,7 @@ function HtmlViewer({
     setShareAccessMenuOpen(false);
     if (nextAccess === shareAccess || shareAccessBusy || viewerOnly) return;
     if (ndscWorkspaceId) {
+      if (!ndscLegacyVisibilityEditable) return;
       if (nextAccess === 'workspace' && !window.confirm(t('fileViewer.workspaceShareWorkspaceDescription'))) return;
       void commitWorkspaceShareAccess(nextAccess);
       return;
@@ -8706,6 +8714,7 @@ function HtmlViewer({
   }
 
   async function commitWorkspaceShareAccess(nextAccess: 'private' | 'workspace') {
+    if (ndscWorkspaceId && !ndscLegacyVisibilityEditable) return;
     const requestSeq = ++shareAccessRequestSeqRef.current;
     const generation = currentWorkspaceAccountGeneration();
     const isCurrent = () => requestSeq === shareAccessRequestSeqRef.current && generation === currentWorkspaceAccountGeneration();
@@ -18015,6 +18024,7 @@ function HtmlViewer({
                         shareAccess={shareAccess}
                         shareAccessMenuOpen={shareAccessMenuOpen}
                         shareAccessBusy={shareAccessBusy}
+                        ndscLegacyVisibilityEditable={ndscLegacyVisibilityEditable}
                         shareAccessUnavailable={Boolean(ndscWorkspaceId && shareAccessFailureKey && !shareAccessFailureTarget)}
                         shareAccessFailureKey={shareAccessFailureKey}
                         retryWorkspaceShareAccess={() => {

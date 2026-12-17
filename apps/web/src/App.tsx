@@ -47,6 +47,10 @@ import { defersCloudRedirectForEntry, hidesCloudHomeAccount, hidesCloudPromotion
 import { useNeteaseAccount } from './components/netease-account/useNeteaseAccount';
 import { NdscWorkspaceContext, useNdscWorkspace } from './components/ndsc-workspaces/useNdscWorkspace';
 import { listNdscProjects } from './components/ndsc-workspaces/project-transport';
+import { NdscTeamProjectsContext, useNdscTeamProjects } from './components/ndsc-workspaces/useNdscTeamProjects';
+import { useNdscTeamProjectView } from './components/ndsc-workspaces/useNdscTeamProjectView';
+import { isNdscTeamMirrorId } from './components/ndsc-workspaces/team-project-transport';
+import { TeamSnapshotUpdateNotice } from './components/ndsc-workspaces/TeamSnapshotUpdateNotice';
 import type {
   OptimisticProjectCreationHandoff,
   ProjectTitleHint,
@@ -1171,6 +1175,11 @@ function AppInner() {
   const [amrCatalog, setAmrCatalog] = useState<{ identity: string; result: AmrModelsResponse } | null>(null);
   const route = useRoute();
   const [projects, setProjects] = useState<Project[]>([]);
+  const ndscTeamProjects = useNdscTeamProjects(ndscWorkspaceId, ndscWorkspace.actorId, projects);
+  const refreshNdscTeamProjects = ndscTeamProjects.refresh;
+  const mirrorRouteId = route.kind === 'project' && isNdscTeamMirrorId(route.projectId) ? route.projectId : null;
+  const ndscMirrorView = useNdscTeamProjectView(mirrorRouteId, ndscWorkspaceId, ndscWorkspace.actorId);
+  const ndscSnapshot = ndscMirrorView.value?.snapshot;
   const currentProjectListScope = ndscProjectListKey ?? projectListScopeKey(workspaceContext);
   const previousNdscListKey = useRef(ndscProjectListKey);
   const ndscScopeChanged = previousNdscListKey.current !== ndscProjectListKey;
@@ -1206,8 +1215,8 @@ function AppInner() {
   } | null>(null);
   const [, setRouteProjectSnapshotRevision] = useState(0);
   const activeAccountGeneration = currentWorkspaceAccountGeneration();
-  let loadedActiveProject: Project | null = null;
-  if (route.kind === 'project' && !ndscScopeChanged && !ndscWorkspace.loading) {
+  let loadedActiveProject: Project | null = ndscMirrorView.value?.project ?? null;
+  if (route.kind === 'project' && !mirrorRouteId && !ndscScopeChanged && !ndscWorkspace.loading) {
     const listedProject = projects.find((project) => project.id === route.projectId);
     if (listedProject) {
       const previous = routeProjectSnapshotRef.current;
@@ -1284,7 +1293,7 @@ function AppInner() {
   // start from two headerless 400 waves plus a scoped retry into one scoped
   // wave. Unbound local projects still mount as soon as their real row lands.
   const activeProject = loadedActiveProject;
-  const activeProjectWorkspaceContext = activeProject
+  const activeProjectWorkspaceContext = activeProject && !mirrorRouteId
     ? projectRouteWorkspaceContext.context
     : null;
   projectRouteWorkspaceContextRef.current = activeProjectWorkspaceContext;
@@ -4697,6 +4706,11 @@ function AppInner() {
     fileName?: string,
     projectTitleHint?: ProjectTitleHint,
   ): Promise<boolean> => {
+    if (isNdscTeamMirrorId(id)) {
+      if (!ndscScopeRef.current.id) return false;
+      navigate({ kind: 'project', projectId: id, fileName: fileName ?? null });
+      return true;
+    }
     const source = routeRef.current;
     // Clicking an already-open project/file is not another project entry.
     if (source.kind === 'project' && source.projectId === id) {
@@ -4757,6 +4771,7 @@ function AppInner() {
   }, []);
 
   const handleDeleteProject = useCallback(async (id: string) => {
+    if (isNdscTeamMirrorId(id)) return false;
     // Carry the active workspace identity so the daemon's cross-workspace
     // ownership check actually runs — see deleteProject's docblock
     // (recvq5ecTkar91: a leaked-in project was really deletable, not just
@@ -4766,6 +4781,7 @@ function AppInner() {
     const mutationAccountGeneration = currentWorkspaceAccountGeneration();
     await deleteProjectApi(id, mutationContext, deletedShares.capture(id, mutationContext, mutationAccountGeneration), internalScope.id);
     if (internalScope.key !== ndscScopeRef.current.key) return true;
+    if (internalScope.id) refreshNdscTeamProjects();
     if (mutationContext) {
       removeProjectFromDisplaySnapshots({
         accountGeneration: mutationAccountGeneration,
@@ -4781,9 +4797,10 @@ function AppInner() {
       navigate({ kind: 'home', view: 'home' });
     }
     return true;
-  }, [clearLocalProject, iframeKeepAlivePool, route, deletedShares.capture]);
+  }, [clearLocalProject, iframeKeepAlivePool, route, deletedShares.capture, refreshNdscTeamProjects]);
 
   const handleRenameProject = useCallback(async (id: string, name: string) => {
+    if (isNdscTeamMirrorId(id)) return;
     const trimmed = name.trim();
     if (!trimmed) return;
     const previous = projectsRef.current.find((project) => project.id === id) ?? null;
@@ -5283,7 +5300,7 @@ function AppInner() {
   );
   const activeProjectAuthorizationKey =
     route.kind === 'project'
-      ? projectViewAuthorizationLifetimeKey(
+      ? ndscSnapshot ? JSON.stringify([route.projectId, ndscSnapshot.versionId]) : projectViewAuthorizationLifetimeKey(
           route.projectId,
           activeProjectWorkspaceContext,
         )
@@ -5333,6 +5350,7 @@ function AppInner() {
   const routeProjectListed = route.kind === 'project' && projects.some((p) => p.id === route.projectId);
   useEffect(() => {
     if (route.kind !== 'project') return;
+    if (mirrorRouteId) return;
     if (ndscWorkspace.loading) return;
     if (loadedActiveProject || routeProjectListed) return;
     let cancelled = false;
@@ -5521,6 +5539,7 @@ function AppInner() {
     activeAccountGeneration,
     projectsLoading,
     workspaceContextLoading,
+    mirrorRouteId,
     ndscWorkspace.loading,
     ndscProjectListKey,
     daemonLive,
@@ -6007,10 +6026,14 @@ function AppInner() {
         ? pendingProjectCreation
         : null;
     const routeSurfaceState = projectRouteSurfaceState({
-      projectsLoading,
+      projectsLoading: mirrorRouteId ? ndscWorkspace.loading || !neteaseAccount.status ||
+        Boolean(ndscWorkspaceId && ndscMirrorView.state === 'loading') : projectsLoading,
       hasActiveProject: activeProject !== null,
       daemonLive,
-      resolutionFailure:
+      resolutionFailure: mirrorRouteId
+        ? ndscMirrorView.state === 'denied' || (!ndscWorkspaceId && !ndscWorkspace.loading && neteaseAccount.status) ? 'missing'
+          : ndscMirrorView.state === 'unavailable' ? 'materialization-failed' : undefined
+        :
         deepLinkResolutionFailure?.projectId === route.projectId
           ? deepLinkResolutionFailure.failure
           : undefined,
@@ -6087,7 +6110,7 @@ function AppInner() {
             <Button
               onClick={
                 canRetry
-                  ? () => setDeepLinkRetryRevision((current) => current + 1)
+                  ? mirrorRouteId ? ndscMirrorView.retry : () => setDeepLinkRetryRevision((current) => current + 1)
                   : handleBack
               }
             >
@@ -6100,6 +6123,7 @@ function AppInner() {
       );
     } else if (
       !creationOwnsSurface
+      && !mirrorRouteId
       && activeProject
       && !localObservedShare
       && projectRouteWorkspaceContext.failure
@@ -6125,12 +6149,14 @@ function AppInner() {
     } else if (activeProject) {
       appMain = (
         <div className="app">
+        {mirrorRouteId ? <TeamSnapshotUpdateNotice view={ndscMirrorView} /> : null}
         <ProjectView
-          key={projectViewAuthorizationLifetimeKey(
+          key={activeProjectAuthorizationKey ?? projectViewAuthorizationLifetimeKey(
             activeProject.id,
             activeProjectWorkspaceContext,
           )}
           project={activeProject}
+          ndscTeamSnapshot={ndscSnapshot ?? null}
           workspaceQuotaStatus={amrLoginStatus}
           amrProfile={(isAmrSessionAuthenticated(amrLoginStatus) ? amrLoginStatus?.profile?.trim() : null)
             || amrProfileForConfig(config)}
@@ -6140,7 +6166,8 @@ function AppInner() {
               : undefined
           }
           initialWorkspaceScope={
-            routeProjectSnapshotRef.current?.project.id === activeProject.id
+            ndscSnapshot ? { kind: 'unbound', projectId: activeProject.id, workspaceId: null, context: null }
+              : routeProjectSnapshotRef.current?.project.id === activeProject.id
               ? routeProjectSnapshotRef.current.workspaceScope
               : undefined
           }
@@ -6331,10 +6358,10 @@ function AppInner() {
             && amrLoginStatus?.loggedIn === false && amrLoginStatus.loginInFlight !== true)}
           onboardingCompleted={config.onboardingCompleted === true}
           identityScopeKey={workspaceTabsIdentityScopeKey}
-          workspaceContext={workspaceContext}
-          onRenameProject={handleRenameProject}
-          onDuplicateProject={handleDuplicateProject}
-          onDeleteProject={handleDeleteProject}
+          workspaceContext={ndscWorkspaceId ? null : workspaceContext}
+          onRenameProject={mirrorRouteId ? undefined : handleRenameProject}
+          onDuplicateProject={mirrorRouteId ? undefined : handleDuplicateProject}
+          onDeleteProject={mirrorRouteId ? undefined : handleDeleteProject}
         />
         {/* Avatar + credits keep their home-view spot (the top-right actions
             host inside the tabs chrome) while a project tab is open, even
@@ -6383,7 +6410,11 @@ function AppInner() {
         ) : null}
         <div className="workspace-shell__body">
           <NeteaseAccountContext.Provider value={neteaseAccount}>
-            <NdscWorkspaceContext.Provider value={ndscWorkspace}>{appMain}</NdscWorkspaceContext.Provider>
+            <NdscWorkspaceContext.Provider value={ndscWorkspace}>
+              <NdscTeamProjectsContext.Provider value={ndscWorkspaceId ? ndscTeamProjects : null}>
+                {appMain}
+              </NdscTeamProjectsContext.Provider>
+            </NdscWorkspaceContext.Provider>
           </NeteaseAccountContext.Provider>
         </div>
       </div>

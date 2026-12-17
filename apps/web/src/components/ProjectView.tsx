@@ -459,6 +459,7 @@ import {
 } from '../lib/resolve-finalize-request';
 import type { CommentSendResult } from './comment-send-result';
 import { projectReadOnlyClaim } from './project-readonly-claim';
+import type { NdscTeamMirror } from './ndsc-workspaces/team-project-transport';
 
 type BrandBrowserSnapshot =
   | { status: 'ready'; html: string; css: string; baseUrl: string }
@@ -893,6 +894,7 @@ function ensureConversationPresent(
 
 interface Props {
   project: Project;
+  ndscTeamSnapshot?: NdscTeamMirror | null;
   workspaceQuotaStatus?: Pick<VelaLoginStatus, 'profile' | 'consoleOrigin'> | null;
   /** Authenticated daemon profile (or explicit runtime configuration), independent of wallet availability. */
   amrProfile?: string | null;
@@ -2178,6 +2180,7 @@ export function reconcileProjectDetail(
 
 export function ProjectView({
   project,
+  ndscTeamSnapshot = null,
   workspaceQuotaStatus,
   amrProfile,
   workspaceContextOverride,
@@ -2364,8 +2367,8 @@ export function ProjectView({
   }
   const projectRunWorkspaceContext =
     canonicalProjectRunWorkspaceContextRef.current.context;
-  const sharedProjectScope = projectWorkspaceScopeState.scope?.kind !== 'unbound'
-    && projectWorkspaceScopeState.scope?.visibility === 'team';
+  const sharedProjectScope = Boolean(ndscTeamSnapshot) || (projectWorkspaceScopeState.scope?.kind !== 'unbound'
+    && projectWorkspaceScopeState.scope?.visibility === 'team');
   const projectResourceAuthority: ProjectResourceAuthority =
     projectWorkspaceScopeState.failure === 'forbidden'
     || projectWorkspaceScopeState.failure === 'unsupported'
@@ -2501,8 +2504,9 @@ export function ProjectView({
   // Team collaboration: presence for a shared project. Dormant (no heartbeat,
   // renders nothing) unless the workspace context marks the viewer an active
   // team member — safe to mount unconditionally.
-  const projectCollab = useProjectCollab(projectReadsHeld ? null : project?.id ?? null, {
-    workspaceContext: projectRunWorkspaceContext,
+  const projectCollab = useProjectCollab(projectReadsHeld || ndscTeamSnapshot ? null : project?.id ?? null, {
+    workspaceContext: ndscTeamSnapshot ? null : projectRunWorkspaceContext,
+    ndscSnapshot: ndscTeamSnapshot,
     workspaceContextLoading: projectWorkspaceScopeState.loading,
     initialMaterializationPending,
     // The daemon's own `workspace_projects` verdict for this project. A
@@ -2526,7 +2530,7 @@ export function ProjectView({
   // keyed to `projectCollab.viewerOnly` below so an owner reinstall sees a
   // syncing project, not the misleading “shared by someone else” notice.
   const projectMutationReadOnly =
-    projectCollab.viewerOnly || projectCollab.materializationPending
+    Boolean(ndscTeamSnapshot) || projectCollab.viewerOnly || projectCollab.materializationPending
     || projectCollab.contentUpdatePending;
   const { resolve: resolvePresenceMember } = useTeamMembers(
     currentUserDirectoryEntry(projectRunWorkspaceContext),
@@ -2538,13 +2542,13 @@ export function ProjectView({
   // unbound projects retain their existing local-daemon persistence once the
   // daemon has settled that scope. The local project row is not an unbound
   // authority witness: it can lag a daemon-side Team binding.
-  const projectTabsCanPersistToDaemon =
+  const projectTabsCanPersistToDaemon = !ndscTeamSnapshot && (
     projectWorkspaceScopeState.scope?.kind === 'unbound'
     || projectWorkspaceScopeState.scope?.kind === 'personal'
     || (
       projectWorkspaceScopeState.scope?.kind === 'team'
       && projectCollab.writerAuthority === 'allowed'
-    );
+    ));
   const projectTabsCanPersistToDaemonRef = useRef(
     projectTabsCanPersistToDaemon,
   );
@@ -6731,7 +6735,7 @@ export function ProjectView({
     ) => {
       if (projectCollab.materializationPending) return null;
       let commentConversationId = activeConversationId ?? routeConversationId;
-      if (!commentConversationId && sharedProjectScope && projectRunWorkspaceContext) {
+      if (!commentConversationId && sharedProjectScope && (projectRunWorkspaceContext || ndscTeamSnapshot)) {
         // A read-only preview can be ready before its chat list. Resolve the
         // existing server-owned route without creating a conversation or
         // granting artifact-write permission to the commenter.
@@ -6820,6 +6824,7 @@ export function ProjectView({
       t,
       projectCollab.materializationPending,
       sharedProjectScope,
+      ndscTeamSnapshot,
     ],
   );
 
@@ -13328,7 +13333,7 @@ export function ProjectView({
   // `teamSynced`, i.e. the caller's own system or a built-in preset) reads as
   // editable, matching every other consumer of this field.
   const designSystemEditable =
-    !projectCollab.materializationPending &&
+    !ndscTeamSnapshot && !projectCollab.materializationPending &&
     designSystemProject?.canMutate !== false &&
     (
       !projectIsProgrammaticBrandExtraction ||

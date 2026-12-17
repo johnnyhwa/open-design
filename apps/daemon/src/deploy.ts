@@ -1470,12 +1470,7 @@ function lineLocator(source: string) {
   };
 }
 
-// Character classes scope the lazy match so unclosed url(((( or
-// `@import "foo` cannot trigger O(n^2) regex backtracking on
-// attacker-controlled CSS. The tradeoff is that quoted urls
-// containing literal `)` characters must be percent-encoded; CSS
-// authors are already expected to do this in practice.
-const CSS_URL_REGEX = /url\(\s*(['"]?)([^)]*?)\1\s*\)/gi;
+const CSS_URL_REGEX = /url\(\s*(?:"((?:\\[\s\S]|[^"\\\r\n])*)"|'((?:\\[\s\S]|[^'\\\r\n])*)'|((?:\\[^\r\n]|[^'"()\\\s])+))\s*\)/gi;
 const CSS_IMPORT_REGEX = /@import\s+(?:url\(\s*)?(['"])([^'"]*?)\1/gi;
 
 export function extractCssReferences(css: string) {
@@ -1493,7 +1488,7 @@ function cssReferenceSites(css: string, context: string, firstLine: number | und
   const at = (offset: number) => (firstLine === undefined ? undefined : firstLine + lineOf(offset) - 1);
   const urlRe = new RegExp(CSS_URL_REGEX.source, CSS_URL_REGEX.flags);
   let match;
-  while ((match = urlRe.exec(css))) sites.push({ ref: match[2] ?? '', attribute: label('url()'), line: at(match.index) });
+  while ((match = urlRe.exec(css))) sites.push({ ref: match[1] ?? match[2] ?? match[3] ?? '', attribute: label('url()'), line: at(match.index) });
   const importRe = new RegExp(CSS_IMPORT_REGEX.source, CSS_IMPORT_REGEX.flags);
   while ((match = importRe.exec(css))) sites.push({ ref: match[2] ?? '', attribute: label('@import'), line: at(match.index) });
   return sites;
@@ -1552,8 +1547,10 @@ type ShareReferenceRewrite = {
 
 export function rewriteCssReferences(css: string, baseDir: string, share?: ShareReferenceRewrite) {
   return String(css)
-    .replace(CSS_URL_REGEX, (match, quote, value) => {
+    .replace(CSS_URL_REGEX, (match, doubleQuoted, singleQuoted, unquoted) => {
+      const value = doubleQuoted ?? singleQuoted ?? unquoted;
       if (!value) return match;
+      const quote = doubleQuoted !== undefined ? '"' : singleQuoted !== undefined ? "'" : '';
       const rewritten = rewriteHtmlReference(value, baseDir, share);
       return `url(${quote}${rewritten}${quote})`;
     })
