@@ -1,0 +1,390 @@
+apps/daemon/src/integrations/ndsc-team-projects/capture.ts
+  0a6ef7af5cc86792 1-171
+apps/web/src/components/ndsc-workspaces/share-link-access-copy.ts
+  0a6ef7af5cc86792 1-9
+packages/contracts/src/index.ts
+  0a6ef7af5cc86792 19
+apps/daemon/tests/ndsc-team-projects/capture.test.ts
+  0a6ef7af5cc86792 1-75
+apps/daemon/src/integrations/ndsc-team-projects/timeline.ts
+  0a6ef7af5cc86792 1-90
+apps/daemon/src/integrations/ndsc-team-projects/cli.ts
+  0a6ef7af5cc86792 1-69
+apps/daemon/src/integrations/ndsc-team-projects/outbox.ts
+  0a6ef7af5cc86792 1-44
+apps/daemon/src/integrations/ndsc-team-projects/mirror.ts
+  0a6ef7af5cc86792 1-227
+apps/daemon/tests/ndsc-team-projects/routes.test.ts
+  0a6ef7af5cc86792 1-82
+apps/daemon/tests/ndsc-team-projects/cli.test.ts
+  0a6ef7af5cc86792 1-39
+apps/daemon/src/integrations/ndsc-workspaces/workspace-cli.ts
+  0a6ef7af5cc86792 3,5,17
+packages/contracts/tests/ndsc-team-project-snapshots.test.ts
+  0a6ef7af5cc86792 1-58
+apps/web/src/components/RecentProjectsStrip.tsx
+  0a6ef7af5cc86792 15,42-46,385-387,422-423,427,563-565,576-580,583,588,618,660,669,819,884,1117,1138,1541,1878-1880,1967,1974,2006,2013
+apps/web/src/App.tsx
+  0a6ef7af5cc86792 50-53,1178-1182,1218-1219,1296,4709-4713,4774,4784,4800,4803,5303,5353,5542,6029-6030,6033-6036,6113,6126,6152,6154,6159,6169-6170,6361-6364,6413-6417
+apps/daemon/src/integrations/ndsc-team-projects/mirror-authority.ts
+  0a6ef7af5cc86792 1-77
+apps/daemon/src/integrations/ndsc-team-projects/publisher.ts
+  0a6ef7af5cc86792 1-369
+apps/web/tests/ndsc-workspaces/team-project-collection.test.tsx
+  0a6ef7af5cc86792 1-89
+apps/daemon/src/integrations/ndsc-workspaces/project-authority.ts
+  0a6ef7af5cc86792 60
+apps/daemon/src/deploy.ts
+  0a6ef7af5cc86792 1473,1491,1550-1551,1553
+apps/web/src/components/share/ShareTab.tsx
+  0a6ef7af5cc86792 1,7,18-19,127,188,216-221,264,294,433,457
+apps/daemon/src/integrations/ndsc-team-projects/mirror-routes.ts
+  0a6ef7af5cc86792 1-187
+apps/web/src/components/ndsc-workspaces/team-project-transport.ts
+  0a6ef7af5cc86792 1-91
+apps/web/src/components/ndsc-workspaces/useNdscTeamProjects.ts
+  0a6ef7af5cc86792 1-63
+apps/daemon/src/server.ts
+  0a6ef7af5cc86792 920-927,5652-5659,5661-5679,8524-8527,8536-8544,8736-8742,9089-9092,9119-9122,9491-9494,18959
+apps/daemon/tests/ndsc-team-projects/mirror-authority.test.ts
+  0a6ef7af5cc86792 1-153
+apps/web/src/components/project-actions/useWorkspaceProjectMove.ts
+  0a6ef7af5cc86792 1,12-13,51,64-74,79
+apps/daemon/src/integrations/ndsc-team-projects/mirror-client.ts
+  0a6ef7af5cc86792 1-120
+apps/web/src/collab/useProjectCollab.ts
+  0a6ef7af5cc86792 94,664-665,668-669
+apps/web/tests/ndsc-workspaces/team-project-readonly.test.tsx
+  0a6ef7af5cc86792 1-53
+apps/web/src/components/ndsc-workspaces/TeamSnapshotUpdateNotice.tsx
+  0a6ef7af5cc86792 1-18
+packages/contracts/src/api/ndsc-team-project-snapshots.ts
+  0a6ef7af5cc86792 1-184
+apps/daemon/src/integrations/ndsc-team-projects/routes.ts
+  0a6ef7af5cc86792 1-173
+e2e/ui/ndsc-team-project-snapshots.test.ts
+  0a6ef7af5cc86792 1-160
+apps/daemon/src/integrations/ndsc-project-share/client.ts
+  0a6ef7af5cc86792 43,47
+apps/daemon/tests/ndsc-team-projects/client.test.ts
+  0a6ef7af5cc86792 1-68
+e2e/lib/playwright/ndsc-team-project-fixture.ts
+  0a6ef7af5cc86792 1-143
+apps/daemon/tests/ndsc-team-projects/mirror.test.ts
+  0a6ef7af5cc86792 1-61
+apps/web/src/components/ndsc-workspaces/NdscTeamSyncAction.tsx
+  0a6ef7af5cc86792 1-49
+apps/web/src/components/ndsc-workspaces/TeamSnapshotUpdateNotice.module.css
+  0a6ef7af5cc86792 1-15
+apps/web/src/components/ProjectView.tsx
+  0a6ef7af5cc86792 462,897,2183,2370-2371,2507-2509,2533,2545,2551,6738,6827,13336
+apps/web/src/components/FileViewer.tsx
+  0a6ef7af5cc86792 10,7877-7879,8015,8023-8027,8049,8704,8717,18027
+apps/daemon/tests/ndsc-project-share/routes.test.ts
+  0a6ef7af5cc86792 6,30-37
+apps/web/src/components/ndsc-workspaces/team-project-copy.ts
+  0a6ef7af5cc86792 1-28
+apps/daemon/tests/ndsc-team-projects/publisher.test.ts
+  0a6ef7af5cc86792 1-194
+e2e/ui/ndsc-team-project-viewer.test.ts
+  0a6ef7af5cc86792 1-79
+apps/daemon/src/integrations/ndsc-team-projects/mirror-comments.ts
+  0a6ef7af5cc86792 1-70
+apps/web/src/components/ndsc-workspaces/share-transport.ts
+  0a6ef7af5cc86792 17-19,29,31-39
+apps/web/src/components/EntryShell.tsx
+  0a6ef7af5cc86792 14,149-152,719-725,1068,1247-1262,1370,1375-1376,1380,2294,2552-2553,2561-2562,2567-2568,2570,2604
+apps/web/tests/ndsc-workspaces/share-link-access-copy.test.tsx
+  0a6ef7af5cc86792 1-62
+apps/web/src/components/ndsc-workspaces/useNdscTeamProjectView.ts
+  0a6ef7af5cc86792 1-83
+apps/web/tests/ndsc-workspaces/share-transport.test.ts
+  0a6ef7af5cc86792 4,19-31
+apps/daemon/src/integrations/ndsc-team-projects/mirror-transcript.ts
+  0a6ef7af5cc86792 1-57
+apps/daemon/src/integrations/ndsc-team-projects/daemon-capture.ts
+  0a6ef7af5cc86792 1-56
+apps/daemon/tests/ndsc-project-share/share-plan.test.ts
+  0a6ef7af5cc86792 1-29
+apps/daemon/src/integrations/ndsc-team-projects/client.ts
+  0a6ef7af5cc86792 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "555211be02e93ca508931ff9160410c5d12a2d21",
+  "prompts": {
+    "0a6ef7af5cc86792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a282c3-b1d3-76d1-a5af-37c2a6e32a0e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 4180,
+      "total_deletions": 273,
+      "accepted_lines": 3984,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/daemon/src/integrations/ndsc-workspaces/workspace-cli.ts": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/server.ts": {
+          "additions": 69,
+          "deletions": 2,
+          "accepted_lines": 68
+        },
+        "apps/web/src/components/project-actions/useWorkspaceProjectMove.ts": {
+          "additions": 16,
+          "deletions": 2,
+          "accepted_lines": 16
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/mirror-client.ts": {
+          "additions": 128,
+          "deletions": 8,
+          "accepted_lines": 120
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/publisher.ts": {
+          "additions": 404,
+          "deletions": 35,
+          "accepted_lines": 369
+        },
+        "e2e/ui/ndsc-team-project-snapshots.test.ts": {
+          "additions": 172,
+          "deletions": 12,
+          "accepted_lines": 160
+        },
+        "apps/daemon/tests/ndsc-team-projects/mirror.test.ts": {
+          "additions": 61,
+          "accepted_lines": 61
+        },
+        "apps/web/src/App.tsx": {
+          "additions": 46,
+          "deletions": 15,
+          "accepted_lines": 46
+        },
+        "apps/daemon/tests/ndsc-project-share/share-plan.test.ts": {
+          "additions": 29,
+          "accepted_lines": 29
+        },
+        "apps/web/src/components/share/ShareTab.tsx": {
+          "additions": 17,
+          "deletions": 6,
+          "accepted_lines": 16
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamSyncAction.tsx": {
+          "additions": 49,
+          "accepted_lines": 49
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/daemon-capture.ts": {
+          "additions": 58,
+          "deletions": 2,
+          "accepted_lines": 56
+        },
+        "apps/web/src/components/ProjectView.tsx": {
+          "additions": 14,
+          "deletions": 9,
+          "accepted_lines": 14
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/routes.ts": {
+          "additions": 176,
+          "deletions": 3,
+          "accepted_lines": 173
+        },
+        "apps/web/src/components/ndsc-workspaces/share-transport.ts": {
+          "additions": 16,
+          "deletions": 5,
+          "accepted_lines": 13
+        },
+        "apps/daemon/tests/ndsc-team-projects/capture.test.ts": {
+          "additions": 81,
+          "deletions": 6,
+          "accepted_lines": 75
+        },
+        "apps/web/src/components/RecentProjectsStrip.tsx": {
+          "additions": 62,
+          "deletions": 38,
+          "accepted_lines": 38
+        },
+        "apps/web/src/collab/useProjectCollab.ts": {
+          "additions": 5,
+          "deletions": 4,
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/mirror-authority.ts": {
+          "additions": 77,
+          "accepted_lines": 77
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/project-authority.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/mirror.ts": {
+          "additions": 237,
+          "deletions": 10,
+          "accepted_lines": 227
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/mirror-routes.ts": {
+          "additions": 194,
+          "deletions": 7,
+          "accepted_lines": 187
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/mirror-transcript.ts": {
+          "additions": 62,
+          "deletions": 5,
+          "accepted_lines": 57
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/timeline.ts": {
+          "additions": 93,
+          "deletions": 3,
+          "accepted_lines": 90
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamProjects.ts": {
+          "additions": 68,
+          "deletions": 5,
+          "accepted_lines": 63
+        },
+        "apps/daemon/tests/ndsc-team-projects/mirror-authority.test.ts": {
+          "additions": 164,
+          "deletions": 11,
+          "accepted_lines": 153
+        },
+        "e2e/lib/playwright/ndsc-team-project-fixture.ts": {
+          "additions": 153,
+          "deletions": 10,
+          "accepted_lines": 143
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 46,
+          "deletions": 14,
+          "accepted_lines": 42
+        },
+        "apps/web/src/components/ndsc-workspaces/share-link-access-copy.ts": {
+          "additions": 9,
+          "accepted_lines": 9
+        },
+        "apps/web/tests/ndsc-workspaces/share-transport.test.ts": {
+          "additions": 16,
+          "accepted_lines": 16
+        },
+        "apps/daemon/tests/ndsc-team-projects/publisher.test.ts": {
+          "additions": 201,
+          "deletions": 7,
+          "accepted_lines": 194
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/mirror-comments.ts": {
+          "additions": 73,
+          "deletions": 3,
+          "accepted_lines": 70
+        },
+        "packages/contracts/src/index.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/client.ts": {
+          "additions": 86,
+          "deletions": 7,
+          "accepted_lines": 79
+        },
+        "apps/web/src/components/ndsc-workspaces/team-project-transport.ts": {
+          "additions": 91,
+          "accepted_lines": 91
+        },
+        "apps/daemon/tests/ndsc-team-projects/cli.test.ts": {
+          "additions": 39,
+          "accepted_lines": 39
+        },
+        "apps/web/tests/ndsc-workspaces/share-link-access-copy.test.tsx": {
+          "additions": 65,
+          "deletions": 3,
+          "accepted_lines": 62
+        },
+        "apps/web/tests/ndsc-workspaces/team-project-readonly.test.tsx": {
+          "additions": 53,
+          "accepted_lines": 53
+        },
+        "apps/daemon/tests/ndsc-project-share/routes.test.ts": {
+          "additions": 10,
+          "accepted_lines": 10
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/capture.ts": {
+          "additions": 179,
+          "deletions": 8,
+          "accepted_lines": 171
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/cli.ts": {
+          "additions": 69,
+          "accepted_lines": 69
+        },
+        "apps/daemon/tests/ndsc-team-projects/client.test.ts": {
+          "additions": 68,
+          "accepted_lines": 68
+        },
+        "apps/web/tests/ndsc-workspaces/team-project-collection.test.tsx": {
+          "additions": 89,
+          "accepted_lines": 89
+        },
+        "packages/contracts/tests/ndsc-team-project-snapshots.test.ts": {
+          "additions": 58,
+          "accepted_lines": 58
+        },
+        "apps/web/src/components/FileViewer.tsx": {
+          "additions": 14,
+          "deletions": 4,
+          "accepted_lines": 14
+        },
+        "apps/web/src/components/ndsc-workspaces/TeamSnapshotUpdateNotice.module.css": {
+          "additions": 15,
+          "accepted_lines": 15
+        },
+        "apps/daemon/tests/ndsc-team-projects/routes.test.ts": {
+          "additions": 84,
+          "deletions": 2,
+          "accepted_lines": 82
+        },
+        "apps/web/src/components/ndsc-workspaces/TeamSnapshotUpdateNotice.tsx": {
+          "additions": 19,
+          "deletions": 1,
+          "accepted_lines": 18
+        },
+        "apps/web/src/components/ndsc-workspaces/team-project-copy.ts": {
+          "additions": 28,
+          "accepted_lines": 28
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamProjectView.ts": {
+          "additions": 89,
+          "deletions": 6,
+          "accepted_lines": 83
+        },
+        "packages/contracts/src/api/ndsc-team-project-snapshots.ts": {
+          "additions": 189,
+          "deletions": 5,
+          "accepted_lines": 184
+        },
+        "e2e/ui/ndsc-team-project-viewer.test.ts": {
+          "additions": 80,
+          "deletions": 1,
+          "accepted_lines": 79
+        },
+        "apps/daemon/src/deploy.ts": {
+          "additions": 6,
+          "deletions": 9,
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/outbox.ts": {
+          "additions": 46,
+          "deletions": 2,
+          "accepted_lines": 44
+        },
+        "apps/daemon/src/integrations/ndsc-project-share/client.ts": {
+          "additions": 2,
+          "deletions": 2,
+          "accepted_lines": 2
+        }
+      }
+    }
+  }
+}
