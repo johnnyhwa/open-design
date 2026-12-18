@@ -1,0 +1,517 @@
+tools/pack/tests/mac/easy-design/branding.test.ts
+  76943a7c16111fbb 1-41
+apps/packaged/src/easy-design/branding.ts
+  76943a7c16111fbb 1-4
+apps/web/src/runtime/srcdoc.ts
+  fb715a87e46bc01e 74,1989,2146,2220-2223,2226,2657,2686-2687,2696
+e2e/ui/ndsc-team-project-snapshots.test.ts
+  8d786e8428db45cc 29,31,38,107-111,139-210,218-220,227,244
+  0a6ef7af5cc86792 61-64,101-104,106,112-115
+apps/web/src/components/netease-account/NeteaseAccountContext.ts
+  0a6ef7af5cc86792 31
+apps/web/src/components/netease-account/home-promotions.ts
+  76943a7c16111fbb 1-8
+apps/daemon/tests/ndsc-team-projects/cli.test.ts
+  8d786e8428db45cc 24-25
+apps/daemon/tests/ndsc-team-projects/startup.test.ts
+  0a6ef7af5cc86792 1-43
+apps/web/src/components/RecentProjectsStrip.tsx
+  0a6ef7af5cc86792 48,1671-1678
+  8d786e8428db45cc 46-47,125,374,583-585,1123,1548-1551,1670,1768-1772,1818-1826,1832,1852,1867,1878,1910,1912,1920,1995,2017
+apps/web/src/components/ndsc-workspaces/useNdscTeamProjects.ts
+  8d786e8428db45cc 2,17-24,51,55-56,59-60,62-63,69-70
+apps/daemon/src/integrations/ndsc-team-projects/download.ts
+  8d786e8428db45cc 1-106
+apps/daemon/tests/ndsc-team-projects/sync-local.test.ts
+  8d786e8428db45cc 1-60
+apps/daemon/src/integrations/ndsc-team-projects/cover.ts
+  0a6ef7af5cc86792 1-24,26-88,91-170
+  8d786e8428db45cc 25,89-90
+apps/web/src/components/ndsc-workspaces/StaleTeamProjectNotice.tsx
+  8d786e8428db45cc 1-39
+apps/web/tests/ndsc-workspaces/share-comment-location.test.ts
+  fb715a87e46bc01e 1-49
+apps/packaged/src/sidecars.ts
+  76943a7c16111fbb 928,1010
+apps/web/src/components/ndsc-workspaces/useNdscStaleProjectRedirect.ts
+  8d786e8428db45cc 1-20
+packages/contracts/src/api/ndsc-team-project-snapshots.ts
+  8d786e8428db45cc 21-22,25
+  0a6ef7af5cc86792 5,29
+apps/desktop/src/main/runtime.ts
+  76943a7c16111fbb 446,2026,2256
+apps/web/src/components/FileViewer.tsx
+  fb715a87e46bc01e 4,6208,11614,11632,11655,12822,12824,12887-12888
+apps/web/src/components/ndsc-workspaces/team-project-copy.ts
+  8d786e8428db45cc 7-24,38-55
+apps/web/tests/ndsc-workspaces/stale-team-project-notice.test.tsx
+  8d786e8428db45cc 1-34
+apps/daemon/src/integrations/ndsc-team-projects/publisher.ts
+  8d786e8428db45cc 6,49,62,241,283-323,348,412-413
+apps/daemon/src/server.ts
+  0a6ef7af5cc86792 10161
+  8d786e8428db45cc 927-928,5678-5679,5682-5684,9100
+apps/web/src/components/ndsc-workspaces/share-comment-anchors.ts
+  fb715a87e46bc01e 1-21
+tools/pack/resources/easy-design/icon.svg
+  76943a7c16111fbb 1-9
+apps/web/src/comments/owner-anchor.ts
+  fb715a87e46bc01e 3,23,30
+apps/web/src/components/ndsc-workspaces/NdscTeamSyncAction.tsx
+  8d786e8428db45cc 1,5,7-8,13,17,19-23,31
+apps/daemon/src/integrations/ndsc-team-projects/routes.ts
+  0a6ef7af5cc86792 9,15,113-116
+  8d786e8428db45cc 2,10,22-23,96-100,118-122,155-156,163-191
+apps/web/src/components/ndsc-workspaces/NdscTeamDownloadAction.tsx
+  8d786e8428db45cc 1-30
+tools/pack/src/mac/identity.ts
+  76943a7c16111fbb 10,15,30,32,35,42
+e2e/ui/netease-account-sign-in.test.ts
+  8d786e8428db45cc 117,213,228
+  0a6ef7af5cc86792 108
+  76943a7c16111fbb 225-227
+apps/web/src/components/project-actions/useWorkspaceProjectMove.ts
+  8d786e8428db45cc 69
+packages/contracts/src/runtime/ndsc-share/comment-anchors.ts
+  fb715a87e46bc01e 1-61
+apps/daemon/src/integrations/ndsc-team-projects/version-guard.ts
+  8d786e8428db45cc 1-45
+apps/web/tests/ndsc-workspaces/share-link-access-copy.test.tsx
+  8d786e8428db45cc 56
+apps/packaged/tests/easy-design/branding.test.ts
+  76943a7c16111fbb 1-18
+apps/daemon/src/routes/project/index.ts
+  fb715a87e46bc01e 52,901,1042,1076-1079,1341,1362-1363,1372
+apps/daemon/src/integrations/ndsc-workspaces/project-authority.ts
+  8d786e8428db45cc 17,38,54-56,62,120
+apps/desktop/src/main/index.ts
+  76943a7c16111fbb 242,1158
+tools/pack/src/mac/easy-design/branding.ts
+  76943a7c16111fbb 1-8
+apps/packaged/src/index.ts
+  76943a7c16111fbb 46-47,283,405,503-504
+e2e/ui/ndsc-share-comment-location.test.ts
+  fb715a87e46bc01e 1-56
+apps/packaged/src/easy-design/daemon-env.ts
+  76943a7c16111fbb 1-4
+apps/web/src/components/EntryNavRail.tsx
+  8d786e8428db45cc 99-100,1052,2020
+apps/web/src/components/EntryShell.tsx
+  8d786e8428db45cc 2608
+  76943a7c16111fbb 83,735,937-938,2311,2333,2346,2348
+tools/pack/src/mac/builder.ts
+  76943a7c16111fbb 13,95,113,140,162
+apps/web/src/components/ndsc-workspaces/NdscTeamSyncStatus.module.css
+  8d786e8428db45cc 1-10
+apps/web/src/components/ndsc-workspaces/team-project-transport.ts
+  0a6ef7af5cc86792 2,55-67
+  d627a75a6fc589ff 95
+  8d786e8428db45cc 3,51,79-94,98,102
+apps/web/src/components/ndsc-workspaces/TeamSnapshotUpdateNotice.tsx
+  8d786e8428db45cc 1,4-6,9,16-28
+packages/contracts/src/index.ts
+  fb715a87e46bc01e 129
+apps/web/src/components/ndsc-workspaces/NdscTeamSyncStatus.tsx
+  8d786e8428db45cc 1-39
+apps/web/src/App.tsx
+  76943a7c16111fbb 47,6455
+  8d786e8428db45cc 53,1183-1190,6091-6101,6104
+apps/daemon/tests/ndsc-team-projects/routes.test.ts
+  0a6ef7af5cc86792 1,3,33-34,84-124,138-155
+  8d786e8428db45cc 38-39,42,63,66-77,81-83,125-137
+apps/web/tests/components/netease-account/home-promotions.test.ts
+  76943a7c16111fbb 1-20
+apps/daemon/tests/ndsc-team-projects/publisher.test.ts
+  8d786e8428db45cc 10,92-150
+apps/web/src/components/ndsc-workspaces/NdscTeamCardCover.tsx
+  0a6ef7af5cc86792 1-42
+apps/packaged/tests/easy-design/daemon-env.test.ts
+  76943a7c16111fbb 1-17
+apps/daemon/src/integrations/ndsc-team-projects/cli.ts
+  8d786e8428db45cc 4,6,14,38-39,52-53,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "7ac788c775643810f968242feff74bc7e6b01220",
+  "prompts": {
+    "0a6ef7af5cc86792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a282c3-b1d3-76d1-a5af-37c2a6e32a0e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 364,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "e2e/ui/ndsc-team-project-snapshots.test.ts": {
+          "accepted_lines": 13
+        },
+        "apps/daemon/src/server.ts": {
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/routes.ts": {
+          "accepted_lines": 7
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamCardCover.tsx": {
+          "accepted_lines": 42
+        },
+        "apps/web/src/components/RecentProjectsStrip.tsx": {
+          "accepted_lines": 9
+        },
+        "apps/daemon/tests/ndsc-team-projects/startup.test.ts": {
+          "accepted_lines": 43
+        },
+        "apps/daemon/tests/ndsc-team-projects/routes.test.ts": {
+          "accepted_lines": 63
+        },
+        "apps/web/src/components/netease-account/NeteaseAccountContext.ts": {
+          "accepted_lines": 1
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "accepted_lines": 1
+        },
+        "packages/contracts/src/api/ndsc-team-project-snapshots.ts": {
+          "accepted_lines": 2
+        },
+        "apps/web/src/components/ndsc-workspaces/team-project-transport.ts": {
+          "accepted_lines": 15
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/cover.ts": {
+          "accepted_lines": 167
+        }
+      }
+    },
+    "76943a7c16111fbb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286d7-5cc9-79c2-93eb-8e55e7709540",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 166,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/tests/components/netease-account/home-promotions.test.ts": {
+          "accepted_lines": 20
+        },
+        "tools/pack/src/mac/builder.ts": {
+          "accepted_lines": 5
+        },
+        "apps/packaged/tests/easy-design/daemon-env.test.ts": {
+          "accepted_lines": 17
+        },
+        "tools/pack/src/mac/easy-design/branding.ts": {
+          "accepted_lines": 8
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "accepted_lines": 8
+        },
+        "apps/desktop/src/main/runtime.ts": {
+          "accepted_lines": 3
+        },
+        "apps/web/src/App.tsx": {
+          "accepted_lines": 2
+        },
+        "tools/pack/tests/mac/easy-design/branding.test.ts": {
+          "accepted_lines": 41
+        },
+        "apps/web/src/components/netease-account/home-promotions.ts": {
+          "accepted_lines": 8
+        },
+        "apps/packaged/tests/easy-design/branding.test.ts": {
+          "accepted_lines": 18
+        },
+        "apps/packaged/src/easy-design/daemon-env.ts": {
+          "accepted_lines": 4
+        },
+        "tools/pack/resources/easy-design/icon.svg": {
+          "accepted_lines": 9
+        },
+        "apps/packaged/src/easy-design/branding.ts": {
+          "accepted_lines": 4
+        },
+        "apps/desktop/src/main/index.ts": {
+          "accepted_lines": 2
+        },
+        "tools/pack/src/mac/identity.ts": {
+          "accepted_lines": 6
+        },
+        "apps/packaged/src/sidecars.ts": {
+          "accepted_lines": 2
+        },
+        "apps/packaged/src/index.ts": {
+          "accepted_lines": 6
+        }
+      }
+    },
+    "8d786e8428db45cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28703-d446-71a3-b70a-53167ad2788c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 857,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/App.tsx": {
+          "accepted_lines": 21
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/cover.ts": {
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/publisher.ts": {
+          "accepted_lines": 48
+        },
+        "apps/web/src/components/ndsc-workspaces/TeamSnapshotUpdateNotice.tsx": {
+          "accepted_lines": 18
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/routes.ts": {
+          "accepted_lines": 46
+        },
+        "apps/web/src/components/project-actions/useWorkspaceProjectMove.ts": {
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamSyncAction.tsx": {
+          "accepted_lines": 12
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamProjects.ts": {
+          "accepted_lines": 18
+        },
+        "apps/daemon/tests/ndsc-team-projects/sync-local.test.ts": {
+          "accepted_lines": 60
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/project-authority.ts": {
+          "accepted_lines": 7
+        },
+        "apps/daemon/tests/ndsc-team-projects/routes.test.ts": {
+          "accepted_lines": 32
+        },
+        "apps/web/tests/ndsc-workspaces/share-link-access-copy.test.tsx": {
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/download.ts": {
+          "accepted_lines": 106
+        },
+        "apps/web/src/components/ndsc-workspaces/StaleTeamProjectNotice.tsx": {
+          "accepted_lines": 39
+        },
+        "apps/web/tests/ndsc-workspaces/stale-team-project-notice.test.tsx": {
+          "accepted_lines": 34
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamSyncStatus.tsx": {
+          "accepted_lines": 39
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/version-guard.ts": {
+          "accepted_lines": 45
+        },
+        "packages/contracts/src/api/ndsc-team-project-snapshots.ts": {
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/cli.ts": {
+          "accepted_lines": 8
+        },
+        "apps/web/src/components/ndsc-workspaces/team-project-transport.ts": {
+          "accepted_lines": 21
+        },
+        "e2e/ui/ndsc-team-project-snapshots.test.ts": {
+          "accepted_lines": 85
+        },
+        "apps/daemon/tests/ndsc-team-projects/publisher.test.ts": {
+          "accepted_lines": 60
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscStaleProjectRedirect.ts": {
+          "accepted_lines": 20
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamDownloadAction.tsx": {
+          "accepted_lines": 30
+        },
+        "apps/web/src/components/EntryNavRail.tsx": {
+          "accepted_lines": 4
+        },
+        "apps/daemon/src/server.ts": {
+          "accepted_lines": 8
+        },
+        "apps/daemon/tests/ndsc-team-projects/cli.test.ts": {
+          "accepted_lines": 2
+        },
+        "apps/web/src/components/RecentProjectsStrip.tsx": {
+          "accepted_lines": 36
+        },
+        "apps/web/src/components/ndsc-workspaces/team-project-copy.ts": {
+          "accepted_lines": 36
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamSyncStatus.module.css": {
+          "accepted_lines": 10
+        }
+      }
+    },
+    "d627a75a6fc589ff": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287b1-58e9-7bb3-93bf-b7b354645f91",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 373,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/EntryNavRail.tsx": {
+          "accepted_lines": 1
+        },
+        "packages/contracts/src/index.ts": {
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamProjects.ts": {
+          "accepted_lines": 8
+        },
+        "apps/desktop/src/main/runtime.ts": {
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/ndsc-workspaces/team-project-copy.ts": {
+          "accepted_lines": 18
+        },
+        "e2e/ui/ndsc-team-project-snapshots.test.ts": {
+          "accepted_lines": 36
+        },
+        "apps/web/src/components/ndsc-workspaces/TeamSnapshotUpdateNotice.tsx": {
+          "accepted_lines": 8
+        },
+        "apps/web/src/components/RecentProjectsStrip.tsx": {
+          "accepted_lines": 32
+        },
+        "apps/web/src/components/FileViewer.tsx": {
+          "accepted_lines": 6
+        },
+        "apps/daemon/src/server.ts": {
+          "accepted_lines": 7
+        },
+        "apps/daemon/tests/ndsc-team-projects/publisher.test.ts": {
+          "accepted_lines": 60
+        },
+        "apps/web/src/components/ndsc-workspaces/team-project-transport.ts": {
+          "accepted_lines": 28
+        },
+        "tools/pack/src/mac/identity.ts": {
+          "accepted_lines": 3
+        },
+        "tools/pack/src/mac/builder.ts": {
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/publisher.ts": {
+          "accepted_lines": 43
+        },
+        "apps/desktop/src/main/index.ts": {
+          "accepted_lines": 2
+        },
+        "packages/contracts/src/api/ndsc-team-project-snapshots.ts": {
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/routes/project/index.ts": {
+          "accepted_lines": 6
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/cli.ts": {
+          "accepted_lines": 3
+        },
+        "apps/web/src/App.tsx": {
+          "accepted_lines": 22
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/routes.ts": {
+          "accepted_lines": 30
+        },
+        "apps/packaged/src/sidecars.ts": {
+          "accepted_lines": 1
+        },
+        "apps/daemon/tests/ndsc-team-projects/cli.test.ts": {
+          "accepted_lines": 2
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "accepted_lines": 6
+        },
+        "apps/daemon/tests/ndsc-team-projects/routes.test.ts": {
+          "accepted_lines": 20
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "accepted_lines": 5
+        },
+        "apps/web/src/runtime/srcdoc.ts": {
+          "accepted_lines": 5
+        },
+        "apps/web/src/comments/owner-anchor.ts": {
+          "accepted_lines": 2
+        },
+        "apps/packaged/src/index.ts": {
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/integrations/ndsc-workspaces/project-authority.ts": {
+          "accepted_lines": 6
+        }
+      }
+    },
+    "fb715a87e46bc01e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287a3-7492-7fc0-9f0d-595d4a11486e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 223,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/comments/owner-anchor.ts": {
+          "accepted_lines": 3
+        },
+        "packages/contracts/src/index.ts": {
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/routes/project/index.ts": {
+          "accepted_lines": 11
+        },
+        "packages/contracts/src/runtime/ndsc-share/comment-anchors.ts": {
+          "accepted_lines": 61
+        },
+        "e2e/ui/ndsc-share-comment-location.test.ts": {
+          "accepted_lines": 56
+        },
+        "apps/web/tests/ndsc-workspaces/share-comment-location.test.ts": {
+          "accepted_lines": 49
+        },
+        "apps/web/src/runtime/srcdoc.ts": {
+          "accepted_lines": 12
+        },
+        "apps/web/src/components/FileViewer.tsx": {
+          "accepted_lines": 9
+        },
+        "apps/web/src/components/ndsc-workspaces/share-comment-anchors.ts": {
+          "accepted_lines": 21
+        }
+      }
+    }
+  }
+}
