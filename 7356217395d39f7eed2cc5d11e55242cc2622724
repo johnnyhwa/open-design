@@ -1,0 +1,283 @@
+apps/daemon/src/integrations/ndsc-team-assets/resolve.ts
+  d627a75a6fc589ff 1-139
+apps/web/src/components/ndsc-workspaces/NdscTeamAssetRunDialog.tsx
+  d627a75a6fc589ff 1-68
+packages/contracts/src/api/context.ts
+  d627a75a6fc589ff 1-2,4
+apps/web/src/components/DesignFilesPanel.tsx
+  d151b0cd3a5a1af8 43,2073,2078,2093-2094,2105-2108,2110,2145,2147,2156-2157,2166,2175-2180,2183,2199-2200,2202
+apps/web/src/components/entry-nav-rail/ProjectHoverPreview.tsx
+  d151b0cd3a5a1af8 40,181,222
+apps/daemon/src/integrations/ndsc-team-assets/errors.ts
+  d627a75a6fc589ff 1-3
+apps/web/src/components/project-cover.tsx
+  d151b0cd3a5a1af8 15,220-222
+.superpowers/brainstorm/8408-1797579407/content/prompt-only.html
+  accf7f0b8da4d810 1-67
+apps/daemon/src/integrations/ndsc-team-assets/archive.ts
+  d627a75a6fc589ff 1-94
+apps/web/src/components/PluginsView.tsx
+  d627a75a6fc589ff 3-4,24,955,1066-1070,1121-1122,1637-1649,1718-1727,1860-1864,1869,1872-1873,1887,1898-1899,1913,1931,1998,2045-2048,2133-2135,2189,2323-2327
+apps/web/src/components/ndsc-workspaces/useNdscCoverNavigation.ts
+  d151b0cd3a5a1af8 1-11
+apps/daemon/src/server.ts
+  d627a75a6fc589ff 927-930,5691-5728,10736,10854-10857,11027-11028,11037-11041,11149-11157,11897,12447,12457-12462,13187-13188,13397,18442
+apps/daemon/tests/ndsc-team-assets/resolve.test.ts
+  d627a75a6fc589ff 1-65
+apps/daemon/tests/ndsc-team-assets/routes.test.ts
+  d627a75a6fc589ff 1-99
+apps/daemon/tests/ndsc-team-assets/sources.test.ts
+  d627a75a6fc589ff 1-55
+apps/daemon/tests/ndsc-team-assets/cli.test.ts
+  d627a75a6fc589ff 1-22
+.superpowers/brainstorm/8408-1797579407/content/waiting-for-design-confirmation.html
+  accf7f0b8da4d810 1-3
+.superpowers/brainstorm/8408-1797579407/content/template-reference.html
+  accf7f0b8da4d810 1-81
+apps/web/src/components/ndsc-workspaces/design-file-thumbnail.ts
+  d151b0cd3a5a1af8 1-18
+packages/contracts/src/api/ndsc-team-assets.ts
+  d627a75a6fc589ff 1-74
+.superpowers/brainstorm/8408-1797579407/state/server.pid
+  29c5a796f193e736 1
+apps/daemon/tests/ndsc-workspaces/project-data-plane.test.ts
+  d151b0cd3a5a1af8 75-90,106
+apps/web/src/components/ndsc-workspaces/useNdscTeamAssets.ts
+  d627a75a6fc589ff 1-102
+packages/contracts/src/index.ts
+  d627a75a6fc589ff 20
+apps/daemon/src/integrations/ndsc-team-assets/sources.ts
+  d627a75a6fc589ff 1-49
+apps/web/tests/ndsc-workspaces/design-file-thumbnail.test.tsx
+  d151b0cd3a5a1af8 1-48
+apps/daemon/src/integrations/ndsc-team-assets/routes.ts
+  d627a75a6fc589ff 1-196
+apps/web/tests/ndsc-workspaces/ndsc-team-assets.test.tsx
+  d627a75a6fc589ff 1-60
+apps/daemon/src/routes/runs.ts
+  d627a75a6fc589ff 6-8,12,717,1482-1502,1639-1642,1717,1734,1843-1844,1855,1919,1929-1930,2939
+apps/daemon/src/cli.ts
+  d627a75a6fc589ff 9,419-423
+apps/daemon/src/integrations/ndsc-team-assets/cli.ts
+  d627a75a6fc589ff 1-97
+packages/contracts/tests/ndsc-team-assets.test.ts
+  d627a75a6fc589ff 1-9
+apps/web/src/components/RecentProjectsStrip.tsx
+  d151b0cd3a5a1af8 49,2143,2166
+apps/web/src/components/DesignSystemsTab.tsx
+  d627a75a6fc589ff 35,60-61,236-239,241-242,299,301,582-590,659-667,926-927,1165-1166,1171-1179,1231,1259-1260,1263
+apps/web/tests/ndsc-workspaces/project-card-cover.test.tsx
+  d151b0cd3a5a1af8 7-8,62-63,65,73-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "7356217395d39f7eed2cc5d11e55242cc2622724",
+  "prompts": {
+    "29c5a796f193e736": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28816-670c-70a0-8398-a738b0b9b0e3",
+        "model": "deepseek-flash"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 2,
+      "total_deletions": 0,
+      "accepted_lines": 1,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        ".superpowers/brainstorm/8408-1797579407/state/server.pid": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        ".superpowers/brainstorm/8408-1797579407/state/server-info": {
+          "additions": 1
+        }
+      }
+    },
+    "accf7f0b8da4d810": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28810-8a7c-74f2-a881-c6ddcc81dc98",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 349,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/PluginsView.tsx": {
+          "accepted_lines": 48
+        },
+        "apps/daemon/src/server.ts": {
+          "accepted_lines": 69
+        },
+        "apps/web/src/components/DesignSystemsTab.tsx": {
+          "accepted_lines": 36
+        },
+        "packages/contracts/src/api/context.ts": {
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/cli.ts": {
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/routes/runs.ts": {
+          "accepted_lines": 36
+        },
+        ".superpowers/brainstorm/8408-1797579407/content/waiting-for-design-confirmation.html": {
+          "accepted_lines": 3
+        },
+        ".superpowers/brainstorm/8408-1797579407/content/prompt-only.html": {
+          "accepted_lines": 67
+        },
+        "packages/contracts/src/index.ts": {
+          "accepted_lines": 1
+        },
+        ".superpowers/brainstorm/8408-1797579407/content/template-reference.html": {
+          "accepted_lines": 81
+        }
+      }
+    },
+    "d151b0cd3a5a1af8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2881e-e8fa-7973-9ce4-41e9ef517e73",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 172,
+      "total_deletions": 21,
+      "accepted_lines": 169,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/ndsc-workspaces/design-file-thumbnail.ts": {
+          "additions": 18,
+          "accepted_lines": 18
+        },
+        "apps/web/tests/ndsc-workspaces/project-card-cover.test.tsx": {
+          "additions": 40,
+          "deletions": 1,
+          "accepted_lines": 40
+        },
+        "apps/web/src/components/RecentProjectsStrip.tsx": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/project-cover.tsx": {
+          "additions": 4,
+          "deletions": 2,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/entry-nav-rail/ProjectHoverPreview.tsx": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/DesignFilesPanel.tsx": {
+          "additions": 25,
+          "deletions": 13,
+          "accepted_lines": 25
+        },
+        "apps/web/tests/ndsc-workspaces/design-file-thumbnail.test.tsx": {
+          "additions": 51,
+          "deletions": 3,
+          "accepted_lines": 48
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscCoverNavigation.ts": {
+          "additions": 11,
+          "accepted_lines": 11
+        },
+        "apps/daemon/tests/ndsc-workspaces/project-data-plane.test.ts": {
+          "additions": 17,
+          "accepted_lines": 17
+        }
+      }
+    },
+    "d627a75a6fc589ff": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287b1-58e9-7bb3-93bf-b7b354645f91",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 1363,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "packages/contracts/src/api/context.ts": {
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/server.ts": {
+          "accepted_lines": 75
+        },
+        "apps/daemon/tests/ndsc-team-assets/resolve.test.ts": {
+          "accepted_lines": 65
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamAssets.ts": {
+          "accepted_lines": 102
+        },
+        "apps/daemon/tests/ndsc-team-assets/cli.test.ts": {
+          "accepted_lines": 22
+        },
+        "packages/contracts/tests/ndsc-team-assets.test.ts": {
+          "accepted_lines": 9
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/cli.ts": {
+          "accepted_lines": 97
+        },
+        "apps/web/src/components/PluginsView.tsx": {
+          "accepted_lines": 61
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamAssetRunDialog.tsx": {
+          "accepted_lines": 68
+        },
+        "packages/contracts/src/api/ndsc-team-assets.ts": {
+          "accepted_lines": 74
+        },
+        "apps/web/tests/ndsc-workspaces/ndsc-team-assets.test.tsx": {
+          "accepted_lines": 60
+        },
+        "apps/daemon/tests/ndsc-team-assets/sources.test.ts": {
+          "accepted_lines": 55
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/archive.ts": {
+          "accepted_lines": 94
+        },
+        "apps/daemon/src/cli.ts": {
+          "accepted_lines": 6
+        },
+        "packages/contracts/src/index.ts": {
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/errors.ts": {
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/routes.ts": {
+          "accepted_lines": 196
+        },
+        "apps/daemon/tests/ndsc-team-assets/routes.test.ts": {
+          "accepted_lines": 99
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/resolve.ts": {
+          "accepted_lines": 139
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/sources.ts": {
+          "accepted_lines": 49
+        },
+        "apps/daemon/src/routes/runs.ts": {
+          "accepted_lines": 39
+        },
+        "apps/web/src/components/DesignSystemsTab.tsx": {
+          "accepted_lines": 46
+        }
+      }
+    }
+  }
+}
