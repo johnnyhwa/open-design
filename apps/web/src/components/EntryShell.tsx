@@ -2410,6 +2410,10 @@ export function EntryShell({
                 onCreatePlugin={startPluginAuthoring}
                 onUsePlugin={usePluginFromLibrary}
                 onUseSkill={useSkillFromLibrary}
+                onTryNdscSkill={(asset) => {
+                  setHomePromptHandoff({ id: Date.now(), source: 'ndsc-team-skill', asset });
+                  changeView('home');
+                }}
               />
             </div>
             <div data-testid="entry-view-design-systems" data-active={view === 'design-systems' ? 'true' : 'false'} {...inactiveViewProps(view === 'design-systems')}>

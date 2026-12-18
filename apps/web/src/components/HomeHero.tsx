@@ -1394,6 +1394,15 @@ export const HomeHero = forwardRef<HomeHeroHandle, Props>(function HomeHero(
     if (activeSkillRecord) onOpenSkillDetails(activeSkillRecord);
   }
 
+  const activeSkillLabel = activeSkillTitle ? (
+    <>
+      <span className="home-hero__active-icon" aria-hidden>
+        <Icon name="sparkles" size={12} />
+      </span>
+      <span className="home-hero__active-label">{t('homeHero.skillPrefix', { title: activeSkillTitle })}</span>
+    </>
+  ) : null;
+
   // Inline-backed plugin/MCP/connector contexts already render as @mention pills
   // in the editor. This row should mount only for content that has a visible chip
   // here; the aggregate context count is just an aria label when the row exists.
@@ -1792,26 +1801,26 @@ export const HomeHero = forwardRef<HomeHeroHandle, Props>(function HomeHero(
                 className="home-hero__active-chip home-hero__active-chip--skill"
                 data-testid="home-hero-active-skill"
               >
-                <button
-                  type="button"
-                  className="home-hero__active-chip-body"
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    openActiveSkillDetails();
-                  }}
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    openActiveSkillDetails();
-                  }}
-                  onClick={openActiveSkillDetails}
-                  disabled={!activeSkillRecord}
-                  title={activeSkillRecord ? activeSkillRecord.description || activeSkillTitle : undefined}
-                >
-                  <span className="home-hero__active-icon" aria-hidden>
-                    <Icon name="sparkles" size={12} />
-                  </span>
-                  <span className="home-hero__active-label">{t('homeHero.skillPrefix', { title: activeSkillTitle })}</span>
-                </button>
+                {activeSkillRecord ? (
+                  <button
+                    type="button"
+                    className="home-hero__active-chip-body"
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      openActiveSkillDetails();
+                    }}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      openActiveSkillDetails();
+                    }}
+                    onClick={openActiveSkillDetails}
+                    title={activeSkillRecord.description || activeSkillTitle}
+                  >
+                    {activeSkillLabel}
+                  </button>
+                ) : (
+                  <span className="home-hero__active-chip-display">{activeSkillLabel}</span>
+                )}
                 <button
                   type="button"
                   className="home-hero__active-clear od-tooltip"

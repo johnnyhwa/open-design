@@ -1,5 +1,6 @@
 import type { ProjectKind, SkillSummary } from '@open-design/contracts';
 import type { PluginUseAction } from '../plugins-home/useActions';
+import type { NdscTeamSkillHandoff } from '../ndsc-workspaces/useNdscTeamSkill';
 
 export type HomePromptHandoff =
   | {
@@ -32,7 +33,8 @@ export type HomePromptHandoff =
     skill: SkillSummary;
     focus: boolean;
     source: 'skill-use';
-  };
+  }
+  | NdscTeamSkillHandoff;
 
 export const PLUGIN_AUTHORING_GOAL_INPUT = 'pluginGoal';
 export const PLUGIN_AUTHORING_DEFAULT_GOAL = "a reusable workflow described by the user's prompt";

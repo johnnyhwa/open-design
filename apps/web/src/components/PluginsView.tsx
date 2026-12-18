@@ -1033,6 +1033,7 @@ interface ExtensionsMarketplaceProps {
    * no way to actually run the skill.
    */
   onUseSkill?: (skill: SkillSummary) => void;
+  onTryNdscSkill?: (asset: NdscTeamAsset) => void;
 }
 
 export function ExtensionsMarketplace({
@@ -1040,6 +1041,7 @@ export function ExtensionsMarketplace({
   onCreatePlugin,
   onUsePlugin,
   onUseSkill,
+  onTryNdscSkill,
 }: ExtensionsMarketplaceProps) {
   const { locale, t } = useI18n();
   const analytics = useAnalytics();
@@ -2321,9 +2323,13 @@ export function ExtensionsMarketplace({
                     </span>
 
                     {card.action.kind === 'use-ndsc' ? (
-                      <button type="button" className="plugin-marketplace__row-action" onClick={() => {
-                        if (card.action.kind === 'use-ndsc') setNdscChoice({ identity: ndscAssets.identity, asset: card.action.asset });
-                      }}>使用</button>
+                      (card.action.asset.kind !== 'skill' || onTryNdscSkill) && (
+                        <button type="button" className="plugin-marketplace__row-action" onClick={() => {
+                          if (card.action.kind !== 'use-ndsc') return;
+                          if (card.action.asset.kind === 'skill') onTryNdscSkill?.(card.action.asset);
+                          else setNdscChoice({ identity: ndscAssets.identity, asset: card.action.asset });
+                        }}>{card.action.asset.kind === 'skill' ? t('pluginsView.tryIt') : '使用'}</button>
+                      )
                     ) : card.action.kind === 'try' && onUsePlugin ? (
                       <button
                         type="button"

@@ -968,12 +968,15 @@
   font-size: 11px;
   line-height: 15px;
 }
+.home-hero__active-chip-display,
 .home-hero__active-chip-body {
-  appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
+}
+.home-hero__active-chip-body {
+  appearance: none;
   /* primitives.css gives every <button> a fixed 36px height; here the chip's
      own 4px padding sets the box, so the body must hug its label instead. */
   height: auto;

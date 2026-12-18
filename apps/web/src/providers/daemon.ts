@@ -65,6 +65,7 @@ import { setRuntimeAmrConsoleOrigin } from '../runtime/amr-guidance';
 import { canRetainSuccessfulRunForBlockedStrategy } from '../runtime/blocked-strategy-result';
 import { coalescedGet } from '../lib/coalesced-get';
 import { currentWorkspaceAccountGeneration } from '../collab/workspace-identity';
+import { ndscShareHeaders } from '../components/ndsc-workspaces/share-transport';
 
 /**
  * Returns the front-end carrier that's about to send this request:
@@ -1066,6 +1067,7 @@ export async function streamViaDaemon({
     ...(analyticsHints ? { analyticsHints } : {}),
   };
   const body = JSON.stringify(request);
+  const ndscWorkspaceId = context?.ndscTeamAssets?.[0]?.workspaceId;
 
   try {
     let createResp: Response;
@@ -1085,7 +1087,8 @@ export async function streamViaDaemon({
           // run on a team-bound project 401s exactly like an unauthenticated
           // caller's would. Omitted (headers stay absent) for signed-out /
           // personal usage, matching every other workspace-gated write.
-          ...(workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
+          ...(ndscWorkspaceId ? ndscShareHeaders(ndscWorkspaceId)
+            : workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
         },
         body,
       });

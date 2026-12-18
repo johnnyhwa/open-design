@@ -134,6 +134,7 @@ import {
   PLUGIN_AUTHORING_PROMPT_TEMPLATE,
   type HomePromptHandoff,
 } from './home-hero/plugin-authoring';
+import { useNdscTeamSkill } from './ndsc-workspaces/useNdscTeamSkill';
 import { PluginDetailsModal } from './PluginDetailsModal';
 import {
   buildCommunityTemplates,
@@ -648,6 +649,7 @@ export function HomeView({
     ? automaticStrategyTaskProfileForRouteId(active?.chipId ?? null)
     : null;
   const [activeSkill, setActiveSkill] = useState<SkillSummary | null>(null);
+  const ndscTeamSkill = useNdscTeamSkill();
   const [activeSkillCatalogScope, setActiveSkillCatalogScope] =
     useState<LocalCatalogScope | null>(null);
   const [selectedPluginContexts, setSelectedPluginContexts] = useState<SelectedPluginContext[]>([]);
@@ -852,8 +854,8 @@ export function HomeView({
   // Composer in-flight guard: disables the send button, shows Sending…, and
   // swallows repeat clicks across the whole async create tail.
   const [sending, setSending] = useState(false);
-  const submitDraftRef = useRef({ prompt, stagedFiles });
-  submitDraftRef.current = { prompt, stagedFiles };
+  const submitDraftRef = useRef({ prompt, stagedFiles, teamSkill: ndscTeamSkill.current });
+  submitDraftRef.current = { prompt, stagedFiles, teamSkill: ndscTeamSkill.current };
   const [elevenLabsVoices, setElevenLabsVoices] = useState<AudioVoiceOption[]>([]);
   const [elevenLabsVoicesLoading, setElevenLabsVoicesLoading] = useState(false);
   // Live AIHubMix & Vela catalogues merged into the home media composer's model
@@ -1199,6 +1201,17 @@ export function HomeView({
       return;
     }
 
+    if (promptHandoff.source === 'ndsc-team-skill') {
+      if (ndscTeamSkill.select(promptHandoff.asset)) {
+        setActiveSkill(null);
+        setActiveSkillCatalogScope(null);
+        focusPromptAtEnd();
+        scrollHomeToTop();
+      }
+      return;
+    }
+
+    ndscTeamSkill.clear();
     setActive(null);
     setActiveSkill(null);
     setActiveSkillCatalogScope(null);
@@ -2431,6 +2444,7 @@ export function HomeView({
   // order already ranks a user-selected Skill above its own), so nothing has
   // to be discarded to keep the rule defined.
   function useSkill(skill: SkillSummary, nextPrompt: string | null) {
+    ndscTeamSkill.clear();
     setActiveSkill(skill);
     setActiveSkillCatalogScope(localCatalogScopeFromWorkspaceContext(workspaceContext));
     setError(null);
@@ -2493,6 +2507,7 @@ export function HomeView({
     const nextInputs = buildPluginAuthoringInputs(goal);
     const nextPrompt = buildPluginAuthoringPromptForInputs(nextInputs);
     runWithReplacementConfirmation('Plugin authoring', nextPrompt, async () => {
+      ndscTeamSkill.clear();
       setActive(null);
       setActiveSkill(null);
       setActiveSkillCatalogScope(null);
@@ -2830,9 +2845,10 @@ export function HomeView({
     // The send button disables itself while sending, but the Enter-to-send
     // path lands here directly — swallow re-entry during the in-flight window.
     if (sending || defaultTypePending) return;
-    const submittedDraft = { prompt, stagedFiles };
+    const submittedDraft = { prompt, stagedFiles, teamSkill: ndscTeamSkill.current };
     const isSubmitCurrent = () => submitDraftRef.current.prompt === submittedDraft.prompt
-      && submitDraftRef.current.stagedFiles === submittedDraft.stagedFiles;
+      && submitDraftRef.current.stagedFiles === submittedDraft.stagedFiles
+      && submitDraftRef.current.teamSkill === submittedDraft.teamSkill;
     const trimmed = prompt.trim();
     if (!trimmed && stagedFiles.length === 0) return;
     // P0 ui_click area=chat_composer element=send_button. Fires before the
@@ -3061,8 +3077,11 @@ export function HomeView({
         contextPlugins,
         contextMcpServers,
         contextConnectors,
-        ...(contextWorkspaceItems.length > 0
-          ? { initialRunContext: { workspaceItems: contextWorkspaceItems } }
+        ...(contextWorkspaceItems.length > 0 || submittedDraft.teamSkill
+          ? { initialRunContext: {
+            ...(contextWorkspaceItems.length > 0 ? { workspaceItems: contextWorkspaceItems } : {}),
+            ...(submittedDraft.teamSkill ? { ndscTeamAssets: [submittedDraft.teamSkill.ref] } : {}),
+          } }
           : {}),
         attachments: stagedFiles,
         ...(workingDir ? { workingDir } : {}),
@@ -3093,6 +3112,7 @@ export function HomeView({
       setSelectedMcpContexts([]);
       setSelectedConnectorContexts([]);
       setContextWorkspaceItems([]);
+      ndscTeamSkill.clear();
     } catch (err) {
       // A submit handler that throws (instead of resolving false) lands on
       // the same recovery path as a rejected creation.
@@ -3179,8 +3199,8 @@ export function HomeView({
         activePluginTitle={activeBadgeTitle}
         activePluginIsExplicit={activePluginIsExplicit}
         activePluginRecord={active?.record ?? null}
-        activeSkillId={activeSkill?.id ?? null}
-        activeSkillTitle={activeSkill ? localizeSkillName(locale, activeSkill) : null}
+        activeSkillId={ndscTeamSkill.current?.ref.assetId ?? activeSkill?.id ?? null}
+        activeSkillTitle={ndscTeamSkill.current?.title ?? (activeSkill ? localizeSkillName(locale, activeSkill) : null)}
         activeSkillRecord={activeSkill}
         activeChipId={active?.chipId ?? null}
         activePrototypeSubtypeId={active?.prototypeSubtypeId ?? null}
@@ -3188,6 +3208,7 @@ export function HomeView({
         onClearActivePlugin={clearActivePlugin}
         onClearActiveChip={clearActiveChipSelection}
         onClearActiveSkill={() => {
+          ndscTeamSkill.clear();
           setActiveSkill(null);
           setActiveSkillCatalogScope(null);
         }}
