@@ -49,6 +49,7 @@ import {
 import {
   ANNOTATED_SELECTOR_HELPERS,
   COMMENT_IDENTITY_HELPERS,
+  NDSC_SHARE_COMMENT_ANCHOR_HELPERS,
   automaticStrategyTaskProfileForProjectMetadata,
   defaultScenarioPluginIdForProjectMetadata,
   type ChatSessionMode,
@@ -897,6 +898,7 @@ const URL_PREVIEW_SELECTION_BRIDGE = `<script data-od-url-selection-bridge>
   function active(){ return commentEnabled; }
 ${ANNOTATED_SELECTOR_HELPERS}
 ${COMMENT_IDENTITY_HELPERS}
+${NDSC_SHARE_COMMENT_ANCHOR_HELPERS}
   function domSelectorFor(el){
     if (!el || !el.tagName || el === document.documentElement || el === document.body) return null;
     var parts = [];
@@ -1037,7 +1039,7 @@ ${COMMENT_IDENTITY_HELPERS}
         items.push(item);
       }
     }
-    return items;
+    return withNdscShareTargets(items);
   }
   function postTargets(){
     if (!active()) return;
@@ -1071,9 +1073,10 @@ ${COMMENT_IDENTITY_HELPERS}
   }
   function postActiveCommentTarget(){
     if (!active() || !activeCommentElementId) return;
-    var el = findCommentTargetByIdentity(activeCommentElementId, activeCommentSelector);
-    if (!el) return;
-    var payload = targetFrom(el, commentEnabled && mode === 'picker');
+    var shareAnchor = ndscShareAnchors.has(activeCommentElementId);
+    var el = shareAnchor ? null : findCommentTargetByIdentity(activeCommentElementId, activeCommentSelector);
+    var payload = shareAnchor ? ndscShareTarget(activeCommentElementId, activeCommentSelector, false)
+      : el && targetFrom(el, commentEnabled && mode === 'picker');
     if (payload) window.parent.postMessage(Object.assign({}, payload, { type: 'od:comment-active-target-update' }), '*');
   }
   function schedulePostActiveCommentTarget(){
@@ -1335,6 +1338,7 @@ ${COMMENT_IDENTITY_HELPERS}
       return;
     }
     if (data.type === 'od:comment-mode') {
+      setNdscShareAnchors(ev);
       commentEnabled = !!data.enabled;
       mode = data.mode === 'pod' ? 'pod' : 'picker';
       document.documentElement.toggleAttribute('data-od-comment-mode', commentEnabled);
@@ -1355,7 +1359,8 @@ ${COMMENT_IDENTITY_HELPERS}
     if (data.type === 'od:comment-active-target' && data.validateForSave && typeof data.requestId === 'string') {
       var saveNode = null;
       try { saveNode = document.querySelector(String(data.selector)); } catch (_) {}
-      var saveTarget = saveNode && targetFrom(saveNode, true, null, null, true);
+      var saveTarget = ndscShareAnchors.has(data.elementId) ? ndscShareTarget(data.elementId, data.selector, false)
+        : saveNode && targetFrom(saveNode, true, null, null, true);
       window.parent.postMessage(saveTarget
         ? Object.assign({}, saveTarget, { type: 'od:comment-active-target-update', documentVersion: commentDocumentVersion, requestId: data.requestId, requestedSelector: data.selector })
         : { type: 'od:comment-location-missing', documentVersion: commentDocumentVersion, requestId: data.requestId }, '*');
@@ -1364,6 +1369,7 @@ ${COMMENT_IDENTITY_HELPERS}
     if (data.type === 'od:comment-active-target') {
       activeCommentElementId = data.elementId ? String(data.elementId) : null;
       activeCommentSelector = data.selector ? String(data.selector) : null;
+      if (postNdscShareLocate(ev)) { schedulePostTargets(); return; }
       if ((String(activeCommentElementId || '').indexOf('cmt:') === 0 || commentSelectorClaimsIdentity(activeCommentSelector)) && data.locate && typeof data.requestId === 'string') {
         var target = findCommentTargetByIdentity(activeCommentElementId, activeCommentSelector);
         var payload = target && targetFrom(target, true);

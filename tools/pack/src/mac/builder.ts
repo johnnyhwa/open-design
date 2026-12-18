@@ -10,7 +10,7 @@ import {
   assertNodePtyRuntime,
   resolveNodePtyRuntimeArch,
 } from "../node-pty-runtime.js";
-import { macResources } from "../resources/index.js";
+import { macResources, resourcesRoot } from "../resources/index.js";
 import { electronBuilderVersionForAppVersion } from "../versioning/index.js";
 import { execFileAsync } from "./commands.js";
 import {
@@ -92,6 +92,7 @@ export async function runElectronBuilder(
 ): Promise<void> {
   const namespaceToken = sanitizeNamespace(config.namespace);
   const identity = resolveMacInstallIdentity(config);
+  const icon = identity.iconResource == null ? macResources.icon : join(resourcesRoot, identity.iconResource);
   const packagedVersion = await readPackagedVersion(config);
   const packageVersion = electronBuilderVersionForAppVersion(packagedVersion);
   const webStandaloneHookConfigPath = config.webOutputMode === "standalone"
@@ -109,7 +110,7 @@ export async function runElectronBuilder(
       output: paths.appBuilderOutputRoot,
     },
     dmg: {
-      icon: macResources.icon,
+      icon,
       iconSize: 96,
       title: identity.installerTitle,
     },
@@ -136,7 +137,7 @@ export async function runElectronBuilder(
       entitlementsInherit: config.signed ? macResources.entitlementsInherit : undefined,
       gatekeeperAssess: false,
       hardenedRuntime: config.signed,
-      icon: macResources.icon,
+      icon,
       identity: config.signed ? undefined : null,
       // The afterSign hook owns notarization, retries, and stapling. Leaving
       // this unset also enables electron-builder's credential-driven notarization.
@@ -158,7 +159,7 @@ export async function runElectronBuilder(
     nodeGypRebuild: false,
     npmRebuild: false,
     productName: identity.productName,
-    icon: macResources.icon,
+    icon,
     publish: [
       {
         provider: "generic",

@@ -1,5 +1,6 @@
 import { commentSelectorClaimsIdentity } from '@open-design/contracts';
 import type { PreviewComment } from '../types';
+import { isNdscShareCommentAnchor, resolveNdscShareCommentAnchor } from '../components/ndsc-workspaces/share-comment-anchors';
 import { resolveCommentAnchor, type PreviewCommentSnapshot } from './anchor';
 
 /** DOM bridges emit explicit first-of-type paths; old comments may omit them. */
@@ -19,13 +20,14 @@ export function commentUsesIdentity(comment: Pick<PreviewComment, 'elementId' | 
 }
 
 export function ownerCommentNeedsLocation(comment: PreviewComment, collabEnabled: boolean): boolean {
-  return (collabEnabled || commentUsesIdentity(comment))
+  return (collabEnabled || commentUsesIdentity(comment) || isNdscShareCommentAnchor(comment))
     && !comment.elementId.startsWith('pin-') && comment.selectionKind !== 'pod';
 }
 
 /** Owner targets describe the current DOM. A matching structural selector takes priority
  * over an annotation id reused by a different element after publication. */
 export function resolveOwnerCommentAnchor(comment: PreviewComment, targets: Map<string, PreviewCommentSnapshot>, version?: number) {
+  if (isNdscShareCommentAnchor(comment)) return resolveNdscShareCommentAnchor(comment, targets);
   if (commentUsesIdentity(comment)) return resolveCommentAnchor(comment, targets, version);
   const selector = comment.selector?.trim();
   // Attribute anchors keep the portable resolver's identity/drift semantics.

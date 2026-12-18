@@ -925,6 +925,7 @@ export async function startPackagedSidecars(
     amrProfile: string | null;
     amrEndpointBinding?: AmrEndpointBinding;
     daemonCliEntry: string | null;
+    daemonEnv?: NodeJS.ProcessEnv;
     daemonSidecarEntry: string | null;
     electronNodeCommand: string | null;
     nodeCommand: string | null;
@@ -1006,7 +1007,7 @@ export async function startPackagedSidecars(
       app: APP_KEYS.DAEMON,
       channel,
       entryPath: daemonSidecarEntry,
-      env: { OD_DAEMON_PROCESS_INSTANCE_ID: processInstanceId, ...buildPackagedDaemonSpawnEnv(paths, {
+      env: { ...options.daemonEnv, OD_DAEMON_PROCESS_INSTANCE_ID: processInstanceId, ...buildPackagedDaemonSpawnEnv(paths, {
         launchContext: options.launchContext,
         appVersion: options.appVersion,
         amrProfile: options.amrProfile,

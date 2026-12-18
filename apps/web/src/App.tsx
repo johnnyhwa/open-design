@@ -44,11 +44,13 @@ import type {
 import { DEFAULT_UNSELECTED_SCENARIO_PLUGIN_ID, workspaceContextHasWorkspaceIdentity } from '@open-design/contracts';
 import { EntryView } from './components/EntryView';
 import { defersCloudRedirectForEntry, hidesCloudHomeAccount, hidesCloudPromotions, NeteaseAccountContext } from './components/netease-account/NeteaseAccountContext';
+import { hidesNdscHomePromotions } from './components/netease-account/home-promotions';
 import { useNeteaseAccount } from './components/netease-account/useNeteaseAccount';
 import { NdscWorkspaceContext, useNdscWorkspace } from './components/ndsc-workspaces/useNdscWorkspace';
 import { listNdscProjects } from './components/ndsc-workspaces/project-transport';
 import { NdscTeamProjectsContext, useNdscTeamProjects } from './components/ndsc-workspaces/useNdscTeamProjects';
 import { useNdscTeamProjectView } from './components/ndsc-workspaces/useNdscTeamProjectView';
+import { useNdscStaleProjectRedirect } from './components/ndsc-workspaces/useNdscStaleProjectRedirect';
 import { isNdscTeamMirrorId } from './components/ndsc-workspaces/team-project-transport';
 import { TeamSnapshotUpdateNotice } from './components/ndsc-workspaces/TeamSnapshotUpdateNotice';
 import type {
@@ -1178,6 +1180,14 @@ function AppInner() {
   const ndscTeamProjects = useNdscTeamProjects(ndscWorkspaceId, ndscWorkspace.actorId, projects);
   const refreshNdscTeamProjects = ndscTeamProjects.refresh;
   const mirrorRouteId = route.kind === 'project' && isNdscTeamMirrorId(route.projectId) ? route.projectId : null;
+  const localTeamCard = route.kind === 'project' ? ndscTeamProjects.cards.get(route.projectId) : undefined;
+  const staleTeamEntry = localTeamCard?.entry.localCopyStale ? localTeamCard.entry : undefined;
+  const projectRouteFile = route.kind === 'project' ? route.fileName : null;
+  const showTeamMirror = useCallback((id: string) => {
+    navigate({ kind: 'project', projectId: id, fileName: projectRouteFile }, { replace: true });
+  }, [projectRouteFile]);
+  const staleTeamRedirect = useNdscStaleProjectRedirect(ndscWorkspaceId, staleTeamEntry?.teamProjectId,
+    staleTeamEntry?.sourceProjectId, showTeamMirror);
   const ndscMirrorView = useNdscTeamProjectView(mirrorRouteId, ndscWorkspaceId, ndscWorkspace.actorId);
   const ndscSnapshot = ndscMirrorView.value?.snapshot;
   const currentProjectListScope = ndscProjectListKey ?? projectListScopeKey(workspaceContext);
@@ -6078,8 +6088,20 @@ function AppInner() {
     // just created, and ProjectView's own authority hooks fail closed.
     const creationOwnsSurface = pendingCreation !== null && activeProject !== null;
     if (
+      !creationOwnsSurface && staleTeamEntry && staleTeamRedirect.failed
+    ) {
+      appMain = (
+        <div className="entry-shell entry-shell--no-header">
+          <div className="centered-loader">
+            <span role="alert">{t('connectors.unavailable')}</span>
+            <Button onClick={staleTeamRedirect.retry}>{t('promptTemplates.retry')}</Button>
+          </div>
+        </div>
+      );
+    } else if (
       !creationOwnsSurface
       && (
+        staleTeamEntry || (ndscWorkspaceId && !mirrorRouteId && ndscTeamProjects.state === 'loading') ||
         routeSurfaceState === 'loading-projects'
         || routeSurfaceState === 'resolving-deep-link'
         || (
@@ -6430,7 +6452,7 @@ function AppInner() {
           (`opend.home.*`), so the home view is where they belong: not over a
           project workbench, not over another entry tab, and — since account
           restoration can finish while login is still up — not over onboarding. */}
-      {!hideHomeCloudPromotions && route.kind === 'home' && route.view === 'home' && (
+      {!hidesNdscHomePromotions(neteaseAccount) && route.kind === 'home' && route.view === 'home' && (
         <>
           <TestCampaignModal
             authenticated={isAmrSessionAuthenticated(amrLoginStatus)}

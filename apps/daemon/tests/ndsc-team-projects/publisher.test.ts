@@ -7,6 +7,7 @@ import type { NdscSnapshotIntent, NdscSnapshotManifest, NdscSnapshotReceipt } fr
 import { expect, it, vi } from 'vitest';
 import { NdscTeamSnapshotError } from '../../src/integrations/ndsc-team-projects/client.js';
 import { createNdscSnapshotPublisher } from '../../src/integrations/ndsc-team-projects/publisher.js';
+import { createNdscSnapshotVersionGuard } from '../../src/integrations/ndsc-team-projects/version-guard.js';
 
 const workspaceId = randomUUID();
 const scope = { origin: 'https://ndsc.example.test', creatorId: 'author', workspaceId };
@@ -85,6 +86,65 @@ it('does not clear local publication state until the remote team snapshot has be
     await publisher.beforeSourceDelete(projectId);
     expect(context.tombstone).toHaveBeenLastCalledWith(session, workspaceId, teamProjectId);
     expect(publisher.status(projectId)).toBeNull();
+  } finally { publisher.close(); await context.dispose(); }
+});
+
+it('keeps the downloaded version as the baseline and never rebases onto a newer team snapshot', async () => {
+  const context = await fixture();
+  const publisher = context.create();
+  const baseline = { teamProjectId, versionId: randomUUID(), generation: 1, publishedAt: 5 };
+  try {
+    publisher.adopt(projectId, baseline);
+    expect(publisher.status(projectId)).toMatchObject({ state: 'synced', head: baseline });
+    await expect(publisher.syncNow(projectId, { ...baseline, versionId: randomUUID() }))
+      .rejects.toMatchObject({ status: 409, code: 'SNAPSHOT_CHANGED' });
+    expect(context.begin).not.toHaveBeenCalled();
+    await publisher.syncNow(projectId, baseline);
+    expect(context.begin.mock.calls[0]?.[2]).toMatchObject({ mode: 'sync', expectedVersionId: baseline.versionId });
+  } finally { publisher.close(); await context.dispose(); }
+});
+
+it('locks outdated writes and only replaces a clean local version', async () => {
+  const context = await fixture();
+  const publisher = context.create();
+  const baseline = { teamProjectId, versionId: randomUUID(), generation: 1, publishedAt: 5 };
+  const latest = { ...baseline, versionId: randomUUID() };
+  const guard = createNdscSnapshotVersionGuard({ publisher, session: () => session,
+    remote: { detail: async () => ({ ...latest, state: 'shared', publisherId: scope.creatorId }) } });
+  try {
+    publisher.adopt(projectId, baseline);
+    await expect(guard(projectId, workspaceId)).rejects.toMatchObject({ code: 'SNAPSHOT_CHANGED' });
+    const update = publisher.beginLocalUpdate(projectId, latest);
+    await expect(guard(projectId, workspaceId)).rejects.toMatchObject({ code: 'SNAPSHOT_CHANGED' });
+    update.commit();
+    update.release();
+    await expect(guard(projectId, workspaceId)).resolves.toBeUndefined();
+    publisher.changed(projectId);
+    expect(() => publisher.beginLocalUpdate(projectId, { ...latest, versionId: randomUUID() }))
+      .toThrow(expect.objectContaining({ code: 'SNAPSHOT_LOCAL_CHANGES' }));
+    expect(publisher.status(projectId)?.head).toEqual(latest);
+    const newer = { ...latest, versionId: randomUUID() };
+    publisher.runStarted(projectId, 'active');
+    expect(() => publisher.beginLocalUpdate(projectId, newer, { backupLocal: true }))
+      .toThrow(expect.objectContaining({ code: 'SNAPSHOT_RUN_ACTIVE' }));
+    publisher.runSettled(projectId, 'active', 'failed');
+    const confirmed = publisher.beginLocalUpdate(projectId, newer, { backupLocal: true });
+    confirmed.commit();
+    confirmed.release();
+    expect(publisher.status(projectId)).toMatchObject({ head: newer, dirty: false, state: 'synced' });
+  } finally { publisher.close(); await context.dispose(); }
+});
+
+it('does not delete a team publication when deleting a copy that was moved to Personal', async () => {
+  const context = await fixture();
+  const publisher = context.create();
+  const baseline = { teamProjectId, versionId: randomUUID(), generation: 1, publishedAt: 5 };
+  try {
+    publisher.adopt(projectId, baseline);
+    publisher.detach(projectId, { teamProjectId, versionId: baseline.versionId, generation: 2 });
+    await publisher.beforeSourceDelete(projectId);
+    expect(publisher.status(projectId)).toBeNull();
+    expect(context.tombstone).not.toHaveBeenCalled();
   } finally { publisher.close(); await context.dispose(); }
 });
 

@@ -28,7 +28,7 @@ export function hidesCloudHomeAccount(
 }
 
 const openIdFirstEntryViews: readonly EntryHomeView[] = [
-  'home', 'drafts', 'all-projects', 'design-systems', 'plugins',
+  'home', 'drafts', 'all-projects', 'design-systems', 'plugins', 'community',
 ];
 
 export function hidesCloudEntryChrome(

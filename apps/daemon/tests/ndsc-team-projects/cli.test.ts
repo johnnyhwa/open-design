@@ -21,6 +21,8 @@ it('uses the same loopback HTTP paths and requires explicit move confirmation', 
   }));
   expect(await call('open', teamProjectId)).toBe(0);
   expect(request).toHaveBeenLastCalledWith(base + '/' + teamProjectId + '/open', expect.objectContaining({ method: 'POST' }));
+  expect(await call('download', teamProjectId)).toBe(0);
+  expect(request).toHaveBeenLastCalledWith(base + '/' + teamProjectId + '/download', expect.objectContaining({ method: 'POST' }));
   expect(await call('status', sourceProjectId, '--source')).toBe(0);
   expect(request).toHaveBeenLastCalledWith(base + '/source/' + sourceProjectId, expect.objectContaining({ method: 'GET' }));
   expect(request.mock.calls.every(([, init]) => !new Headers(init?.headers).has('authorization'))).toBe(true);

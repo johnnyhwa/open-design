@@ -239,6 +239,7 @@ export type DesktopMainOptions = {
   inviteProtocolClientPath?: string | null;
   preloadPath?: string;
   windowTitle?: string;
+  useBundleIcon?: boolean;
   onDesktopReady?: (controls: {
     dispatchInviteDeeplink(url: string | null): void;
     show(): void;
@@ -1154,6 +1155,7 @@ async function runDesktopMainWithTiming(
     splashStartedAt: options.splashStartedAt,
     updater,
     windowTitle: options.windowTitle,
+    useBundleIcon: options.useBundleIcon,
   });
   removeStartupIpc = attachStartupReadyIpc({
     ipc: ipcMain,

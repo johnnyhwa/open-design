@@ -43,6 +43,9 @@ import { NdscTeamProjectsContext } from './ndsc-workspaces/useNdscTeamProjects';
 import { isNdscTeamProjectCardId } from './ndsc-workspaces/team-project-transport';
 import { teamProjectCopy } from './ndsc-workspaces/team-project-copy';
 import { NdscTeamSyncAction } from './ndsc-workspaces/NdscTeamSyncAction';
+import { NdscTeamDownloadAction } from './ndsc-workspaces/NdscTeamDownloadAction';
+import { NdscTeamSyncStatus } from './ndsc-workspaces/NdscTeamSyncStatus';
+import { NdscTeamCardCover } from './ndsc-workspaces/NdscTeamCardCover';
 import { useI18n } from '../i18n';
 import { isDesignSystemProject } from './design-system-project';
 import type { SharedProjectPredicate } from '../collab/all-projects-list';
@@ -119,6 +122,7 @@ interface Props {
   onDelete?: (id: string) => Promise<boolean | void> | boolean | void;
   onDuplicate?: (id: string) => Promise<void> | void;
   onRename?: (id: string, name: string) => void;
+  onNdscProjectDownloaded?: () => void | Promise<void>;
   limit?: number;
   /** The one shared-state answer for a card: true → 共享 badge + "已在团队空间",
    *  and the card cannot be re-shared. Owned by the caller, because the SAME
@@ -367,6 +371,7 @@ export function RecentProjectsStrip({
   onDelete,
   onDuplicate,
   onRename,
+  onNdscProjectDownloaded,
   limit,
   isSharedProject,
   onProjectShared,
@@ -575,8 +580,9 @@ export function RecentProjectsStrip({
   } => {
     const snapshot = ndscSnapshotMode ? ndscTeam?.cards.get(projectId) : undefined;
     if (snapshot) {
-      const name = snapshot.entry.publisherName?.trim() || t(snapshot.localOwner ? 'recentProjects.selfCreator' : 'recentProjects.teamMemberCreator');
-      return { name, initial: Array.from(name)[0]?.toUpperCase() ?? 'T', avatarUrl: null, ownedBySelf: snapshot.localOwner };
+      const name = snapshot.entry.publisherName?.trim() || t(snapshot.isPublisher ? 'recentProjects.selfCreator' : 'recentProjects.teamMemberCreator');
+      return { name, initial: Array.from(name)[0]?.toUpperCase() ?? 'T', avatarUrl: null,
+        ownedBySelf: snapshot.localOwner && !snapshot.entry.localCopyStale };
     }
     const ownerMemberId = projectOwnerMemberIds?.get(projectId) ?? null;
     if (ndscWorkspaceId || ownerMemberId === selfMemberId || (!ownerMemberId && !isShared(projectId))) {
@@ -1114,7 +1120,7 @@ export function RecentProjectsStrip({
   /** Shared by the single-card and the bulk move confirmations so both spell
    *  out the same consequence of crossing the team-space boundary. */
   function moveDescription(action: 'to-team' | 'to-personal') {
-    if (ndscSnapshotMode && action === 'to-team') return snapshotCopy.confirm;
+    if (ndscSnapshotMode) return action === 'to-team' ? snapshotCopy.confirm : snapshotCopy.confirmUnshare;
     return action === 'to-team' ? (
       <>
         {t('recentProjects.moveToTeamDescPre')}
@@ -1539,6 +1545,10 @@ export function RecentProjectsStrip({
           const designSystemProject = isDesignSystemProject(project);
           const shared = isShared(project.id);
           const snapshotCard = ndscTeam?.cards.get(project.id);
+          const stale = snapshotCard?.entry.localCopyStale === true;
+          const canUnshare = !stale && (snapshotCard?.isPublisher ?? creator.ownedBySelf);
+          const mutationHint = creator.ownedBySelf ? undefined
+            : stale ? snapshotCopy.stale : snapshotCard?.isPublisher ? snapshotCopy.sourceDeviceOnly : t('recentProjects.ownOnlyMutation');
           const selected = selectedProjectIds.has(project.id);
           const readonlyShared = shared && !creator.ownedBySelf;
           const opening = openingProjectId === project.id;
@@ -1657,7 +1667,15 @@ export function RecentProjectsStrip({
                     projectId={project.id}
                     onVisible={handleCoverCardVisible}
                   />
-                  {(cover.kind === 'image' || cover.kind === 'logo') && cover.src ? (
+                  {ndscSnapshotMode && ndscWorkspaceId && snapshotCard && (!snapshotCard.localOwner || stale) ? (
+                    <NdscTeamCardCover
+                      key={JSON.stringify([ndscTeam?.scope, snapshotCard.entry.versionId])}
+                      workspaceId={ndscWorkspaceId}
+                      teamProjectId={snapshotCard.entry.teamProjectId}
+                      versionId={snapshotCard.entry.versionId}
+                      initial={cover.initial}
+                    />
+                  ) : (cover.kind === 'image' || cover.kind === 'logo') && cover.src ? (
                     <img
                       className="recent-projects__thumb-media"
                       src={cover.src}
@@ -1747,6 +1765,11 @@ export function RecentProjectsStrip({
                   </div>
                 </div>
               </button>
+              {stale ? <NdscTeamSyncStatus stale workspaceId={ndscWorkspaceId ?? ''} publishedAt={snapshotCard.entry.publishedAt} />
+                : ndscSnapshotMode && ndscWorkspaceId && snapshotCard && collection === 'teamProjects' ? (
+                <NdscTeamSyncStatus key={ndscTeam?.scope} workspaceId={ndscWorkspaceId}
+                  localSourceId={snapshotCard.localOwner ? project.id : undefined} publishedAt={snapshotCard.entry.publishedAt} />
+              ) : null}
               {/* The team badge overlays the cover but hangs off the CARD, not
                   the thumb — the same box the ⋯ button's anchor uses. Inside
                   the thumb it inherited that element's 1.03 hover scale, so it
@@ -1792,12 +1815,21 @@ export function RecentProjectsStrip({
                       role="menu"
                       onClick={(event) => event.stopPropagation()}
                     >
+                      {ndscWorkspaceId && snapshotCard?.isPublisher && !snapshotCard.localOwner &&
+                        snapshotCard.entry.sourceProjectId && onNdscProjectDownloaded ? (
+                          <NdscTeamDownloadAction workspaceId={ndscWorkspaceId} teamProjectId={snapshotCard.entry.teamProjectId}
+                            sourceProjectId={snapshotCard.entry.sourceProjectId} onDownloaded={async () => {
+                              await onNdscProjectDownloaded();
+                              ndscTeam?.refresh();
+                              setMenuOpenId((current) => current === project.id ? null : current);
+                            }} />
+                        ) : null}
                       {onRename ? (
                         <button
                           type="button"
                           role="menuitem"
                           disabled={!creator.ownedBySelf}
-                          title={creator.ownedBySelf ? undefined : t('recentProjects.ownOnlyMutation')}
+                          title={mutationHint}
                           onClick={() => startRename(project)}
                         >
                           <Icon name="pencil" size={14} />
@@ -1817,7 +1849,7 @@ export function RecentProjectsStrip({
                           type="button"
                           role="menuitem"
                           disabled={!creator.ownedBySelf}
-                          title={creator.ownedBySelf ? undefined : t('recentProjects.ownOnlyMutation')}
+                          title={mutationHint}
                           onClick={() => requestDuplicate(project)}
                         >
                           <Icon name="copy" size={14} />
@@ -1832,7 +1864,7 @@ export function RecentProjectsStrip({
                           the same gate the bulk toolbar's move actions
                           already use (canBulkMoveToTeam/canBulkMoveToPersonal
                           above); this per-card item was missing it. */}
-                      {collaborationAvailable && (shared && creator.ownedBySelf ? (
+                      {collaborationAvailable && (shared && canUnshare ? (
                         <button
                           type="button"
                           role="menuitem"
@@ -1843,7 +1875,7 @@ export function RecentProjectsStrip({
                           <span>
                             {unsharingId === project.id
                               ? t('recentProjects.unshareInProgress')
-                              : t('recentProjects.moveOutOfTeam')}
+                              : ndscSnapshotMode ? snapshotCopy.unshare : t('recentProjects.moveOutOfTeam')}
                           </span>
                         </button>
                       ) : (
@@ -1875,9 +1907,9 @@ export function RecentProjectsStrip({
                           )}
                         </div>
                       ) : null}
-                      {ndscWorkspaceId && ndscTeam && snapshotCard?.localOwner ? (
+                      {ndscWorkspaceId && ndscTeam && snapshotCard?.localOwner && !stale ? (
                         <NdscTeamSyncAction workspaceId={ndscWorkspaceId} teamProjectId={snapshotCard.entry.teamProjectId}
-                          sourceProjectId={project.id} onSynced={ndscTeam.refresh} />
+                          onSynced={ndscTeam.refresh} />
                       ) : null}
                       {onDelete ? (
                         <button
@@ -1885,7 +1917,7 @@ export function RecentProjectsStrip({
                           role="menuitem"
                           className="danger"
                           disabled={!creator.ownedBySelf}
-                          title={creator.ownedBySelf ? undefined : t('recentProjects.ownOnlyMutation')}
+                          title={mutationHint}
                           onClick={() => requestDelete(project)}
                         >
                           <Icon name="close" size={14} />
@@ -1960,7 +1992,7 @@ export function RecentProjectsStrip({
           <DialogTitle id={moveTitleId}>
             {moveTarget.action === 'to-team'
               ? t('recentProjects.moveToTeam')
-              : t('recentProjects.moveOutOfTeam')}
+              : ndscSnapshotMode ? snapshotCopy.unshare : t('recentProjects.moveOutOfTeam')}
           </DialogTitle>
           <DialogDescription>{moveDescription(moveTarget.action)}</DialogDescription>
           <DialogFooter className="row">
@@ -1982,7 +2014,7 @@ export function RecentProjectsStrip({
             >
               {moveTarget.action === 'to-team'
                 ? t('recentProjects.confirmMoveToTeam')
-                : t('recentProjects.confirmMoveToPersonal')}
+                : ndscSnapshotMode ? snapshotCopy.unshare : t('recentProjects.confirmMoveToPersonal')}
             </button>
           </DialogFooter>
         </Dialog>

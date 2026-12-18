@@ -7,10 +7,12 @@ import {
 
 import type { ToolPackConfig } from "../config/index.js";
 import { PRODUCT_NAME } from "./constants.js";
+import { resolveEasyDesignMacBrand } from "./easy-design/branding.js";
 
 export type MacInstallIdentity = {
   appId: string;
   executableName: string;
+  iconResource?: string;
   installerTitle: string;
   productName: string;
   publicAppBundleName: string;
@@ -25,18 +27,19 @@ export function resolveMacInstallIdentity(config: Pick<ToolPackConfig, "namespac
   const namespaceToken = sanitizeNamespace(config.namespace);
   const channel = releaseChannelFromVersion(config.appVersion)
     ?? releaseChannelFromNamespace(config.namespace, SIDECAR_DEFAULTS.namespace);
+  const brand = channel == null ? resolveEasyDesignMacBrand(config.namespace) : undefined;
   const channelIdentity = channel == null
-    ? { appId: "io.open-design.desktop", productName: PRODUCT_NAME }
+    ? brand ?? { appId: "io.open-design.desktop", productName: PRODUCT_NAME }
     : releaseInstallIdentity(channel);
   const publicAppBundleName = `${channelIdentity.productName}.app`;
-  const systemAppBundleName = channel != null
+  const systemAppBundleName = channel != null || brand != null
     ? publicAppBundleName
     : `${PRODUCT_NAME}.${namespaceToken}.app`;
 
   return {
     ...channelIdentity,
     executableName: channelIdentity.productName,
-    installerTitle: channel == null ? `${PRODUCT_NAME}-${namespaceToken}` : channelIdentity.productName,
+    installerTitle: channel == null && brand == null ? `${PRODUCT_NAME}-${namespaceToken}` : channelIdentity.productName,
     publicAppBundleName,
     systemAppBundleName,
   };

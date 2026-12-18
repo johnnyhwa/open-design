@@ -71,7 +71,7 @@ import {
 } from '../edit-mode/bridge';
 import { isApprovedFontStylesheetHref } from './deck-thumbnail-parser';
 import { ANNOTATED_SELECTOR_HELPERS } from './annotated-selector';
-import { COMMENT_IDENTITY_HELPERS } from '@open-design/contracts';
+import { COMMENT_IDENTITY_HELPERS, NDSC_SHARE_COMMENT_ANCHOR_HELPERS } from '@open-design/contracts';
 
 export type SrcdocOptions = {
   /** Host-scoped local progress, seeded before authored scripts by the lazy shell. */
@@ -1986,6 +1986,7 @@ function injectSelectionBridge(
   }
 ${ANNOTATED_SELECTOR_HELPERS}
 ${COMMENT_IDENTITY_HELPERS}
+${NDSC_SHARE_COMMENT_ANCHOR_HELPERS}
   function domSelectorFor(el){
     if (!el || !el.tagName || el === document.documentElement || el === document.body) return null;
     var parts = [];
@@ -2142,7 +2143,7 @@ function meaningfulDomFallbackTarget(el) {
         items.push(item);
       }
     }
-    return items;
+    return withNdscShareTargets(items);
   }
   var postTargetsPending = false;
   var postPreviewScrollPending = false;
@@ -2216,12 +2217,13 @@ function meaningfulDomFallbackTarget(el) {
   }
   function postActiveCommentTarget(){
     if (!active() || !activeCommentElementId) return;
-    var el = findCommentTargetByIdentity(activeCommentElementId, activeCommentSelector);
-    if (!el) return;
-    var payload = targetFrom(el, commentEnabled && mode === 'picker' && !inspectEnabled, null, null, String(activeCommentElementId).indexOf('cmt:') === 0);
+    var shareAnchor = ndscShareAnchors.has(activeCommentElementId);
+    var el = shareAnchor ? null : findCommentTargetByIdentity(activeCommentElementId, activeCommentSelector);
+    var payload = shareAnchor ? ndscShareTarget(activeCommentElementId, activeCommentSelector, false)
+      : el && targetFrom(el, commentEnabled && mode === 'picker' && !inspectEnabled, null, null, String(activeCommentElementId).indexOf('cmt:') === 0);
     // Preserve the selector that actually found the saved target, even when
     // source annotation gives that DOM node a newer attribute identity.
-    try { if (payload && activeCommentSelector && el.matches(activeCommentSelector)) payload.selector = activeCommentSelector; } catch (_) {}
+    try { if (payload && el && activeCommentSelector && el.matches(activeCommentSelector)) payload.selector = activeCommentSelector; } catch (_) {}
     if (payload) window.parent.postMessage(Object.assign({}, payload, { type: 'od:comment-active-target-update' }), '*');
   }
   function schedulePostActiveCommentTarget(){
@@ -2652,6 +2654,7 @@ function meaningfulDomFallbackTarget(el) {
       return;
     }
     if (data.type === 'od:comment-mode') {
+      setNdscShareAnchors(ev);
       commentEnabled = !!data.enabled;
       mode = data.mode === 'pod' ? 'pod' : 'picker';
       document.documentElement.toggleAttribute('data-od-comment-mode', commentEnabled);
@@ -2680,7 +2683,8 @@ function meaningfulDomFallbackTarget(el) {
     if (data.type === 'od:comment-active-target' && data.validateForSave && typeof data.requestId === 'string') {
       var saveNode = null;
       try { saveNode = document.querySelector(String(data.selector)); } catch (_) {}
-      var saveTarget = saveNode && targetFrom(saveNode, true, null, null, true);
+      var saveTarget = ndscShareAnchors.has(data.elementId) ? ndscShareTarget(data.elementId, data.selector, false)
+        : saveNode && targetFrom(saveNode, true, null, null, true);
       window.parent.postMessage(saveTarget
         ? Object.assign({}, saveTarget, { type: 'od:comment-active-target-update', documentVersion: 'srcdoc:' + runtimeStateGeneration, requestId: data.requestId, requestedSelector: data.selector })
         : { type: 'od:comment-location-missing', documentVersion: 'srcdoc:' + runtimeStateGeneration, requestId: data.requestId }, '*');
@@ -2689,6 +2693,7 @@ function meaningfulDomFallbackTarget(el) {
     if (data.type === 'od:comment-active-target') {
       activeCommentElementId = data.elementId ? String(data.elementId) : null;
       activeCommentSelector = data.selector ? String(data.selector) : null;
+      if (postNdscShareLocate(ev)) { schedulePostTargets(); return; }
       if (data.locate && typeof data.requestId === 'string') {
         // Saved comments can predate the current annotation identities. Locate
         // the actual DOM first, then report viewport pixels after scrolling.

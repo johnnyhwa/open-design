@@ -3,7 +3,7 @@ import { lstat, readdir, rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type Database from 'better-sqlite3';
 import {
-  canonicalNdscSnapshotManifest, isNdscSnapshotId, type NdscSnapshotManifest, type NdscSnapshotReceipt, type NdscSnapshotUnshared,
+  canonicalNdscSnapshotManifest, isNdscSnapshotId, type NdscSnapshotLocalSyncOptions, type NdscSnapshotManifest, type NdscSnapshotReceipt, type NdscSnapshotUnshared,
 } from '@open-design/contracts';
 import type { NdscWorkspaceSession } from '../ndsc-workspaces/credential-client.js';
 import type { NdscProjectBinding } from '../ndsc-workspaces/project-bindings.js';
@@ -46,6 +46,7 @@ export function createNdscSnapshotPublisher(options: Options) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const watchers = new Map<string, { unsubscribe: () => unknown }>();
   const deleting = new Set<string>();
+  const updatingLocal = new Set<string>();
   const shutdown = new AbortController();
   let ticker: ReturnType<typeof setInterval> | undefined;
   let closed = false;
@@ -58,7 +59,7 @@ export function createNdscSnapshotPublisher(options: Options) {
     return active;
   }
   function isBusy(row: SnapshotOutboxRow) {
-    return row.running.length > 0 || options.hasActiveRun(row.projectId);
+    return updatingLocal.has(row.projectId) || row.running.length > 0 || options.hasActiveRun(row.projectId);
   }
   function watch(row: SnapshotOutboxRow) {
     if (row.state === 'unshared' || watchers.has(row.projectId)) return;
@@ -237,6 +238,7 @@ export function createNdscSnapshotPublisher(options: Options) {
     if (working) return working;
     if (confirmed && !row.pending && (row.head?.versionId !== confirmed.versionId || row.head?.generation !== confirmed.generation)) {
       if (row.head && row.head.teamProjectId !== confirmed.teamProjectId) return Promise.reject(refused());
+      if (row.head) return Promise.reject(new NdscTeamSnapshotError(409, 'SNAPSHOT_CHANGED'));
       row = { ...row, head: confirmed, detached: null, lastDigest: null, state: 'waiting' };
     }
     if (row.state === 'unshared') return Promise.reject(new NdscTeamSnapshotError(409, 'SNAPSHOT_RESTORE_REQUIRED'));
@@ -278,6 +280,47 @@ export function createNdscSnapshotPublisher(options: Options) {
     outbox.put({ ...fresh(projectId, scope), change: (row?.change ?? 0) + 1, dirty: false,
       detached: head, state: 'unshared', retryAt: null });
   }
+  function adopt(projectId: string, head: NdscSnapshotReceipt) {
+    const scope = options.binding(projectId);
+    if (!scope || outbox.get(projectId)) throw refused();
+    authorized(projectId, scope);
+    outbox.put({ ...fresh(projectId, scope), head, dirty: false, retryAt: null, state: 'synced' });
+    queueMicrotask(() => {
+      const row = outbox.get(projectId);
+      if (!closed && row?.head?.versionId === head.versionId && sameScope(options.binding(projectId), scope)) watch(row);
+    });
+  }
+  function beginLocalUpdate(projectId: string, head: NdscSnapshotReceipt, { backupLocal = false }: NdscSnapshotLocalSyncOptions = {}) {
+    const baseline = outbox.get(projectId);
+    if (!baseline?.head || baseline.head.teamProjectId !== head.teamProjectId) {
+      throw new NdscTeamSnapshotError(409, 'SNAPSHOT_LOCAL_BASELINE_MISSING');
+    }
+    if (deleting.has(projectId) || inFlight.has(projectId) || isBusy(baseline)) throw busy();
+    if (!backupLocal && (baseline.dirty || baseline.pending || baseline.state !== 'synced')) {
+      throw new NdscTeamSnapshotError(409, 'SNAPSHOT_LOCAL_CHANGES');
+    }
+    const credential = authorized(projectId, baseline.scope);
+    updatingLocal.add(projectId);
+    return {
+      commit() {
+        authorized(projectId, baseline.scope, credential);
+        const row = outbox.get(projectId);
+        if (!row || row.change !== baseline.change || row.running.length || options.hasActiveRun(projectId) ||
+            row.head?.versionId !== baseline.head?.versionId) throw busy();
+        outbox.put({ ...row, head, pending: null, blocked: false, reviewPeers: [], attempts: 0, lastDigest: null,
+          dirty: false, state: 'synced', retryAt: null, errorCode: null });
+      },
+      release() {
+        updatingLocal.delete(projectId);
+        const row = outbox.get(projectId);
+        if (row?.head?.teamProjectId === head.teamProjectId && row.head.versionId === head.versionId &&
+            row.head.generation === head.generation) {
+          clearSchedule(projectId);
+          if (baseline.pending) void discard(baseline.pending.operationId);
+        }
+      },
+    };
+  }
   async function restore(projectId: string, head: NdscSnapshotUnshared) {
     const scope = options.binding(projectId);
     if (!scope) throw refused();
@@ -302,6 +345,7 @@ export function createNdscSnapshotPublisher(options: Options) {
     const row = outbox.get(projectId);
     if (!row) return;
     if (inFlight.has(projectId) || deleting.has(projectId)) throw busy();
+    if (row.state === 'unshared') { forget(projectId); return; }
     if (!row.head && !row.detached && !row.pending) { forget(projectId); return; }
     const credential = authorized(projectId, row.scope);
     deleting.add(projectId);
@@ -365,5 +409,6 @@ export function createNdscSnapshotPublisher(options: Options) {
     for (const watcher of watchers.values()) void Promise.resolve().then(watcher.unsubscribe).catch(() => {});
     watchers.clear();
   }
-  return { start, close, move, syncNow, status, restore, detach, forget, beforeSourceDelete, changed, runStarted, runSettled, flush };
+  return { start, close, move, syncNow, status, restore, adopt, detach, forget, beforeSourceDelete, changed, runStarted, runSettled, flush,
+    beginLocalUpdate, isUpdatingLocal: (id: string) => updatingLocal.has(id) };
 }

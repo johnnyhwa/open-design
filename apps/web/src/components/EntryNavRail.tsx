@@ -96,7 +96,8 @@ import type { Project } from '../types';
 import { isRtlLocale, useI18n } from '../i18n';
 import { communityForLocale } from '../lib/community-links';
 import { FeishuIcon } from './chat/support-brand-icons';
-import { hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
+import { useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
+import { hidesNdscHomePromotions } from './netease-account/home-promotions';
 import { useDismissOnOutsideInteraction } from '../hooks/useDismissOnOutsideInteraction';
 import {
   beginWorkspaceScopedRead,
@@ -1048,7 +1049,7 @@ export function EntryTopRightCluster({
   priorityAnnouncementMetricsConsent,
 }: EntryTopRightClusterProps) {
   const { t, locale } = useI18n();
-  const hideSocialLinks = hidesCloudPromotions(useNeteaseAccountContext().status);
+  const hideSocialLinks = hidesNdscHomePromotions(useNeteaseAccountContext());
   const analytics = useAnalytics();
   const workspaceDimensions = workspaceAnalyticsDimensions(context);
   const [chromeActionsHost, setChromeActionsHost] = useState<HTMLElement | null>(
@@ -2016,7 +2017,7 @@ export function EntryNavRail({
   priorityAnnouncementMetricsConsent,
 }: Props) {
   const { t } = useI18n();
-  const hideSocialLinks = hidesCloudPromotions(useNeteaseAccountContext().status);
+  const hideSocialLinks = hidesNdscHomePromotions(useNeteaseAccountContext());
   const analytics = useAnalytics();
   const analyticsPage = entryViewToTracking(view);
   const workspaceDimensions = workspaceAnalyticsDimensions(context);

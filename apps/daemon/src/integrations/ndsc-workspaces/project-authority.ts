@@ -14,6 +14,7 @@ export function createNdscProjectAuthority(
 ) {
   const previews = new Map<string, { projectId: string; workspaceId: string; token: string; actorId: string; origin: string }>();
   const tools = new Map<string, { projectId: string; token: string }>();
+  let checkVersion: ((projectId: string, workspaceId: string) => Promise<void>) | undefined;
   function checkScope(request: Request, workspaceId: string) {
     const mixed = request.get('x-od-workspace-id') ||
       Object.keys(request.headers ?? {}).some((header) => header.startsWith('x-od-workspace-'));
@@ -34,7 +35,7 @@ export function createNdscProjectAuthority(
     return { origin: session.origin, workspaceId, creatorId: session.actorId };
   }
 
-  async function check(request: Request, projectId: string) {
+  async function check(request: Request, projectId: string, mode?: 'read' | 'write') {
     const owner = binding(projectId);
     const explicit = request.get(NDSC_WORKSPACE_HEADER);
     if (!owner && explicit === undefined) return false;
@@ -50,11 +51,15 @@ export function createNdscProjectAuthority(
     if (confirmed.origin !== owner.origin || confirmed.creatorId !== owner.creatorId) {
       throw new NdscWorkspaceError(403, 'Project workspace access is unavailable.');
     }
+    if (mode === 'write' || (mode === undefined && request.method && !['GET', 'HEAD', 'OPTIONS'].includes(request.method))) {
+      await checkVersion?.(projectId, scope);
+    }
     return true;
   }
 
   return {
     binding,
+    setVersionGuard(guard: typeof checkVersion) { checkVersion = guard; },
     check,
     verify,
     browserScope,
@@ -112,6 +117,7 @@ export function createNdscProjectAuthority(
       if (verified.token !== pin.token || tools.get(runId) !== pin) {
         throw new NdscWorkspaceError(403, 'The tool run does not own this internal project.');
       }
+      await checkVersion?.(projectId, owner.workspaceId);
     },
     watch(request: Request, response: Response, projectId: string) {
       if (!binding(projectId)) return;

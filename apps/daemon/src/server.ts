@@ -924,6 +924,8 @@ import { createNdscMirrorAuthority } from './integrations/ndsc-team-projects/mir
 import { createMirrorComments } from './integrations/ndsc-team-projects/mirror-comments.js';
 import { registerNdscMirrorRoutes } from './integrations/ndsc-team-projects/mirror-routes.js';
 import { registerNdscSnapshotRoutes } from './integrations/ndsc-team-projects/routes.js';
+import { createNdscSnapshotDownload } from './integrations/ndsc-team-projects/download.js';
+import { ndscProjectVersionGuard } from './integrations/ndsc-team-projects/version-guard.js';
 import type { SnapshotHistoryLookups } from './integrations/ndsc-team-projects/timeline.js';
 import { createNdscProjectAuthority } from './integrations/ndsc-workspaces/project-authority.js';
 import { bindNdscProject, getNdscProjectBinding, listNdscProjectIds } from './integrations/ndsc-workspaces/project-bindings.js';
@@ -5673,8 +5675,13 @@ export async function startServer({
       if (event.type === 'file-changed') onChange();
     }, { metadata: getProject(db, projectId)?.metadata }),
   });
+  ndscProjectAuthority.setVersionGuard(ndscProjectVersionGuard({ publisher: ndscSnapshotPublisher, session: ndscWorkspaces.session }));
+  const ndscSnapshotInstall = { db, projectsRoot: PROJECTS_DIR, mirrors: ndscTeamMirrors, adopt: ndscSnapshotPublisher.adopt };
   registerNdscSnapshotRoutes(app, {
     authority: ndscProjectAuthority, session: ndscWorkspaces.session, publisher: ndscSnapshotPublisher, mirrors: ndscTeamMirrors,
+    download: createNdscSnapshotDownload(ndscSnapshotInstall),
+    syncLocal: createNdscSnapshotDownload({ ...ndscSnapshotInstall,
+      replacement: { backupRoot: path.join(RUNTIME_DATA_DIR, 'ndsc-team-snapshots', 'local-backups'), begin: ndscSnapshotPublisher.beginLocalUpdate } }),
     isLocal: (request) => isLocalNdscRequest(request, resolvedPort),
   });
   const collabSyncRoutes = registerCollabSyncRoutes(app, {
@@ -8739,7 +8746,6 @@ export async function startServer({
     if (outcome !== 'succeeded' && outcome !== 'failed' && outcome !== 'canceled') return undefined;
     return { outcome, startedAt: run.startedAt ?? undefined, endedAt: run.terminalAt ?? undefined };
   };
-  ndscSnapshotPublisher.start();
   // Recover delayed root work without a UI subscriber. Existing persisted
   // content checkpoints decide whether bytes changed; receipts/creator CAS,
   // never snapshot equality, authorize the retirement before the next upload.
@@ -9091,7 +9097,7 @@ export async function startServer({
       return false;
     }
     try {
-      if (await ndscProjectAuthority.check(request, projectId)) {
+      if (await ndscProjectAuthority.check(request, projectId, options?.mode)) {
         response.setHeader('Cache-Control', 'no-store');
         return true;
       }
@@ -10152,6 +10158,7 @@ export async function startServer({
     getPort: () => resolvedPort,
   });
   registerNdscWorkspaceRoutes(app, { service: ndscWorkspaces, getPort: () => resolvedPort });
+  ndscSnapshotPublisher.start();
   const velaRoutesLifecycle = registerVelaRoutes(app, {
     paths: { RUNTIME_DATA_DIR },
     appConfig: { readAppConfig },

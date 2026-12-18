@@ -66,7 +66,7 @@ export function useWorkspaceProjectMove(input: {
         if (visibility === 'team') await publishNdscTeamProject(ndscWorkspaceId, projectId);
         else {
           const card = ndscTeamProjects.cards.get(projectId);
-          if (!card?.localOwner) throw new NdscTeamProjectRequestError(403);
+          if (!card?.isPublisher) throw new NdscTeamProjectRequestError(403);
           await unshareNdscTeamProject(ndscWorkspaceId, card.entry.teamProjectId);
         }
         ndscTeamProjects.refresh();

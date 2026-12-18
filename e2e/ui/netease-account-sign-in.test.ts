@@ -105,6 +105,7 @@ test('OpenID hides Cloud account chrome across entry pages without signing out o
     ['drafts', '/drafts'],
     ['design-systems', '/design-systems'],
     ['plugins', '/plugins'],
+    ['community', '/community'],
   ] as const;
   for (const control of cloudControls) await expect(control).toBeVisible();
   await expect(socialLinks).toBeVisible();
@@ -113,6 +114,7 @@ test('OpenID hides Cloud account chrome across entry pages without signing out o
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   const openIdLogin = page.getByRole('button', { name: 'OpenID登录' });
   await expect(openIdLogin).toBeVisible();
+  await expect(socialLinks).toHaveCount(0);
   for (const control of cloudControls) await expect(control).toHaveCount(0);
 
   for (const [destination, path] of destinations) {
@@ -208,7 +210,7 @@ test('OpenID alone switches internal workspaces in the original rail position', 
   await expect(trigger).toHaveText(/前端开发/);
 });
 
-test('signing into OpenID hides Cloud promotions in Models and Providers and Home', async ({ page }) => {
+test('OpenID hides the Home invite tip and social links before sign-in and Cloud promotions after sign-in', async ({ page }) => {
   await applyStandardMocks(page);
   await routeSignedOutVelaStatus(page);
   await page.addInitScript(() => {
@@ -220,7 +222,10 @@ test('signing into OpenID hides Cloud promotions in Models and Providers and Hom
   await page.route('**/api/account/status', (route) => route.fulfill({ json: status }));
   const homeInvite = page.getByText('免费邀请同事，一起看设计、聊想法', { exact: true });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(homeInvite).toBeVisible();
+  await ensureRailOpen(page);
+  await expect(page.getByRole('button', { name: 'OpenID登录' })).toBeVisible();
+  await expect(homeInvite).toHaveCount(0);
+  await expect(page.getByTestId('entry-nav-rail-social')).toHaveCount(0);
 
   await page.goto('/settings', { waitUntil: 'domcontentloaded' });
   await page.getByTestId('settings-nav-execution').click();

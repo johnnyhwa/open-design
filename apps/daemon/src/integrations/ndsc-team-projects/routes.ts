@@ -1,22 +1,26 @@
 import type { Express, Request, Response } from 'express';
-import { isNdscSnapshotId, NDSC_WORKSPACE_HEADER, type NdscSnapshotReceipt } from '@open-design/contracts';
+import { isNdscSnapshotId, NDSC_WORKSPACE_HEADER, type NdscSnapshotLocalSyncOptions, type NdscSnapshotReceipt } from '@open-design/contracts';
 import { sendApiError } from '../../http/api-errors.js';
 import { validateLocalDaemonRequest } from '../../http/local-daemon-request.js';
 import { sendNdscWorkspaceError } from '../../routes/ndsc-workspaces/index.js';
 import { NdscWorkspaceError, type NdscWorkspaceSession } from '../ndsc-workspaces/credential-client.js';
 import type { NdscProjectAuthority } from '../ndsc-workspaces/project-authority.js';
 import { NdscTeamSnapshotError } from './client.js';
+import { createNdscCoverRoutes } from './cover.js';
+import type { createNdscSnapshotDownload } from './download.js';
 import { createNdscMirrorClient, type SnapshotRemoteDetail } from './mirror-client.js';
 import type { createNdscSnapshotMirrors } from './mirror.js';
 import type { createNdscSnapshotPublisher } from './publisher.js';
 
-type Remote = Pick<ReturnType<typeof createNdscMirrorClient>, 'list' | 'detail' | 'unshare' | 'tombstone'>;
+type Remote = Pick<ReturnType<typeof createNdscMirrorClient>, 'list' | 'detail' | 'unshare' | 'tombstone' | 'version' | 'blob'>;
 type Scope = { workspaceId: string; session: NdscWorkspaceSession };
 type Options = {
   authority: Pick<NdscProjectAuthority, 'verify' | 'binding'>;
   session: () => NdscWorkspaceSession | null;
   publisher: Pick<ReturnType<typeof createNdscSnapshotPublisher>, 'move' | 'syncNow' | 'status' | 'restore' | 'detach' | 'forget'>;
   mirrors: Pick<ReturnType<typeof createNdscSnapshotMirrors>, 'open'>;
+  download: ReturnType<typeof createNdscSnapshotDownload>;
+  syncLocal?: ReturnType<typeof createNdscSnapshotDownload>;
   remote?: Remote;
   isLocal?: (request: Request) => boolean;
 };
@@ -89,6 +93,11 @@ export function registerNdscSnapshotRoutes(app: Express, options: Options) {
     if (!sourceBelongs(scope, projectId)) throw denied();
     return projectId;
   }
+  function staleLocalCopy(sourceId: string, head: NdscSnapshotReceipt) {
+    const baseline = options.publisher.status(sourceId)?.head;
+    return baseline?.teamProjectId !== head.teamProjectId || baseline.versionId !== head.versionId ||
+      baseline.generation !== head.generation;
+  }
   function route(action: (request: Request, scope: Scope) => unknown) {
     return async (request: Request, response: Response) => {
       response.setHeader('Cache-Control', 'private, no-store');
@@ -101,7 +110,16 @@ export function registerNdscSnapshotRoutes(app: Express, options: Options) {
     };
   }
 
-  app.get(base, route(async (_request, scope) => ({ schema: 1, projects: await remote.list(scope.session, scope.workspaceId) })));
+  const covers = createNdscCoverRoutes(remote, current, replyError);
+  covers.register(app);
+  app.get(base + '/:teamProjectId/cover', route((request, scope) =>
+    covers.describe(request, scope, id(request.params.teamProjectId), id(request.query.versionId))));
+
+  app.get(base, route(async (_request, scope) => ({ schema: 1,
+    projects: (await remote.list(scope.session, scope.workspaceId)).map((entry) =>
+      entry.publisherId === scope.session.actorId && entry.sourceProjectId && sourceBelongs(scope, entry.sourceProjectId)
+        ? { ...entry, localCopyStale: staleLocalCopy(entry.sourceProjectId, entry) } : entry),
+  })));
   app.get(base + '/source/:sourceProjectId', route((request, scope) => {
     const sourceProjectId = requireSource(scope, id(request.params.sourceProjectId));
     return { sourceProjectId, publication: options.publisher.status(sourceProjectId) };
@@ -134,12 +152,42 @@ export function registerNdscSnapshotRoutes(app: Express, options: Options) {
     const head = await remote.detail(scope.session, scope.workspaceId, teamProjectId);
     current(scope);
     if (head.state !== 'shared') throw missing();
-    if (head.publisherId === scope.session.actorId && head.sourceProjectId && sourceBelongs(scope, head.sourceProjectId)) {
+    if (head.publisherId === scope.session.actorId && head.sourceProjectId && sourceBelongs(scope, head.sourceProjectId) &&
+        !staleLocalCopy(head.sourceProjectId, receipt(head))) {
       return { id: head.sourceProjectId, snapshot: { ...receipt(head), workspaceId: scope.workspaceId,
         publisherId: head.publisherId, publisherName: head.publisherName, readOnly: false } };
     }
     const opened = await options.mirrors.open(scope.workspaceId, teamProjectId);
     return { ...opened, snapshot: { ...opened.snapshot, publisherName: head.publisherName } };
+  }));
+  async function installLocal(request: Request, scope: Scope, install: Options['download'], syncOptions?: NdscSnapshotLocalSyncOptions) {
+    const teamProjectId = id(request.params.teamProjectId);
+    const head = await remote.detail(scope.session, scope.workspaceId, teamProjectId);
+    current(scope);
+    if (head.publisherId !== scope.session.actorId || !isNdscSnapshotId(head.sourceProjectId)) throw denied();
+    const sourceId = head.sourceProjectId;
+    const snapshot = receipt(head);
+    if (syncOptions) {
+      requireSource(scope, sourceId);
+      if (!staleLocalCopy(sourceId, snapshot)) return { id: sourceId, snapshot };
+    }
+    return install(sourceId, { origin: scope.session.origin, workspaceId: scope.workspaceId, creatorId: scope.session.actorId },
+      snapshot, async () => {
+        const latest = await remote.detail(scope.session, scope.workspaceId, teamProjectId);
+        current(scope);
+        if (latest.state !== 'shared' || latest.publisherId !== scope.session.actorId || latest.sourceProjectId !== sourceId ||
+            latest.versionId !== snapshot.versionId || latest.generation !== snapshot.generation) {
+          throw new NdscTeamSnapshotError(409, 'SNAPSHOT_CHANGED');
+        }
+      }, syncOptions);
+  }
+  app.post(base + '/:teamProjectId/download', route((request, scope) => installLocal(request, scope, options.download)));
+  const syncLocal = options.syncLocal;
+  if (syncLocal) app.post(base + '/:teamProjectId/sync-local', route((request, scope) => {
+    const body = request.body as NdscSnapshotLocalSyncOptions | undefined;
+    if (body !== undefined && (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some((key) => key !== 'backupLocal') ||
+        (body.backupLocal !== undefined && typeof body.backupLocal !== 'boolean'))) throw malformed('SNAPSHOT_INVALID_SYNC_OPTIONS');
+    return installLocal(request, scope, syncLocal, body ?? {});
   }));
   app.post(base + '/:teamProjectId/sync', route(async (request, scope) => {
     const head = await remote.detail(scope.session, scope.workspaceId, id(request.params.teamProjectId));

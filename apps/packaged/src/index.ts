@@ -43,6 +43,8 @@ import {
   claimPackagedDownloadAttribution,
   discoverPackagedDownloadAttribution,
 } from "./download-attribution.js";
+import { resolveEasyDesignDesktopBrand } from "./easy-design/branding.js";
+import { resolveEasyDesignDaemonEnv } from "./easy-design/daemon-env.js";
 import {
   parsePackagedHeadlessRequest,
   resolvePackagedMcpBootstrapLaunch,
@@ -278,6 +280,7 @@ async function main(): Promise<void> {
     return;
   }
   const activeConfig = launcherRuntime.config;
+  const desktopBrand = resolveEasyDesignDesktopBrand(process.platform, activeConfig.namespace, app.getName());
   const paths = launcherRuntime.paths;
   const mcpBootstrap = resolvePackagedMcpBootstrapLaunch({
     installedLaunchPath: launcherRuntime.installedLaunchPath,
@@ -399,6 +402,7 @@ const electronReadyAtMs = performance.now();
     amrProfile: activeConfig.amrProfile,
     amrEndpointBinding: activeConfig.amrEndpointBinding,
     daemonCliEntry: activeConfig.daemonCliEntry,
+    daemonEnv: desktopBrand == null ? undefined : resolveEasyDesignDaemonEnv(process.env),
     daemonSidecarEntry: activeConfig.daemonSidecarEntry,
     electronNodeCommand: launcherRuntime.electronNodeCommand,
     mcpBootstrapArgs: mcpBootstrap.args,
@@ -496,7 +500,8 @@ const electronReadyAtMs = performance.now();
     },
     registerDesktopAuth: (secret, authOptions) =>
       registerDesktopAuthWithDaemon(client, secret, { ...authOptions, logger: packagedLogger }),
-    windowTitle: resolvePackagedWindowTitle(activeConfig),
+    windowTitle: desktopBrand?.windowTitle ?? resolvePackagedWindowTitle(activeConfig),
+    useBundleIcon: desktopBrand?.useBundleIcon,
     inviteProtocolClientPath:
       process.platform === "win32" ? launcherRuntime.installedLaunchPath : null,
     async onExternalShow() {

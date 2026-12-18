@@ -2,6 +2,7 @@ export const NDSC_SNAPSHOT_MAX_FILES = 10_000;
 export const NDSC_SNAPSHOT_MAX_BYTES = 1024 ** 3;
 export const NDSC_SNAPSHOT_MAX_BLOB_BYTES = 256 * 1024 ** 2;
 export const NDSC_SNAPSHOT_MAX_TIMELINE_BYTES = 32 * 1024 ** 2;
+export const NDSC_SNAPSHOT_COVER_ORIGIN_HEADER = "x-od-ndsc-cover-origin";
 
 export type NdscSnapshotBlob = { sha256: string; bytes: number };
 export type NdscSnapshotFile = NdscSnapshotBlob & { path: string };
@@ -17,11 +18,15 @@ export type NdscSnapshotIntent = {
   expectedGeneration: number; expectedVersionId: string | null; manifest: NdscSnapshotManifest;
 };
 export type NdscSnapshotReceipt = { teamProjectId: string; generation: number; versionId: string; publishedAt: number };
+export type NdscSnapshotDownload = { id: string; snapshot: NdscSnapshotReceipt };
+export type NdscSnapshotLocalSyncOptions = { backupLocal?: boolean };
 export type NdscSnapshotCatalogEntry = NdscSnapshotReceipt & {
   publisherId: string; publisherName?: string; sourceProjectId?: string; project: NdscSnapshotProject;
+  localCopyStale?: boolean;
 };
 export type NdscSnapshotUnshared = { teamProjectId: string; generation: number; versionId: string | null };
 export type NdscSnapshotFileRef = Pick<NdscSnapshotFile, "path" | "sha256">;
+export type NdscSnapshotCover = { kind: "html" | "image" | "video"; url: string };
 
 const eventKinds = ["step", "tool-call", "tool-result", "output", "status", "artifact", "question", "progress"] as const;
 const outcomes = ["succeeded", "failed", "canceled"] as const;

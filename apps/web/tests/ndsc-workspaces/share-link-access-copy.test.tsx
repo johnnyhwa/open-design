@@ -53,7 +53,7 @@ it.each([
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({})));
   render(<I18nProvider initial="zh-CN"><NdscTeamProjectsContext.Provider value={{
     workspaceId: '36cad3e9-440f-47af-bc57-14c866ee73a4', scope: 'test-scope',
-    state: enabled ? 'ready' : 'unsupported', enabled, cards: new Map(), projects: [], refresh: () => {},
+    state: enabled ? 'ready' : 'unsupported', enabled, cards: new Map(), projects: [], refresh: () => {}, markLocalSynced: () => {},
   }}>
     <ShareTab {...props()} ndscShare {...(editable === undefined ? {} : { ndscLegacyVisibilityEditable: editable })} />
   </NdscTeamProjectsContext.Provider></I18nProvider>);

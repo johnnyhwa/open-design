@@ -1,9 +1,9 @@
 import { parseArgs } from 'node:util';
 import { isNdscSnapshotId, type ApiErrorResponse } from '@open-design/contracts';
 
-const usage = 'Usage: od account workspace team-project <list|move <source-id> --confirm|status <id> [--source]|sync <team-id>|open <team-id>|unshare <team-id>|delete <team-id>> --ndsc-workspace <id> [--json]';
+const usage = 'Usage: od account workspace team-project <list|move <source-id> --confirm|status <id> [--source]|sync <team-id>|sync-local <team-id> [--backup-local]|open <team-id>|download <team-id>|unshare <team-id>|delete <team-id>> --ndsc-workspace <id> [--json]';
 const verbs = {
-  list: 'GET', move: 'POST', status: 'GET', sync: 'POST', open: 'POST', unshare: 'POST', delete: 'DELETE',
+  list: 'GET', move: 'POST', status: 'GET', sync: 'POST', 'sync-local': 'POST', open: 'POST', download: 'POST', unshare: 'POST', delete: 'DELETE',
 } as const;
 const options = {
   help: { type: 'boolean', short: 'h' },
@@ -11,6 +11,7 @@ const options = {
   'daemon-url': { type: 'string' },
   'ndsc-workspace': { type: 'string' },
   confirm: { type: 'boolean' },
+  'backup-local': { type: 'boolean' },
   source: { type: 'boolean' },
 } as const;
 
@@ -34,7 +35,8 @@ export async function runNdscTeamProjectCli(args: string[], dependencies: Depend
   if (!operation || !Object.prototype.hasOwnProperty.call(verbs, operation) || !isNdscSnapshotId(workspaceId) ||
       tokens.filter((token) => token.kind === 'option' && token.name === 'ndsc-workspace').length !== 1 ||
       (operation === 'list' ? positionals.length !== 1 : positionals.length !== 2 || !isNdscSnapshotId(target)) ||
-      (values.source && operation !== 'status') || (values.confirm && operation !== 'move')) return invalid();
+      (values.source && operation !== 'status') || (values.confirm && operation !== 'move') ||
+      (values['backup-local'] && operation !== 'sync-local')) return invalid();
   if (operation === 'move' && !values.confirm) {
     return invalid('SNAPSHOT_CONFIRMATION_REQUIRED', 'Use --confirm to share the project files and conversation history.');
   }
@@ -47,9 +49,10 @@ export async function runNdscTeamProjectCli(args: string[], dependencies: Depend
   let response: Response;
   try {
     const base = await dependencies.daemonBaseUrl(values);
+    const body = operation === 'move' ? { sourceProjectId: target, confirm: true }
+      : values['backup-local'] ? { backupLocal: true } : null;
     response = await (dependencies.request ?? fetch)(base.replace(/\/$/u, '') + path, { method, redirect: 'error',
-      ...(operation === 'move' ? { headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sourceProjectId: target, confirm: true }) } : {}) });
+      ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
   } catch {
     const message = 'Could not reach the Open Design daemon.';
     print({ error: { code: 'DAEMON_UNAVAILABLE', message, retryable: true } }, message);

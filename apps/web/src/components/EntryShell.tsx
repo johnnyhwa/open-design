@@ -80,6 +80,7 @@ import { agentIdToTracking } from '@open-design/contracts/analytics';
 import { useI18n, useT } from '../i18n';
 import { AccountControl } from './netease-account/AccountControl';
 import { defersCloudRedirectForEntry, hidesCloudEntryChrome, hidesCloudPromotions, useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
+import { hidesNdscHomePromotions } from './netease-account/home-promotions';
 import type { NeteaseAccountControlState } from './netease-account/useNeteaseAccount';
 import { useNeteaseOnboardingCompletion } from './netease-account/useNeteaseOnboardingCompletion';
 import { navigate, useRoute } from '../router';
@@ -731,6 +732,7 @@ export function EntryShell({
   const route = useRoute();
   const view: EntryViewKind = route.kind === 'home' ? route.view : 'home';
   const hideCloudPromotions = hidesCloudEntryChrome(view, neteaseAccount, amrLoggedIn === true);
+  const hideNdscHomePromotions = view === 'home' && hidesNdscHomePromotions(neteaseAccount);
   const [inviteSignInRequest, setInviteSignInRequest] = useState<'start' | 'waiting' | null>(null);
   const [explicitCloudSignIn, setExplicitCloudSignIn] = useState(false);
   const cloudSignInRequested = explicitCloudSignIn || inviteSignInRequest !== null;
@@ -932,6 +934,8 @@ export function EntryShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [homeFundingIdentity, workspaceBillingResponse]);
   const [goPlanSunsetMessagePending, setGoPlanSunsetMessagePending] = useState(false);
+  const priorityAnnouncementActive = view === 'home' && !hideCloudPromotions
+    && !hideNdscHomePromotions && goPlanSunsetMessagePending;
   const deepSeekCampaignVisibility = useDeepSeekV4FlashCampaignVisibility();
   // Same personal-vs-team accountPlan rule as App's `resolvedAmrPlan`.
   const deepSeekCampaignPlan = resolvePlanLabelTier({
@@ -2304,7 +2308,7 @@ export function EntryShell({
           recentProjectOwnerMemberIds={teamProjectOwnerMemberIds}
           onRecentProjectShared={markProjectShared}
           onRecentProjectShareFailed={markProjectShareFailed}
-          priorityAnnouncementActive={!hideCloudPromotions && view === 'home' && goPlanSunsetMessagePending}
+          priorityAnnouncementActive={priorityAnnouncementActive}
           onPriorityAnnouncementPendingChange={setGoPlanSunsetMessagePending}
           priorityAnnouncementCurrentPlanId={deepSeekCampaignPlan}
           priorityAnnouncementAmrProfile={amrProfile}
@@ -2326,7 +2330,7 @@ export function EntryShell({
               the workspace tabs bar (entryRailBridge), the updater popup host
               lives in the rail footer, and everything below is fixed-position
               or portalled so it occupies no layout space here. */}
-          <WhatsNewPopup active={view === 'home' && !goPlanSunsetMessagePending} />
+          <WhatsNewPopup active={view === 'home' && !priorityAnnouncementActive} />
           {/* The campaign badge lives in EntryNavRail's top-right cluster so it
               stays beside the account module across every entry tab. */}
           <div
@@ -2339,8 +2343,9 @@ export function EntryShell({
               <HomeView
                 {...homeViewProps}
                 isActive={view === 'home'}
+                deepSeekV4FlashCampaignAudience={hideNdscHomePromotions ? 'unknown' : deepSeekV4FlashCampaignAudience}
                 referralNotice={!hideCloudPromotions ? <ReferralNotice accountId={amrLoggedIn === true ? amrAccountId : null} profile={amrRegistrationStatus?.profile?.trim() || amrProfile} consoleOrigin={amrRegistrationStatus?.consoleOrigin} active={view === 'home'} context={homeFundingContext} billing={workspaceBillingResponse} /> : null}
-                inviteSurface={!hideCloudPromotions ? <HomeInviteSurface signedOut={amrLoggedIn === false} identityReady={!workspaceContextState.loading && !workspaceContextState.identityChangePending && !workspaceContextState.failure} accountId={amrLoggedIn === true ? amrAccountId : null} context={railWorkspaceContext} active={view === 'home'} onSignInRequested={() => { setInviteSignInRequest('start'); navigate({ kind: 'home', view: 'onboarding' }); }} openAfterSignIn={inviteSignInRequest === 'waiting'} onSignInInviteConsumed={() => setInviteSignInRequest(null)} /> : null}
+                inviteSurface={!hideCloudPromotions && !hideNdscHomePromotions ? <HomeInviteSurface signedOut={amrLoggedIn === false} identityReady={!workspaceContextState.loading && !workspaceContextState.identityChangePending && !workspaceContextState.failure} accountId={amrLoggedIn === true ? amrAccountId : null} context={railWorkspaceContext} active={view === 'home'} onSignInRequested={() => { setInviteSignInRequest('start'); navigate({ kind: 'home', view: 'onboarding' }); }} openAfterSignIn={inviteSignInRequest === 'waiting'} onSignInInviteConsumed={() => setInviteSignInRequest(null)} /> : null}
                 /* Home is the one composer in the shell and consumes the page
                    handoff. The community view used to dock a second HomeView
                    (`variant="dock"`) with a handoff of its own; that mount
@@ -2600,6 +2605,7 @@ export function EntryShell({
                     onDelete={onDeleteProject}
                     onDuplicate={onDuplicateProject}
                     onRename={onRenameProject}
+                    onNdscProjectDownloaded={onProjectsRefresh}
                     canAssignInviteRoles={workspaceContext?.permissions.canInviteMembers === true}
                     canManageProjectCollection={ndscTeamWorkspaceId ? ndscTeam?.state === 'ready' : workspaceContext?.permissions.canShareProjects === true}
                   />

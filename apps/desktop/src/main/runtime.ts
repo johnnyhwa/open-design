@@ -443,6 +443,7 @@ export type DesktopRuntimeOptions = {
    * distinguishable in the OS window switcher.
    */
   windowTitle?: string;
+  useBundleIcon?: boolean;
   /**
    * Round-5 (lefarcen P1, mrcfps): lazy re-handshake hook. The runtime
    * calls this when the daemon answers `503 DESKTOP_AUTH_PENDING` so a
@@ -2022,7 +2023,7 @@ async function showDirectoryPickerForSender(
 
 export async function createDesktopRuntime(options: DesktopRuntimeOptions): Promise<DesktopRuntime> {
   const preloadPath = options.preloadPath ?? join(dirname(fileURLToPath(import.meta.url)), "preload.cjs");
-  applyDockIcon();
+  if (!options.useBundleIcon) applyDockIcon();
   const inputTelemetryEnabled = process.env.OD_INPUT_TRIAL_CAPABILITY === '1';
 
   // ipcMain.handle() registers a handler in an internal map that is *not*
@@ -2252,7 +2253,7 @@ export async function createDesktopRuntime(options: DesktopRuntimeOptions): Prom
   const windowTitle = options.windowTitle ?? "OpenDesign";
   const window = new BrowserWindow({
     height: 900,
-    icon: resolveDesktopIconPath(),
+    icon: options.useBundleIcon ? undefined : resolveDesktopIconPath(),
     // Below this size the project page's left/right split (chat
     // composer + designs panel + preview pane) overlaps and the top
     // navigation clips, so prevent Electron from honoring user drags

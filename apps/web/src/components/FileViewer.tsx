@@ -1,6 +1,7 @@
 import { validateCommentSaveTarget } from '../comments/validate-save-target';
 import { previewStorageKey, readPreviewStorage, savePreviewStorageMessage } from '../runtime/preview-storage';
 import { commentSelectorsMatch, commentUsesIdentity, ownerCommentNeedsLocation, resolveOwnerCommentAnchor } from '../comments/owner-anchor';
+import { isNdscShareCommentAnchor, ndscShareAnchorsForFile } from './ndsc-workspaces/share-comment-anchors';
 import { indexCommentTargets } from '../comments/target-index';
 import { useShareSourceGuard } from './share/useShareSourceGuard';
 import { useExperienceError } from '../observability/use-experience-error';
@@ -6204,7 +6205,7 @@ function CommentPreviewOverlays({
           }
           // Personal/local comments do not enable team drift persistence. New
           // identities still require a unique current target, never a ghost box.
-          const resolution = commentUsesIdentity(comment)
+          const resolution = (commentUsesIdentity(comment) || isNdscShareCommentAnchor(comment))
             ? resolveOwnerCommentAnchor(comment, liveTargets, currentVersion) : null;
           return {
             comment,
@@ -11610,6 +11611,7 @@ function HtmlViewer({
       active: workspaceActive && mode === 'preview',
     }, '*');
   }, [mode, workspaceActive]);
+  const ndscShareAnchors = useMemo(() => ndscShareAnchorsForFile(previewComments, file.name), [previewComments, file.name]);
   const replayPreviewBridgeModes = useCallback((target: HTMLIFrameElement | null) => {
     postPreviewObservabilityHostState(target);
     if (!workspaceActive) return;
@@ -11627,6 +11629,7 @@ function HtmlViewer({
       type: 'od:comment-mode',
       enabled: boardMode,
       mode: boardTool,
+      ...(ndscShareAnchors ? { ndscShareAnchors } : {}),
     }, '*');
     win.postMessage({ type: 'od-edit-mode', enabled: manualEditMode }, '*');
     win.postMessage({
@@ -11649,6 +11652,7 @@ function HtmlViewer({
     boardTool,
     inspectMode,
     manualEditMode,
+    ndscShareAnchors,
     postAndConsumePreviewRuntimeState,
     postPreviewObservabilityHostState,
     selectedManualEditTarget?.id,
@@ -12815,8 +12819,9 @@ function HtmlViewer({
       type: 'od:comment-mode',
       enabled: boardMode,
       mode: boardTool,
+      ...(ndscShareAnchors ? { ndscShareAnchors } : {}),
     }, '*');
-  }, [boardMode, boardTool, srcDoc, useUrlLoadPreview, workspaceActive]);
+  }, [boardMode, boardTool, ndscShareAnchors, srcDoc, useUrlLoadPreview, workspaceActive]);
 
   useEffect(() => {
     if (!workspaceActive) return;
@@ -12879,7 +12884,8 @@ function HtmlViewer({
   // Only a current target report or a paired locate failure can establish loss.
   // Saved boxes/text never supply location evidence; an unwitnessed document is pending.
   const selectedLocationComment = previewComments.find(comment => comment.id === activePreviewCommentId
-    && comment.filePath === file.name && commentUsesIdentity(comment) && ownerCommentNeedsLocation(comment, collab.enabled));
+    && comment.filePath === file.name && (commentUsesIdentity(comment) || isNdscShareCommentAnchor(comment))
+    && ownerCommentNeedsLocation(comment, collab.enabled));
   const lostSelectedCommentId = selectedLocationComment && commentTargetsReadyKey === commentTargetsKey
     && (resolveOwnerCommentAnchor(selectedLocationComment, liveCommentTargets, collab.publishedVersion ?? undefined).state === 'lost'
       || (missingCommentLocation?.commentId === selectedLocationComment.id && missingCommentLocation.previewKey === commentTargetsKey
