@@ -12,6 +12,7 @@ import {
   useThumbnailLoadSlot,
 } from '../lib/thumbnail-load-gate';
 import { useInView } from './plugins-home/useInView';
+import { useNdscCoverNavigation } from './ndsc-workspaces/useNdscCoverNavigation';
 
 export type ProjectCoverKind = 'html' | 'image' | 'video' | 'logo';
 
@@ -216,8 +217,9 @@ export function HtmlProjectCoverFrame({
   // Old daemons can still use explicit Motion metadata as a fallback.
   const motionVideo = (detectedMotion?.src === src ? detectedMotion?.video : undefined)
     ?? (motionThumbnail && Boolean(motionSize));
-  const frameSrc = motionVideo && src
-    ? appendResourceQuery(src, 'odMotionPreview=1&odMotionThumbnail=1') : src;
+  const coverNavigation = useNdscCoverNavigation(src ?? '');
+  const frameSrc = motionVideo && coverNavigation
+    ? appendResourceQuery(coverNavigation, 'odMotionPreview=1&odMotionThumbnail=1') : coverNavigation;
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const onSizeRef = useRef(onMotionSize);
   onSizeRef.current = onMotionSize;

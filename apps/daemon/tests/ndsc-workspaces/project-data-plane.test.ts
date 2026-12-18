@@ -72,6 +72,22 @@ it('isolates project creation, browsing, previews, duplication and revocation', 
   const document = await request(base + preview.url, { headers: { origin: 'null' } });
   expect(document.status).toBe(200);
   expect(await document.text()).toContain('Internal preview');
+  const coverEntry = 'prototype/demo.html';
+  const assetSource = 'document.body.textContent = "loaded";';
+  await writeProjectFile(join(process.env.OD_DATA_DIR!, 'projects'), projectId, coverEntry,
+    '<html><head></head><body><script src="./assets/mount.js"></script></body></html>');
+  await writeProjectFile(join(process.env.OD_DATA_DIR!, 'projects'), projectId, 'prototype/assets/mount.js', assetSource);
+  const coverPath = projectPath + '/raw/' + coverEntry + '?odPreviewBridge=cover&odMotionThumbnail=1';
+  expect((await request(base + coverPath)).status).toBe(403);
+  const cover = await request(base + coverPath, { headers: { cookie: cookie!, 'sec-fetch-site': 'same-origin' } });
+  expect(cover.status).toBe(200);
+  const coverBase = /<base href="([^"]+)" data-od-project-preview-base>/.exec(await cover.text())?.[1];
+  expect(coverBase).toMatch(/\/preview\/[^/]+\/prototype\/$/u);
+  const sandboxHeaders = { 'sec-fetch-site': 'cross-site', origin: 'null' };
+  expect((await request(base + projectPath + '/raw/prototype/assets/mount.js', { headers: sandboxHeaders })).status).toBe(403);
+  const coverAsset = await request(base + coverBase + 'assets/mount.js', { headers: sandboxHeaders });
+  expect(coverAsset.status).toBe(200);
+  expect(await coverAsset.text()).toBe(assetSource);
   const local = await (await request(base + '/api/projects')).json();
   expect(local).toEqual({ projects: expect.not.arrayContaining([expect.objectContaining({ id: projectId })]) });
   const duplicate = await request(base + projectPath + '/duplicate', {
@@ -87,6 +103,7 @@ it('isolates project creation, browsing, previews, duplication and revocation', 
   expect((await request(base + '/api/runs?projectId=' + projectId)).status).toBe(403);
   member = false;
   expect((await request(base + preview.url, { headers: { origin: 'null' } })).status).toBe(403);
+  expect((await request(base + coverBase + 'assets/mount.js', { headers: sandboxHeaders })).status).toBe(403);
   expect((await request(base + projectPath + '/files', { headers: { cookie: cookie! } })).status).toBe(403);
   expect((await request(base + projectPath, { headers: scoped })).status).toBe(403);
   const fallback = await request(base + '/api/account/workspaces/current');

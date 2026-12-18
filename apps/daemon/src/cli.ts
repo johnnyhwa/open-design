@@ -6,6 +6,7 @@ import { runDaemonCliStartup, startDaemonRuntime } from './daemon-startup.js';
 import { runLiveArtifactsMcpServer } from './mcp-live-artifacts-server.js';
 import { runArtifactsCli } from './artifacts-cli.js';
 import { runNeteaseAccountCli } from './integrations/netease-account/account-cli.js';
+import { runNdscTeamAssetCli } from './integrations/ndsc-team-assets/cli.js';
 import { runResource } from './resource-cli.js';
 import { runProjectHandoff } from './handoff-cli.js';
 import { runConnectorsToolCli } from './tools-connectors-cli.js';
@@ -415,7 +416,11 @@ const SUBCOMMAND_MAP = {
   media: runMedia,
   mcp: runMcp,
   amr: runAmr,
-  account: async (args) => { process.exitCode = await runNeteaseAccountCli(args, { daemonBaseUrl: cliDaemonBaseUrl }); },
+  account: async (args) => {
+    process.exitCode = args[0] === 'workspace' && args[1] === 'assets'
+      ? await runNdscTeamAssetCli(args.slice(2), { daemonBaseUrl: cliDaemonBaseUrl })
+      : await runNeteaseAccountCli(args, { daemonBaseUrl: cliDaemonBaseUrl });
+  },
   collab: runCollab,
   'message-center': runMessageCenter,
   research: runResearch,

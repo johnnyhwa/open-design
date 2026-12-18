@@ -3,9 +3,13 @@ import type Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import { NdscWorkspaceError } from '../integrations/ndsc-workspaces/credential-client.js';
+import { NdscTeamAssetError } from '../integrations/ndsc-team-assets/errors.js';
+import { isNdscRunPluginId, type createNdscTeamAssetResolver, type NdscResolvedRunAssets } from '../integrations/ndsc-team-assets/resolve.js';
 import {
   defaultScenarioPluginIdForProjectMetadata,
   InstalledPluginRecordSchema,
+  NDSC_WORKSPACE_HEADER,
   RUN_RESULT_PACKAGE_SCHEMA,
   type AppliedPluginSnapshot,
   type ArtifactManifest,
@@ -710,6 +714,7 @@ export interface RegisterRunRoutesDeps {
   /** Fresh exact authority for run reads/cancel after resolving run.projectId. */
   authorizeProjectRequest?: AuthorizeProjectRequest;
   ndscProjectAuthority?: Pick<import('../integrations/ndsc-workspaces/project-authority.js').NdscProjectAuthority, 'binding' | 'watch'>;
+  resolveNdscTeamAssets?: ReturnType<typeof createNdscTeamAssetResolver>;
   /**
    * Paired with `enforceWorkspaceProjectMutation` above: the SAME
    * `workspace_projects` binding lookups project's own mutation routes
@@ -1474,6 +1479,27 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
       if (!authorization.ok) return;
       authorizedBoundMutation = authorization.authorizedBoundMutation;
     }
+    let ndscRunAssets: NdscResolvedRunAssets | undefined;
+    const teamAssetRefs = toJsonRecord(requestBody.context).ndscTeamAssets;
+    if (typeof requestBody.appliedPluginSnapshotId === 'string' &&
+        isNdscRunPluginId(getSnapshot(db, requestBody.appliedPluginSnapshotId)?.pluginId)) {
+      return sendApiError(res, 409, 'CONFLICT', 'Select the current team expert suite rather than an old run snapshot.');
+    }
+    if (teamAssetRefs !== undefined) {
+      try {
+        if (!ctx.resolveNdscTeamAssets) return sendApiError(res, 503, 'UPSTREAM_UNAVAILABLE', 'Team assets are unavailable.');
+        ndscRunAssets = await ctx.resolveNdscTeamAssets(teamAssetRefs, requestBody.projectId, req.get(NDSC_WORKSPACE_HEADER));
+        if (ndscRunAssets.plugin && (requestBody.appliedPluginSnapshotId || requestBody.pluginId)) {
+          return sendApiError(res, 400, 'BAD_REQUEST', 'Select either a team expert suite or a personal expert suite.');
+        }
+      } catch (error) {
+        const known = error instanceof NdscWorkspaceError || error instanceof NdscTeamAssetError;
+        const status = known ? error.status : 503;
+        const code = status === 401 ? 'UNAUTHORIZED' : status === 403 ? 'FORBIDDEN'
+          : status === 409 ? 'CONFLICT' : status === 422 ? 'VALIDATION_FAILED' : status === 404 ? 'NOT_FOUND' : 'UPSTREAM_UNAVAILABLE';
+        return sendApiError(res, status, code, known ? error.message : 'The team asset is unavailable.');
+      }
+    }
     const previousSubmission = submission ? getProjectUserSubmission(db, submission.id as string) : undefined;
     // Resolve ownership before plugin resolution, which can persist bindings.
     // Project-only retries use the same default-conversation rule as the run.
@@ -1610,6 +1636,10 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
       let runResolveBody: JsonRecord = requestBody;
       let synthesizedAutomaticDefault = false;
       const rolloutProject = toProjectRecord(getProject(db, requestBody.projectId));
+      if (!ndscRunAssets?.plugin && rolloutProject?.appliedPluginSnapshotId &&
+          isNdscRunPluginId(getSnapshot(db, rolloutProject.appliedPluginSnapshotId)?.pluginId)) {
+        return sendApiError(res, 409, 'CONFLICT', 'Select the current team expert suite rather than an old run snapshot.');
+      }
       const snapshotConversationId =
         typeof requestBody.conversationId === 'string' && requestBody.conversationId
           ? getConversation(db, requestBody.conversationId)?.id ?? null
@@ -1684,7 +1714,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
         && verifiedExampleBinding
         && (!suppliedPluginWasNamed || requestBody.pluginId === selectedExamplePlugin.id)
         && (!suppliedSnapshotWasNamed || requestBody.appliedPluginSnapshotId === rolloutProject?.appliedPluginSnapshotId));
-      const explicitExecutablePlugin = !officialTypeEntry && !officialTemplateEntry && Boolean(
+      const explicitExecutablePlugin = Boolean(ndscRunAssets?.plugin) || !officialTypeEntry && !officialTemplateEntry && Boolean(
         suppliedSnapshotWasNamed
         || suppliedPluginWasNamed
         || (projectHasExplicitPin && !projectPinIsAutomaticDefault)
@@ -1701,6 +1731,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
       const explicitUserPlugin = Boolean(
         explicitExecutablePlugin
         || suppliedContextPluginWasNamed
+        || ndscRunAssets
       );
       // Subsequent requests use the current policy, including older conversations.
       // In-flight physical runs and idempotent retries keep their frozen bundle.
@@ -1809,6 +1840,8 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
           }
         }
       }
+      const ndscPlugin = ndscRunAssets?.plugin;
+      if (ndscPlugin) runResolveBody = { ...requestBody, pluginId: ndscPlugin.id, grantCaps: [] };
       const activatingStrategy = strategyRolloutDecision?.effectiveMode === 'active'
         && runResolveBody.pluginId === 'od-next-strategy'
         && rolloutPlugin;
@@ -1819,6 +1852,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
         typeof runResolveBody.pluginId === 'string'
         && runResolveBody.pluginId.length > 0
         && !activatingStrategy
+        && !ndscPlugin
         && ctx.plugins.authorizePluginRequest
         && !await ctx.plugins.authorizePluginRequest(
           req,
@@ -1882,6 +1916,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
             : {}),
         });
       }
+      const exactPlugin = ndscPlugin ?? selectedExamplePlugin;
       const resolved = resolvePluginSnapshot({
         db,
         body: runResolveBody,
@@ -1891,8 +1926,8 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
         connectorProbe: buildConnectorProbe(connectorService),
         requireSnapshotProjectMatch: true,
         allowProjectPinFallback: !suppressAutomaticDefaultPinFallback,
-        ...(selectedExamplePlugin ? { plugin: selectedExamplePlugin } : {}),
-        ...(selectedExamplePlugin && runResolveBody.pluginId === selectedExamplePlugin.id
+        ...(exactPlugin ? { plugin: exactPlugin } : {}),
+        ...(ndscPlugin || (selectedExamplePlugin && runResolveBody.pluginId === selectedExamplePlugin.id)
           ? { runScopedActivation: true }
           : {}),
         ...(!activatingStrategy && !explicitExecutablePlugin
@@ -2901,6 +2936,7 @@ export function registerRunRoutes(app: Express, ctx: RegisterRunRoutesDeps) {
     }
     const executionMeta: RunCreateMeta = {
       ...meta,
+      ndscResolvedRunAssets: ndscRunAssets,
       ...(requestBody.byokProvider !== undefined
         ? { byokProvider: requestBody.byokProvider }
         : {}),

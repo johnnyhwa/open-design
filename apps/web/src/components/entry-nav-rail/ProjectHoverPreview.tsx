@@ -37,6 +37,7 @@ import {
 } from '../../lib/project-cover-pipeline';
 import { mutedMotionCoverUrl } from '../../lib/muted-motion-cover-url';
 import { projectCoverUrl, type ProjectCoverOverride } from '../project-cover';
+import { useNdscCoverNavigation } from '../ndsc-workspaces/useNdscCoverNavigation';
 import type { Project } from '../../types';
 
 /** `undefined` = not resolved yet; `null` = resolved, this project has none. */
@@ -177,6 +178,7 @@ function HoverHtmlCover({
   deck: boolean;
   glyph: ReactNode;
 }) {
+  const coverNavigation = useNdscCoverNavigation(src);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   // The pipeline preloads the deck document before it reports the cover, so a
@@ -217,7 +219,7 @@ function HoverHtmlCover({
       {ready ? (
         <iframe
           className={`entry-nav-rail__recent-preview-frame${deck ? ' is-deck' : ''}`}
-          {...(deck ? { srcDoc: srcDoc ?? '', sandbox: '' } : { src: mutedMotionCoverUrl(src), sandbox: 'allow-scripts' })}
+          {...(deck ? { srcDoc: srcDoc ?? '', sandbox: '' } : { src: mutedMotionCoverUrl(coverNavigation), sandbox: 'allow-scripts' })}
           title=""
           tabIndex={-1}
           style={holdingGlyph ? HIDDEN_UNTIL_LOADED : undefined}

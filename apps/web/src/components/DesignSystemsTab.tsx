@@ -32,6 +32,7 @@ import {
 import { useWorkspaceSnapshotActivation } from '../collab/workspace-snapshot-activation';
 import {
   workspaceContextHasWorkspaceIdentity,
+  type NdscTeamAsset,
   type WorkspaceCollabContext,
 } from '@open-design/contracts';
 import type { Locale } from '../i18n/types';
@@ -56,6 +57,8 @@ import { DesignKitView, HeaderActionsMenu, type DesignKitActionFeedbackTone, typ
 import { designSystemLogoHost, isUserSystem } from './design-system-metadata';
 import { Icon } from './Icon';
 import { Toast } from './Toast';
+import { useNdscTeamAssets } from './ndsc-workspaces/useNdscTeamAssets';
+import { NdscTeamAssetRunDialog } from './ndsc-workspaces/NdscTeamAssetRunDialog';
 import type { DesignSystemDetail, DesignSystemSummary, ProjectTemplate, Surface } from '../types';
 import styles from './DesignSystemsTab.module.css';
 import { workspaceAnalyticsDimensions } from '../analytics/workspace';
@@ -230,10 +233,13 @@ export function DesignSystemsTab({
   const workspaceIdentity = workspaceIdentityCacheKey(workspaceContext);
   // Personal and Team workspaces both have member-shared resources.
   // Only an exact workspace/member identity can expose this collection.
-  const hasSharedWorkspace = workspaceContextHasWorkspaceIdentity(workspaceContext);
+  const ndscAssets = useNdscTeamAssets('design_system', isActive);
+  const [ndscChoice, setNdscChoice] = useState<{ identity: string | null; asset: NdscTeamAsset }>();
+  const hasSharedWorkspace = !ndscAssets.selected && workspaceContextHasWorkspaceIdentity(workspaceContext);
+  const hasTeamScope = hasSharedWorkspace || ndscAssets.selected;
   useEffect(() => {
-    if (designSystemCollection === 'team' && !hasSharedWorkspace) setDesignSystemCollection('mine');
-  }, [designSystemCollection, hasSharedWorkspace]);
+    if (designSystemCollection === 'team' && !hasTeamScope) setDesignSystemCollection('mine');
+  }, [designSystemCollection, hasTeamScope]);
   // Ids of the caller's design systems shared into the team scope. The daemon is
   // the source of truth (it publishes them to the resource hub); we mirror the
   // list here so the "team" collection and the per-system share action stay in
@@ -290,9 +296,9 @@ export function DesignSystemsTab({
     () => systems.filter((system) => (
       isUserSystem(system) &&
       !system.teamSynced &&
-      !teamSharedIds.has(system.id)
+      (ndscAssets.selected || !teamSharedIds.has(system.id))
     )),
-    [systems, teamSharedIds],
+    [systems, teamSharedIds, ndscAssets.selected],
   );
 
   const userSearched = useMemo(
@@ -573,6 +579,15 @@ export function DesignSystemsTab({
   // rendering distinguishes the two cases (see the `syncToTeam` label above).
   async function handleShareToTeam(system: DesignSystemSummary) {
     if (sharingId) return;
+    if (ndscAssets.selected) {
+      setSharingId(system.id);
+      try {
+        if (await ndscAssets.mutate('share', system.id, system.title)) notifyAction('success', t('ds.actionDone'));
+      } catch (error) {
+        notifyAction('error', error instanceof Error ? error.message : t('dsManager.shareToTeamFailed'));
+      } finally { setSharingId(null); }
+      return;
+    }
     const context = workspaceContextRef.current;
     if (!context || !workspaceContextHasWorkspaceIdentity(context)) {
       notifyAction('error', t('dsManager.shareToTeamFailed'));
@@ -641,6 +656,15 @@ export function DesignSystemsTab({
   // button shows).
   async function handleUnshareFromTeam(system: DesignSystemSummary) {
     if (unsharingId) return;
+    if (ndscAssets.selected) {
+      setUnsharingId(system.id);
+      try {
+        if (await ndscAssets.mutate('unshare', system.id, system.title)) notifyAction('success', t('ds.actionDone'));
+      } catch (error) {
+        notifyAction('error', error instanceof Error ? error.message : t('dsManager.unshareFromTeamFailed'));
+      } finally { setUnsharingId(null); }
+      return;
+    }
     const context = workspaceContextRef.current;
     if (!context || !workspaceContextHasWorkspaceIdentity(context)) {
       notifyAction('error', t('dsManager.unshareFromTeamFailed'));
@@ -899,8 +923,8 @@ export function DesignSystemsTab({
 
   const scopeTabs = [
     { value: 'mine' as const, label: t('dsManager.yourSystems'), count: userSearched.length },
-    ...(hasSharedWorkspace
-      ? [{ value: 'team' as const, label: t('pluginsView.tab.team'), count: teamSearched.length }]
+    ...(hasTeamScope
+      ? [{ value: 'team' as const, label: t('pluginsView.tab.team'), count: ndscAssets.selected ? ndscAssets.assets.length : teamSearched.length }]
       : []),
     // #5517 ships three scopes only. The enterprise placeholder tab advertised a
     // surface that does not exist yet, so it leaves the row.
@@ -1138,10 +1162,21 @@ export function DesignSystemsTab({
         {renderPreview()}
       </section>
       </div>
+      {ndscChoice && ndscChoice.identity === ndscAssets.identity && <NdscTeamAssetRunDialog
+        key={ndscChoice.asset.assetId} asset={ndscChoice.asset} onClose={() => setNdscChoice(undefined)} />}
     </>
   );
 
   function renderSidebarList() {
+    if (ndscAssets.selected && designSystemCollection === 'team') {
+      if (ndscAssets.error) return <p role="alert">团队资产服务不可用。</p>;
+      if (ndscAssets.loading) return <p role="status">{t('designSystemPicker.loading')}</p>;
+      const assets = ndscAssets.assets.filter((asset) => asset.title.toLowerCase().includes(q));
+      return assets.length ? assets.map((asset) => <button type="button" key={asset.assetId} className={styles.item}
+        onClick={() => setNdscChoice({ identity: ndscAssets.identity, asset })}>
+        <span className={styles.itemMeta}>{asset.title}</span><Icon name="play" size={14} />
+      </button>) : <p>{t('dsManager.emptyMine')}</p>;
+    }
     if (designSystemCollection === 'enterprise') {
       return (
         <div className={styles.sidebarEmpty}>
@@ -1193,6 +1228,7 @@ export function DesignSystemsTab({
   }
 
   function renderPreview() {
+    if (ndscAssets.selected && designSystemCollection === 'team') return null;
     if (designSystemCollection === 'enterprise') {
       return (
         <ComingSoon
@@ -1220,11 +1256,11 @@ export function DesignSystemsTab({
           onDelete={deleteSystem}
           onSystemsRefresh={onSystemsRefresh}
           onActionFeedback={notifyAction}
-          onShareToTeam={handleShareToTeam}
-          isTeamShared={teamSharedIds.has(selectedSystem.id)}
+          onShareToTeam={!ndscAssets.selected || ndscAssets.available ? handleShareToTeam : undefined}
+          isTeamShared={ndscAssets.selected ? ndscAssets.bindings.has(selectedSystem.id) : teamSharedIds.has(selectedSystem.id)}
           sharing={sharingId === selectedSystem.id}
           onUnshareFromTeam={handleUnshareFromTeam}
-          canUnshareFromTeam={teamSharedMeta.get(selectedSystem.id)?.canUnshare === true}
+          canUnshareFromTeam={ndscAssets.selected ? ndscAssets.bindings.has(selectedSystem.id) : teamSharedMeta.get(selectedSystem.id)?.canUnshare === true}
           unsharing={unsharingId === selectedSystem.id}
         />
       );

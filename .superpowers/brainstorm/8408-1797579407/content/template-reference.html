@@ -1,0 +1,81 @@
+<style>
+.ref-demo{max-width:1120px;margin:auto;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.ref-demo .scene{background:#f5f5f3;color:#222322;border:1px solid #dededb;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:154px 1fr;font-size:13px;margin:20px 0 28px}
+.ref-demo .rail{padding:25px 12px;line-height:2.65}
+.ref-demo .rail div{padding:0 12px;margin-top:4px}
+.ref-demo .rail strong{display:block;margin:0 8px 21px;font-size:16px;letter-spacing:-.6px}
+.ref-demo .chosen{background:#e6e6e3;border-radius:9px;font-weight:600}
+.ref-demo .shelf{background:white;border-radius:14px;padding:24px;margin:6px;min-width:0}
+.ref-demo .shelf h3{color:#202221;font-size:20px;margin:0}
+.ref-demo .bar,.ref-demo .line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ref-demo .bar{margin:16px 0 20px;font-size:12px;color:#737575}
+.ref-demo .bar span,.ref-demo .tag{padding:5px 10px;border-radius:8px;background:#f3f4f4}
+.ref-demo .bar .black,.ref-demo .use{background:#212321;color:white}
+.ref-demo .end{margin-left:auto}
+.ref-demo .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ref-demo .cover{border-radius:10px;aspect-ratio:1.65;background:var(--ice);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ref-demo .paper{width:84%;height:76%;border-radius:4px;background:white;padding:5% 6%;box-shadow:0 6px 15px #132c5212;position:relative}
+.ref-demo .paper b{font-size:9px;color:#243042;display:block}
+.ref-demo .paper svg{width:100%;height:74%;margin-top:4%}
+.ref-demo .line{margin-top:10px;font-size:13px;font-weight:550}
+.ref-demo .use{font-size:12px;border-radius:8px;padding:5px 12px}
+.ref-demo .muted{color:#858789;font-size:12px}
+.ref-demo .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}
+.ref-demo .card{padding:18px;cursor:pointer}
+.ref-demo .desk{padding:28px 14px 14px;background:#f7f7f6;color:#292b2c;border-radius:12px;margin:17px 0;min-height:206px;display:flex;flex-direction:column;justify-content:flex-end}
+.ref-demo .composer{padding:16px;border-radius:16px;background:white;border:1px solid #e1e2e1;box-shadow:0 2px 7px #23242409;font-size:13px}
+.ref-demo .toolbar{display:flex;align-items:center;gap:10px;margin-top:32px}
+.ref-demo .send{background:#202322;color:white;width:26px;text-align:center;line-height:26px;border-radius:50%}
+.ref-demo .tag{display:inline-flex;align-items:center;gap:9px;font-size:12px}
+.ref-demo .attached{background:#edefeb;color:#344734}
+.ref-demo .foot{font-size:13px;margin:11px 0 0 7px}
+.ref-demo .note{font-size:14px;line-height:1.7;color:var(--text-secondary)}
+@media(max-width:840px){.ref-demo .pair,.ref-demo .scene{grid-template-columns:1fr}.ref-demo .rail,.ref-demo .tile:last-child{display:none}.ref-demo .tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+<div class="ref-demo">
+<h2>引用原型模板后，首页应该保留什么？</h2>
+<p class="subtitle">示例：已选工作目录「运营后台」，草稿写到一半，去模板库引用「销售分析看板」。</p>
+<div class="scene">
+<div class="rail"><strong>◩ Open Design</strong><div>⌂　首页</div><div>▱　全部项目</div><div class="chosen">⊞　原型模板</div><div>◉　设计体系</div><div>◇　插件</div></div>
+<div class="shelf">
+<h3>原型模板</h3>
+<div class="bar"><span class="black">全部</span><span>数据看板</span><span>列表管理</span><span>工作台</span><span class="end">⌕　搜索模板　　　</span> 最新发布 ⌄</div>
+<div class="tiles">
+<div class="tile">
+<div class="cover" style="--ice:#e0eafb"><div class="paper"><b>销售概览　 ·　 本月</b>
+<svg viewBox="0 0 160 58" preserveAspectRatio="none"><path d="M0 48L16 35L29 40L53 16L70 32L100 22L116 29L142 9L160 4V58H0" fill="#e3edff"/><path d="M0 48L16 35L29 40L53 16L70 32L100 22L116 29L142 9L160 4" stroke="#4679df" stroke-width="2" fill="none"/></svg></div></div>
+<div class="line">销售分析看板<span class="end use">引用</span></div></div><div class="tile">
+<div class="cover" style="--ice:#e6efea"><div class="paper"><b>全部客户　 1,286</b>
+<svg viewBox="0 0 160 58" preserveAspectRatio="none"><rect y="3" width="160" height="10" fill="#f4f7f6"/><rect x="6" y="6" width="42" height="4" rx="2" fill="#bdcac9"/><rect x="120" y="5" width="29" height="6" rx="3" fill="#8bceae"/><rect y="16" width="160" height="10" fill="#f4f7f6"/><rect x="6" y="19" width="42" height="4" rx="2" fill="#bdcac9"/><rect x="120" y="18" width="29" height="6" rx="3" fill="#8bceae"/><rect y="29" width="160" height="10" fill="#f4f7f6"/><rect x="6" y="32" width="42" height="4" rx="2" fill="#bdcac9"/><rect x="120" y="31" width="29" height="6" rx="3" fill="#8bceae"/><rect y="42" width="160" height="10" fill="#f4f7f6"/><rect x="6" y="45" width="42" height="4" rx="2" fill="#bdcac9"/><rect x="120" y="44" width="29" height="6" rx="3" fill="#8bceae"/></svg></div></div>
+<div class="line">客户管理列表<span class="end use">引用</span></div></div><div class="tile">
+<div class="cover" style="--ice:#f5e9de"><div class="paper"><b>工单处理中心</b>
+<svg viewBox="0 0 160 58" preserveAspectRatio="none"><rect x="0" width="49" height="58" rx="3" fill="#f8f5ef"/><rect x="5" y="6" width="24" height="5" rx="2" fill="#efab73"/><rect x="5" y="19" width="39" height="14" rx="2" fill="white"/><rect x="5" y="37" width="39" height="14" rx="2" fill="white"/><rect x="55" width="49" height="58" rx="3" fill="#f8f5ef"/><rect x="60" y="6" width="24" height="5" rx="2" fill="#efab73"/><rect x="60" y="19" width="39" height="14" rx="2" fill="white"/><rect x="60" y="37" width="39" height="14" rx="2" fill="white"/><rect x="110" width="49" height="58" rx="3" fill="#f8f5ef"/><rect x="115" y="6" width="24" height="5" rx="2" fill="#efab73"/><rect x="115" y="19" width="39" height="14" rx="2" fill="white"/><rect x="115" y="37" width="39" height="14" rx="2" fill="white"/></svg></div></div>
+<div class="line">工单工作台<span class="end use">引用</span></div></div>
+</div>
+</div></div>
+<h3>点击「引用」 → 模板准备完成 → 回到首页</h3>
+<div class="pair">
+<div class="card" data-choice="keep" onclick="toggleSelect(this)">
+<h3>A　模板单独显示（推荐）</h3>
+<div class="desk">
+<div class="composer">
+<div style="margin-bottom:13px"><span class="tag attached">⊞　模板 · 销售分析看板　×</span></div>
+把首页改成按区域展示销售趋势
+<div class="toolbar">＋　设计 ⌄ <span class="end muted">Agent ⌄</span><span class="send">↑</span></div>
+</div>
+<div class="foot">▱　运营后台　⌄</div>
+</div>
+<div class="note">保留工作目录和草稿。模板作为额外参考，可单独移除，不改变产出位置。</div></div><div class="card" data-choice="replace" onclick="toggleSelect(this)">
+<h3>B　沿用现有单选位置</h3>
+<div class="desk">
+<div class="composer">
+
+把首页改成按区域展示销售趋势
+<div class="toolbar">＋　设计 ⌄ <span class="end muted">Agent ⌄</span><span class="send">↑</span></div>
+</div>
+<div class="foot">⌘　销售分析看板　×</div>
+</div>
+<div class="note">有工作目录时先确认替换。确认后只关联模板，原工作目录不再选中。</div></div>
+</div>
+<p class="subtitle" style="margin-top:22px">交互示意 · 卡片内容为示例。点击下方 A / B 方案可标记偏好，不会下载模板或发送消息。</p>
+</div>

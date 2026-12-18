@@ -46,6 +46,7 @@ import { NdscTeamSyncAction } from './ndsc-workspaces/NdscTeamSyncAction';
 import { NdscTeamDownloadAction } from './ndsc-workspaces/NdscTeamDownloadAction';
 import { NdscTeamSyncStatus } from './ndsc-workspaces/NdscTeamSyncStatus';
 import { NdscTeamCardCover } from './ndsc-workspaces/NdscTeamCardCover';
+import { useNdscCoverNavigation } from './ndsc-workspaces/useNdscCoverNavigation';
 import { useI18n } from '../i18n';
 import { isDesignSystemProject } from './design-system-project';
 import type { SharedProjectPredicate } from '../collab/all-projects-list';
@@ -2139,6 +2140,7 @@ function VerifiedHtmlCoverFrame({
   initial: string;
   diagnostic: string;
 }) {
+  const coverNavigation = useNdscCoverNavigation(src);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   // The iframe document load is deferred until the card is near the viewport
@@ -2161,7 +2163,7 @@ function VerifiedHtmlCoverFrame({
   return (
     <iframe
       className="recent-projects__thumb-iframe"
-      src={mutedMotionCoverUrl(src)}
+      src={mutedMotionCoverUrl(coverNavigation)}
       title=""
       loading="lazy"
       sandbox="allow-scripts"

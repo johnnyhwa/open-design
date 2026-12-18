@@ -1,4 +1,7 @@
+import type { NdscAssetRef } from './ndsc-team-assets.js';
+
 export interface RunContextSelection {
+  ndscTeamAssets?: NdscAssetRef[];
   skillIds?: string[];
   pluginIds?: string[];
   mcpServerIds?: string[];

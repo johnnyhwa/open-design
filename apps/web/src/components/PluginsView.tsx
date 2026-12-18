@@ -1,5 +1,7 @@
 import { readCachedVisiblePlugins } from '../state/projects';
 import { usePageNavigationReady } from '../observability/navigation-timing';
+import { useNdscTeamAssets } from './ndsc-workspaces/useNdscTeamAssets';
+import { NdscTeamAssetRunDialog } from './ndsc-workspaces/NdscTeamAssetRunDialog';
 import {
   useCallback,
   useEffect,
@@ -19,6 +21,7 @@ import {
   workspaceContextHasWorkspaceIdentity,
   type ApplyResult,
   type InstalledPluginRecord,
+  type NdscTeamAsset,
   type PluginSourceKind,
   type SkillSummary,
   type WorkspaceCollabContext,
@@ -949,6 +952,7 @@ function localizeSkillCardCopy(
 
 type MarketCardAction =
   | { kind: 'try'; record: InstalledPluginRecord }
+  | { kind: 'use-ndsc'; asset: NdscTeamAsset }
   | { kind: 'install'; plugin: AvailableMarketplacePlugin }
   // A skill's row action. Skills are not installed — using one hands the
   // composer a preselected skill, the same way the home skill picker does.
@@ -1059,7 +1063,11 @@ export function ExtensionsMarketplace({
   const myMemberId = workspaceContext?.workspaceMemberId ?? null;
   // Shared resources belong to a verified workspace, including Personal.
   // Plan and workspace type do not replace the server's member permissions.
-  const hasSharedWorkspace = workspaceContextHasWorkspaceIdentity(workspaceContext);
+  const [mode, setMode] = useState<MarketMode>('plugins');
+  const ndscAssets = useNdscTeamAssets(mode === 'plugins' ? 'plugin' : 'skill', isActive);
+  const [ndscChoice, setNdscChoice] = useState<{ identity: string | null; asset: NdscTeamAsset }>();
+  const hasSharedWorkspace = !ndscAssets.selected && workspaceContextHasWorkspaceIdentity(workspaceContext);
+  const hasTeamScope = hasSharedWorkspace || ndscAssets.selected;
   const pageViewFiredRef = useRef(false);
   useEffect(() => {
     if (!isActive) return;
@@ -1068,7 +1076,6 @@ export function ExtensionsMarketplace({
     trackPageView(analytics.track, { page_name: 'plugins' });
   }, [analytics.track, isActive]);
 
-  const [mode, setMode] = useState<MarketMode>('plugins');
   // #5517 lands on the official catalog first — a new workspace's personal
   // scope is empty, and the official list is the marketplace's front door.
   const [scope, setScope] = useState<MarketScope>('official');
@@ -1111,8 +1118,8 @@ export function ExtensionsMarketplace({
     });
   }
   useEffect(() => {
-    if (scope === 'team' && !hasSharedWorkspace) setScope('official');
-  }, [scope, hasSharedWorkspace]);
+    if (scope === 'team' && !hasTeamScope) setScope('official');
+  }, [scope, hasTeamScope]);
   const [query, setQuery] = useState('');
   // Selected category chip (`null` = 全部). Slugs come from the cards in scope.
   const [category, setCategory] = useState<string | null>(null);
@@ -1627,6 +1634,19 @@ export function ExtensionsMarketplace({
 
   async function shareResource(kind: MarketMode, id: string, title: string) {
     if (sharingId || unsharingId) return;
+    if (ndscAssets.selected) {
+      const wasShared = ndscAssets.bindings.has(id);
+      setSharingId(id);
+      setMenuId(null);
+      try {
+        if (await ndscAssets.mutate('share', id, title)) {
+          setToast({ message: t(wasShared ? 'pluginsView.syncSuccess' : 'pluginsView.shareSuccess', { title }), tone: 'success' });
+        }
+      } catch (error) {
+        setToast({ message: error instanceof Error ? error.message : t('pluginsView.shareFailed', { title }), tone: 'error' });
+      } finally { setSharingId(null); }
+      return;
+    }
     const context = emContextRef.current;
     if (!context || !workspaceContextHasWorkspaceIdentity(context)) {
       setToast({ message: t('pluginsView.shareUnavailable', { title }), tone: 'error' });
@@ -1695,6 +1715,16 @@ export function ExtensionsMarketplace({
 
   async function unshareResource(kind: MarketMode, id: string, title: string) {
     if (sharingId || unsharingId) return;
+    if (ndscAssets.selected) {
+      setUnsharingId(id);
+      setMenuId(null);
+      try {
+        if (await ndscAssets.mutate('unshare', id, title)) setToast({ message: t('pluginsView.unshareSuccess', { title }), tone: 'success' });
+      } catch (error) {
+        setToast({ message: error instanceof Error ? error.message : t('pluginsView.unshareFailed', { title }), tone: 'error' });
+      } finally { setUnsharingId(null); }
+      return;
+    }
     const context = emContextRef.current;
     if (!context || !workspaceContextHasWorkspaceIdentity(context)) {
       setToast({ message: t('pluginsView.unshareUnavailable', { title }), tone: 'error' });
@@ -1827,15 +1857,20 @@ export function ExtensionsMarketplace({
   }
 
   const cards = useMemo<MarketCard[]>(() => {
+    if (ndscAssets.selected && scope === 'team') return ndscAssets.assets.map((asset) => ({
+      id: asset.assetId, title: asset.title, description: asset.publisherName, accent: marketAccent(asset.assetId),
+      action: { kind: 'use-ndsc', asset }, detail: null, share: null, unshare: null, uninstall: null, stats: null,
+      category: null, isShared: true,
+    }));
     // Catalog rows are display data, never an authority witness. Keep the last
     // response in memory for its own identity, but do not render it during an
     // account/workspace transition before the successor read commits.
     if (loadedMarketplaceIdentity !== marketplaceIdentity) return [];
-    if (scope !== 'official' && loadedSharedIdentity !== marketplaceIdentity) return [];
+    if (!ndscAssets.selected && scope !== 'official' && loadedSharedIdentity !== marketplaceIdentity) return [];
     const pluginRecordCard = (record: InstalledPluginRecord, personal: boolean): MarketCard => {
       const title = localizePluginTitle(locale, record);
-      const shared = sharedPluginIds.has(record.id);
-      const canUnshare = sharedPluginMeta.get(record.id)?.canUnshare === true;
+      const shared = ndscAssets.selected ? ndscAssets.bindings.has(record.id) : sharedPluginIds.has(record.id);
+      const canUnshare = ndscAssets.selected ? shared : sharedPluginMeta.get(record.id)?.canUnshare === true;
       return {
         id: record.id,
         title,
@@ -1849,7 +1884,7 @@ export function ExtensionsMarketplace({
         // once shared — the same "who may manage this" gate `unshare` already
         // uses — so a plain member who merely has the plugin installed can't
         // overwrite the real owner's shared copy.
-        share: personal && (!shared || canUnshare) ? { kind: 'plugins', id: record.id } : null,
+        share: personal && (!ndscAssets.selected || ndscAssets.available) && (!shared || canUnshare) ? { kind: 'plugins', id: record.id } : null,
         unshare: shared && canUnshare ? { kind: 'plugins', id: record.id } : null,
         uninstall:
           record.sourceKind === 'bundled' ? null : { kind: 'plugins', id: record.id },
@@ -1860,8 +1895,8 @@ export function ExtensionsMarketplace({
     };
     const skillCard = (skill: SkillSummary, personal: boolean): MarketCard => {
       const { title, description } = localizeSkillCardCopy(locale, skill);
-      const shared = sharedSkillIds.has(skill.id);
-      const canUnshare = sharedSkillMeta.get(skill.id)?.canUnshare === true;
+      const shared = ndscAssets.selected ? ndscAssets.bindings.has(skill.id) : sharedSkillIds.has(skill.id);
+      const canUnshare = ndscAssets.selected ? shared : sharedSkillMeta.get(skill.id)?.canUnshare === true;
       return {
         id: skill.id,
         title,
@@ -1875,7 +1910,7 @@ export function ExtensionsMarketplace({
         // See the plugin card builder above: keep sharing live post-share
         // (relabeled "sync") for whoever may manage it, so a skill owner can
         // push local edits without unshare-then-reshare.
-        share: personal && (!shared || canUnshare) ? { kind: 'skills', id: skill.id } : null,
+        share: personal && (!ndscAssets.selected || ndscAssets.available) && (!shared || canUnshare) ? { kind: 'skills', id: skill.id } : null,
         unshare: shared && canUnshare ? { kind: 'skills', id: skill.id } : null,
         uninstall: skill.source === 'user' ? { kind: 'skills', id: skill.id } : null,
         stats: null,
@@ -1893,6 +1928,7 @@ export function ExtensionsMarketplace({
           .filter(
             (record) =>
               !sharedPluginIds.has(record.id) ||
+              ndscAssets.selected ||
               sharedResourceIsMine(sharedPluginMeta.get(record.id), myMemberId),
           )
           .map((record) => pluginRecordCard(record, true));
@@ -1959,6 +1995,7 @@ export function ExtensionsMarketplace({
         .filter(
           (skill) =>
             !sharedSkillIds.has(skill.id) ||
+            ndscAssets.selected ||
             sharedResourceIsMine(sharedSkillMeta.get(skill.id), myMemberId),
         )
         .map((skill) => skillCard(skill, true));
@@ -2005,6 +2042,10 @@ export function ExtensionsMarketplace({
     loadedMarketplaceIdentity,
     marketplaceIdentity,
     loadedSharedIdentity,
+    ndscAssets.selected,
+    ndscAssets.available,
+    ndscAssets.assets,
+    ndscAssets.bindings,
   ]);
 
   // Category chips are built from the cards actually in this scope, so the row
@@ -2089,6 +2130,9 @@ export function ExtensionsMarketplace({
 
   return (
     <section className="plugin-marketplace" aria-labelledby="plugin-marketplace-title">
+      {ndscAssets.selected && scope !== 'official' && ndscAssets.error && <p role="alert">团队资产服务不可用。</p>}
+      {ndscChoice && ndscChoice.identity === ndscAssets.identity && <NdscTeamAssetRunDialog
+        key={ndscChoice.asset.assetId} asset={ndscChoice.asset} onClose={() => setNdscChoice(undefined)} />}
       <header className="plugin-marketplace__hero">
         <div>
           {/* #5517: a bare 扩展 heading — no lede paragraph. */}
@@ -2142,7 +2186,7 @@ export function ExtensionsMarketplace({
 
       <div className="plugin-marketplace__filter-block">
         <div className="plugin-marketplace__filters" aria-label={t('pluginsView.marketplaceSourceFiltersAria')}>
-          {MARKET_SCOPES.filter((item) => item.id !== 'team' || hasSharedWorkspace).map((item) => (
+          {MARKET_SCOPES.filter((item) => item.id !== 'team' || hasTeamScope).map((item) => (
             <button
               key={item.id}
               type="button"
@@ -2276,7 +2320,11 @@ export function ExtensionsMarketplace({
                       ) : null}
                     </span>
 
-                    {card.action.kind === 'try' && onUsePlugin ? (
+                    {card.action.kind === 'use-ndsc' ? (
+                      <button type="button" className="plugin-marketplace__row-action" onClick={() => {
+                        if (card.action.kind === 'use-ndsc') setNdscChoice({ identity: ndscAssets.identity, asset: card.action.asset });
+                      }}>使用</button>
+                    ) : card.action.kind === 'try' && onUsePlugin ? (
                       <button
                         type="button"
                         className="plugin-marketplace__row-action"

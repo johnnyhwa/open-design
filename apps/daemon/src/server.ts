@@ -924,6 +924,10 @@ import { createNdscMirrorAuthority } from './integrations/ndsc-team-projects/mir
 import { createMirrorComments } from './integrations/ndsc-team-projects/mirror-comments.js';
 import { registerNdscMirrorRoutes } from './integrations/ndsc-team-projects/mirror-routes.js';
 import { registerNdscSnapshotRoutes } from './integrations/ndsc-team-projects/routes.js';
+import { createNdscTeamAssets } from './integrations/ndsc-team-assets/routes.js';
+import { ndscPersonalAssetSource } from './integrations/ndsc-team-assets/sources.js';
+import { NdscTeamAssetError } from './integrations/ndsc-team-assets/errors.js';
+import { createNdscTeamAssetResolver } from './integrations/ndsc-team-assets/resolve.js';
 import { createNdscSnapshotDownload } from './integrations/ndsc-team-projects/download.js';
 import { ndscProjectVersionGuard } from './integrations/ndsc-team-projects/version-guard.js';
 import type { SnapshotHistoryLookups } from './integrations/ndsc-team-projects/timeline.js';
@@ -5683,6 +5687,44 @@ export async function startServer({
     syncLocal: createNdscSnapshotDownload({ ...ndscSnapshotInstall,
       replacement: { backupRoot: path.join(RUNTIME_DATA_DIR, 'ndsc-team-snapshots', 'local-backups'), begin: ndscSnapshotPublisher.beginLocalUpdate } }),
     isLocal: (request) => isLocalNdscRequest(request, resolvedPort),
+  });
+  const ndscTeamAssets = createNdscTeamAssets({
+    dataRoot: RUNTIME_DATA_DIR, workspaces: ndscWorkspaces,
+    isLocal: (request) => isLocalNdscRequest(request, resolvedPort),
+    source: ndscPersonalAssetSource({
+      roots: { skill: USER_SKILLS_DIR, design_system: USER_DESIGN_SYSTEMS_DIR, plugin: PLUGIN_REGISTRY_ROOTS.userPluginsRoot },
+      binding: (kind, id) => getWorkspaceResourceByResourceId(db, kind, id),
+      async readMemberships() {
+        const directory = await fetchFreshMutationWorkspaceDirectory();
+        if (!directory.ok) {
+          if (directory.reason === 'unauthorized') return [];
+          throw new NdscTeamAssetError(503, 'The source workspace membership could not be verified.');
+        }
+        return directory.items;
+      },
+      async lookup(kind, id, scope) {
+        if (kind === 'plugin') {
+          const plugin = getInstalledPlugin(db, id);
+          return plugin?.fsPath ? { path: plugin.fsPath, allowed: plugin.sourceKind !== 'bundled' } : null;
+        }
+        if (kind === 'skill') {
+          const skill = findSkillById(await listAllSkills(scope ?? { workspaceId: null }), id);
+          return skill ? { path: skill.dir, allowed: skill.source === 'user' && !skill.teamSynced } : null;
+        }
+        const slug = stripPrefixAndValidateId(id, 'user:');
+        return slug ? { path: path.join(USER_DESIGN_SYSTEMS_DIR, slug), allowed: id.startsWith('user:') } : null;
+      },
+    }),
+    prepareSource: async (kind, id) => {
+      if (kind === 'design_system') {
+        await syncUserDesignSystemAssetsFromWorkspace(db, id);
+        await listUserDesignSystemFiles(USER_DESIGN_SYSTEMS_DIR, id);
+      }
+    },
+  });
+  ndscTeamAssets.register(app);
+  const resolveNdscTeamAssets = createNdscTeamAssetResolver({
+    dataRoot: RUNTIME_DATA_DIR, workspaces: ndscWorkspaces, assets: ndscTeamAssets, binding: ndscProjectAuthority.binding,
   });
   const collabSyncRoutes = registerCollabSyncRoutes(app, {
     collab,
@@ -10691,6 +10733,7 @@ export async function startServer({
     platformHintSignal,
     devicePlatformSignal = null,
     frozenSkillPackage,
+    ndscResolvedRunAssets,
   }) => {
     const project =
       typeof projectId === 'string' && projectId
@@ -10808,7 +10851,10 @@ export async function startServer({
     // blocks are skipped for these runs. Step 6 of the skill (replace with
     // the user's own content) is where brand application belongs.
     const isWebCloneRun = metadata?.intent === 'web-clone';
-    const designSystemSelection = isWebCloneRun
+    const ndscDesignSystem = ndscResolvedRunAssets?.designSystem;
+    const designSystemSelection = ndscDesignSystem
+      ? { id: ndscDesignSystem.id, source: 'request' as const }
+      : isWebCloneRun
       ? { id: null, source: 'none' }
       : resolveEffectiveDesignSystemSelection({
           requestDesignSystemId: designSystemId,
@@ -10978,7 +11024,8 @@ export async function startServer({
           for (const craft of getSnapshotContextCraft(snap)) {
             if (!skillCraftRequires.includes(craft)) skillCraftRequires.push(craft);
           }
-          const plugin = getInstalledPlugin(db, snap.pluginId);
+          const teamPlugin = ndscResolvedRunAssets?.plugin;
+          const plugin = teamPlugin?.id === snap.pluginId ? teamPlugin : getInstalledPlugin(db, snap.pluginId);
           if (plugin) {
             const { loadPluginLocalSkill } = await import('./plugins/local-skill.js');
             const local = await loadPluginLocalSkill(plugin);
@@ -10987,6 +11034,11 @@ export async function startServer({
               skillName = local.name;
               activeSkillDir = local.dir;
               registerSkillDir(local.dir);
+            } else if (teamPlugin?.id === snap.pluginId && fs.existsSync(path.join(plugin.fsPath, 'SKILL.md'))) {
+              const raw = await fs.promises.readFile(path.join(plugin.fsPath, 'SKILL.md'), 'utf8');
+              skillBody = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '') + composedSkillBlocks;
+              skillName = plugin.title;
+              registerSkillDir(plugin.fsPath);
             } else {
               // The plugin references a shared global skill by id
               // (`od.context.skills[{ ref: '<skill-id>' }]`) instead of
@@ -11094,7 +11146,15 @@ export async function startServer({
     let designSystemCraftExemptions = [];
     let activeDesignSystemId = null;
     let designSystemDigest = null;
-    if (effectiveDesignSystemId) {
+    if (ndscDesignSystem) {
+      designSystemTitle = ndscDesignSystem.title;
+      designSystemBody = ndscDesignSystem.body;
+      designSystemTokensCss = ndscDesignSystem.tokens;
+      activeDesignSystemId = ndscDesignSystem.id;
+      designSystemDigest = digestDesignSystemContext({
+        id: ndscDesignSystem.id, title: designSystemTitle, body: designSystemBody, tokensCss: designSystemTokensCss,
+      });
+    } else if (effectiveDesignSystemId) {
       const designSystemListOptions = designSystemWorkspaceId
         ? {
             workspaceId: designSystemWorkspaceId,
@@ -11834,6 +11894,7 @@ export async function startServer({
       skillId,
       skillIds,
       designSystemId,
+      ndscResolvedRunAssets,
       sessionMode,
       attachments = [],
       commentAttachments = [],
@@ -12383,16 +12444,22 @@ export async function startServer({
         mediaHintSignal: intentSignals.media,
         platformHintSignal: intentSignals.platform,
         frozenSkillPackage: undefined,
+        ndscResolvedRunAssets,
       });
     const {
       prompt: daemonSystemPrompt,
-      activeSkillDirs,
       critiqueShouldRun,
       designSystemSelection,
       promptTelemetryParts,
       stableSectionInputs,
       odNextStableContextPrompt,
     } = promptContext;
+    const activeSkillDirs = [...promptContext.activeSkillDirs,
+      ...(ndscResolvedRunAssets?.skills.map((skill) => skill.directory) ?? [])];
+    const ndscAssetPrompt = [
+      ...(ndscResolvedRunAssets?.skills.map((skill) =>
+        `## ${skill.title}\n\nSkill directory: .od-skills/${skillCwdAliasSegment(skill.directory)}/\n\n${skill.body}`) ?? []),
+    ].filter(Boolean).join('\n\n');
 
     run.designSystemId = designSystemSelection?.id ?? null;
     run.designSystemRequestedId = designSystemSelection?.requestedId ?? null;
@@ -13117,8 +13184,8 @@ export async function startServer({
     // previous behavior); non-resume agents have isResuming === false and so
     // always send the full block.
     const stableInstructionFingerprint = (strategyTaskAtStart
-      ? [daemonSystemPrompt, odNextStableContextPrompt, runtimeToolPrompt, systemPrompt]
-      : [daemonSystemPrompt, runtimeToolPrompt, systemPrompt])
+      ? [daemonSystemPrompt, odNextStableContextPrompt, runtimeToolPrompt, systemPrompt, ndscAssetPrompt]
+      : [daemonSystemPrompt, runtimeToolPrompt, systemPrompt, ndscAssetPrompt])
       .map((part) => (typeof part === 'string' ? part.trim() : ''))
       .join('\n\n---\n\n');
     const currentStableHash = hashStableInstructions(stableInstructionFingerprint);
@@ -13327,6 +13394,7 @@ export async function startServer({
         hostProtocol.doneMarker,
         hostProtocol.nextSteps,
         hostProtocol.artifactFocus,
+        ndscAssetPrompt,
         includeStableForPayload ? systemPrompt : '',
       ]
         .map((part) => (typeof part === 'string' ? part.trim() : ''))
@@ -18371,6 +18439,7 @@ export async function startServer({
   registerRunRoutes(app, {
     db,
     ndscProjectAuthority,
+    resolveNdscTeamAssets,
     design,
     runNotices,
     resources: { listAllSkillLikeEntries },

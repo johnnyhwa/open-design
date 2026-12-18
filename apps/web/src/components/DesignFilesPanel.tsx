@@ -40,6 +40,7 @@ import { BuildPreviewToggle } from './design-files/BuildPreviewToggle';
 import { DesignFilesBuildingState } from './design-files/DesignFilesBuildingState';
 import { selectBuildPreviewHtmlEntry } from './auto-open-file';
 import type { RunProgressStep } from '../runtime/run-progress';
+import { buildNdscDesignFileThumbnail, useNdscDesignThumbnailScope } from './ndsc-workspaces/design-file-thumbnail';
 
 type TranslateFn = (key: keyof Dict, vars?: Record<string, string | number>) => string;
 
@@ -2069,11 +2070,12 @@ function HtmlCardThumbnail({
   } = useProjectCollabContext();
   const tooLargeForThumbnail = file.size > HTML_THUMBNAIL_INLINE_MAX_BYTES;
   const url = projectFileUrl(projectId, file.name, workspaceContext);
+  const ndscScope = useNdscDesignThumbnailScope(!workspaceContext);
   const authorizationScopeKey = workspaceContextLoading
     ? null
     : workspaceContext
       ? `workspace:${workspaceIdentityCacheKey(workspaceContext)}`
-      : 'local';
+      : ndscScope ? `ndsc:${ndscScope}` : 'local';
   const refreshKey = htmlSourceSnapshotRefreshKey(file, filesRefreshKey);
   const thumbnailIdentity = authorizationScopeKey
     ? {
@@ -2088,8 +2090,8 @@ function HtmlCardThumbnail({
     baseDirForFile(file.name),
     workspaceContext,
   );
-  const [srcDoc, setSrcDoc] = useState<string | null>(() => {
-    if (!thumbnailIdentity) return null;
+  const [thumbnail, setThumbnail] = useState<{ srcDoc: string; scopeKey: string } | null>(() => {
+    if (!thumbnailIdentity || ndscScope) return null;
     const source =
       getHtmlSourceSnapshot(
         thumbnailIdentity.authorizationScopeKey,
@@ -2100,8 +2102,12 @@ function HtmlCardThumbnail({
       ?? getHtmlThumbnailSource(thumbnailIdentity);
     // A thumbnail never owns playback. Only marked motion videos wait for a
     // host grant, which this static card intentionally never provides.
-    return source === null ? null : buildSrcdoc(source, { baseHref, motionPreview: true });
+    return source === null ? null : {
+      srcDoc: buildSrcdoc(source, { baseHref, motionPreview: true }),
+      scopeKey: thumbnailIdentity.authorizationScopeKey,
+    };
   });
+  const srcDoc = thumbnail?.scopeKey === authorizationScopeKey ? thumbnail.srcDoc : null;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState<number | null>(null);
 
@@ -2136,8 +2142,9 @@ function HtmlCardThumbnail({
   }, [nearViewport]);
 
   useEffect(() => {
-    setSrcDoc(null);
+    setThumbnail(null);
     if (tooLargeForThumbnail || !thumbnailIdentity) return;
+    const scopeKey = thumbnailIdentity.authorizationScopeKey;
     const cachedSource =
       getHtmlSourceSnapshot(
         thumbnailIdentity.authorizationScopeKey,
@@ -2146,8 +2153,8 @@ function HtmlCardThumbnail({
         thumbnailIdentity.refreshKey,
       )?.source
       ?? getHtmlThumbnailSource(thumbnailIdentity);
-    if (cachedSource !== null) {
-      setSrcDoc(buildSrcdoc(cachedSource, { baseHref, motionPreview: true }));
+    if (cachedSource !== null && !ndscScope) {
+      setThumbnail({ scopeKey, srcDoc: buildSrcdoc(cachedSource, { baseHref, motionPreview: true }) });
       return;
     }
     // Only an actual network load waits for viewport proximity (cached
@@ -2156,7 +2163,7 @@ function HtmlCardThumbnail({
     if (!nearViewport) return;
     let cancelled = false;
     const abandonSlot = acquireHtmlThumbnailFetchSlot((release) => {
-      void loadHtmlThumbnailSource(
+      const source = cachedSource !== null ? Promise.resolve(cachedSource) : loadHtmlThumbnailSource(
         thumbnailIdentity,
         async () => {
           const response = await fetch(
@@ -2165,13 +2172,15 @@ function HtmlCardThumbnail({
           );
           return response?.ok ? response.text() : null;
         },
-      ).then((html) => {
-          if (cancelled || html === null) return;
-          const nextSrcDoc = buildSrcdoc(html, { baseHref, motionPreview: true });
-          if (!cancelled) setSrcDoc(nextSrcDoc);
+      );
+      const rendered = ndscScope
+        ? buildNdscDesignFileThumbnail(projectId, file.name, source)
+        : source.then((html) => html === null ? null : buildSrcdoc(html, { baseHref, motionPreview: true }));
+      void rendered.then((nextSrcDoc) => {
+          if (!cancelled && nextSrcDoc !== null) setThumbnail({ scopeKey, srcDoc: nextSrcDoc });
         })
         .catch(() => {
-          if (!cancelled) setSrcDoc(null);
+          if (!cancelled) setThumbnail(null);
         })
         // Success and failure both pass through here exactly once per
         // started fetch — the ONLY place a started fetch's slot is freed.
@@ -2187,7 +2196,10 @@ function HtmlCardThumbnail({
   }, [
     authorizationScopeKey,
     baseHref,
+    file.name,
+    ndscScope,
     nearViewport,
+    projectId,
     refreshKey,
     tooLargeForThumbnail,
     url,
