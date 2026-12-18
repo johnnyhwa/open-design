@@ -1,0 +1,87 @@
+docs/superpowers/specs/2026-12-18-easydesign-ndsc-desktop-release-design.md
+  807d65ddd5468825 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "62c6da9271f76a5aee5756584205e84f98ebe18a",
+  "prompts": {
+    "807d65ddd5468825": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28857-53ba-7c63-a509-3c6b75c0665a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 119,
+      "total_deletions": 0,
+      "accepted_lines": 119,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "docs/superpowers/specs/2026-12-18-easydesign-ndsc-desktop-release-design.md": {
+          "additions": 119,
+          "accepted_lines": 119
+        }
+      }
+    },
+    "90a1b1b86653a2f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28862-3951-71f3-9e3d-8d594fcf81b4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 260,
+      "total_deletions": 41,
+      "accepted_lines": 253,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/home-hero/plugin-authoring.ts": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/web/src/styles/home/home-hero.css": {
+          "additions": 4,
+          "deletions": 1,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/HomeView.tsx": {
+          "additions": 29,
+          "deletions": 8,
+          "accepted_lines": 29
+        },
+        "apps/web/src/components/PluginsView.tsx": {
+          "additions": 9,
+          "deletions": 3,
+          "accepted_lines": 9
+        },
+        "apps/web/src/providers/daemon.ts": {
+          "additions": 4,
+          "deletions": 1,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 4,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamSkill.ts": {
+          "additions": 37,
+          "accepted_lines": 37
+        },
+        "apps/web/tests/ndsc-workspaces/team-skill-try.test.tsx": {
+          "additions": 141,
+          "deletions": 7,
+          "accepted_lines": 134
+        },
+        "apps/web/src/components/HomeHero.tsx": {
+          "additions": 29,
+          "deletions": 20,
+          "accepted_lines": 29
+        }
+      }
+    }
+  }
+}
