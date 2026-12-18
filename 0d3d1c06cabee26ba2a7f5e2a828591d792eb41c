@@ -1,0 +1,208 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "0d3d1c06cabee26ba2a7f5e2a828591d792eb41c",
+  "prompts": {
+    "29c5a796f193e736": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28816-670c-70a0-8398-a738b0b9b0e3",
+        "model": "deepseek-flash"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 24813,
+      "total_deletions": 0,
+      "accepted_lines": 0,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "ndsc-prototype/assets/moment-zh-cn.js": {
+          "additions": 131
+        },
+        "ndsc-prototype/assets/ndsc-components.css": {
+          "additions": 1066
+        },
+        "ndsc-prototype/assets/topbar.umd.js": {
+          "additions": 1
+        },
+        "ndsc-prototype/assets/tailwind.js": {
+          "additions": 83
+        },
+        "ndsc-prototype/assets/vue-demi.js": {
+          "additions": 113
+        },
+        "ndsc-prototype/assets/topbar.css": {
+          "additions": 1
+        },
+        "ndsc-prototype/prototype.html": {
+          "additions": 136
+        },
+        "ndsc-prototype/assets/ndsc-components.manifest.json": {
+          "additions": 97
+        },
+        "ndsc-prototype/assets/vue.global.js": {
+          "additions": 11
+        },
+        "ndsc-prototype/assets/ndsc-antd-vue2.css": {
+          "additions": 23008
+        },
+        "ndsc-prototype/assets/topbar-bootstrap.js": {
+          "additions": 65
+        },
+        "ndsc-prototype/assets/ndsc-components.js": {
+          "additions": 101
+        }
+      }
+    },
+    "accf7f0b8da4d810": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28810-8a7c-74f2-a881-c6ddcc81dc98",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 151,
+      "total_deletions": 0,
+      "accepted_lines": 151,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        ".superpowers/brainstorm/8408-1797579407/content/prompt-only.html": {
+          "additions": 67,
+          "accepted_lines": 67
+        },
+        ".superpowers/brainstorm/8408-1797579407/content/template-reference.html": {
+          "additions": 81,
+          "accepted_lines": 81
+        },
+        ".superpowers/brainstorm/8408-1797579407/content/waiting-for-design-confirmation.html": {
+          "additions": 3,
+          "accepted_lines": 3
+        }
+      }
+    },
+    "d627a75a6fc589ff": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a287b1-58e9-7bb3-93bf-b7b354645f91",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 1548,
+      "total_deletions": 81,
+      "accepted_lines": 1363,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "packages/contracts/src/api/context.ts": {
+          "additions": 3,
+          "accepted_lines": 3
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/routes.ts": {
+          "additions": 201,
+          "deletions": 5,
+          "accepted_lines": 196
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamAssets.ts": {
+          "additions": 103,
+          "deletions": 1,
+          "accepted_lines": 102
+        },
+        "apps/daemon/tests/ndsc-team-assets/cli.test.ts": {
+          "additions": 22,
+          "accepted_lines": 22
+        },
+        "apps/daemon/src/cli.ts": {
+          "additions": 6,
+          "deletions": 1,
+          "accepted_lines": 6
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/sources.ts": {
+          "additions": 53,
+          "deletions": 4,
+          "accepted_lines": 49
+        },
+        "packages/contracts/tests/ndsc-team-assets.test.ts": {
+          "additions": 9,
+          "accepted_lines": 9
+        },
+        "tests/ndsc-team-assets/routes.test.ts": {
+          "additions": 72
+        },
+        "packages/contracts/src/api/ndsc-team-assets.ts": {
+          "additions": 74,
+          "accepted_lines": 74
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/cli.ts": {
+          "additions": 97,
+          "accepted_lines": 97
+        },
+        "apps/daemon/tests/ndsc-team-assets/sources.test.ts": {
+          "additions": 55,
+          "accepted_lines": 55
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/resolve.ts": {
+          "additions": 145,
+          "deletions": 6,
+          "accepted_lines": 139
+        },
+        "apps/web/src/components/PluginsView.tsx": {
+          "additions": 62,
+          "deletions": 14,
+          "accepted_lines": 61
+        },
+        "apps/web/src/components/DesignSystemsTab.tsx": {
+          "additions": 46,
+          "deletions": 10,
+          "accepted_lines": 46
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/archive.ts": {
+          "additions": 103,
+          "deletions": 9,
+          "accepted_lines": 94
+        },
+        "packages/contracts/src/index.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/ndsc-workspaces/NdscTeamAssetRunDialog.tsx": {
+          "additions": 68,
+          "accepted_lines": 68
+        },
+        "apps/daemon/src/server.ts": {
+          "additions": 82,
+          "deletions": 13,
+          "accepted_lines": 75
+        },
+        "apps/web/tests/ndsc-workspaces/ndsc-team-assets.test.tsx": {
+          "additions": 61,
+          "deletions": 1,
+          "accepted_lines": 60
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/errors.ts": {
+          "additions": 3,
+          "accepted_lines": 3
+        },
+        "apps/daemon/tests/ndsc-team-assets/routes.test.ts": {
+          "additions": 103,
+          "deletions": 4,
+          "accepted_lines": 99
+        },
+        "tests/ndsc-team-assets/resolve.test.ts": {
+          "additions": 65
+        },
+        "apps/daemon/src/routes/runs.ts": {
+          "additions": 47,
+          "deletions": 11,
+          "accepted_lines": 39
+        },
+        "apps/daemon/tests/ndsc-team-assets/resolve.test.ts": {
+          "additions": 67,
+          "deletions": 2,
+          "accepted_lines": 65
+        }
+      }
+    }
+  }
+}
