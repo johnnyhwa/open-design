@@ -1,0 +1,265 @@
+apps/web/tests/router.test.ts
+  accf7f0b8da4d810 32-37
+apps/daemon/tests/ndsc-prototype-templates/client.test.ts
+  accf7f0b8da4d810 1-52
+apps/web/src/components/ndsc-prototype-templates/PrototypeTemplatesView.module.css
+  accf7f0b8da4d810 1-244
+apps/web/src/router.ts
+  accf7f0b8da4d810 21,133-135,189
+apps/desktop/src/main/netease-account/update-check-policy.ts
+  38f4426fd19cddc2 1-31
+apps/desktop/src/main/updater.ts
+  38f4426fd19cddc2 144,798-812
+apps/daemon/tests/ndsc-prototype-templates/cli.test.ts
+  accf7f0b8da4d810 1-29
+apps/web/src/components/ndsc-prototype-templates/copy.ts
+  accf7f0b8da4d810 1-34,36-101
+  9470f1ecad45fea9 35
+apps/web/tests/ndsc-prototype-templates/PrototypeTemplatesView.test.tsx
+  accf7f0b8da4d810 1-140
+apps/daemon/src/routes/ndsc-prototype-templates.ts
+  accf7f0b8da4d810 1-63
+apps/web/src/components/WorkspaceTabsBar.tsx
+  accf7f0b8da4d810 18-19,906-907,1385-1386,2144,2211,2510,2816,2851,2870
+apps/web/src/components/ndsc-prototype-templates/TemplateCategoryFilters.tsx
+  accf7f0b8da4d810 1-75
+packages/contracts/src/api/ndsc-prototype-templates.ts
+  accf7f0b8da4d810 1-35
+apps/web/src/components/HomeView.tsx
+  accf7f0b8da4d810 10,300,499,504,525,736-737,797,805,947-954
+apps/web/src/components/EntryShell.tsx
+  accf7f0b8da4d810 146,1483-1484,2358,2362-2369
+apps/desktop/tests/main/netease-account/update-check-policy.test.ts
+  38f4426fd19cddc2 1-102
+e2e/ui/ndsc-prototype-templates.test.ts
+  accf7f0b8da4d810 1-141
+apps/web/src/components/ndsc-prototype-templates/PrototypeTemplatesView.tsx
+  accf7f0b8da4d810 1-167
+packages/contracts/src/index.ts
+  accf7f0b8da4d810 21
+apps/daemon/src/integrations/ndsc-prototype-templates/client.ts
+  accf7f0b8da4d810 1-164
+apps/daemon/tests/ndsc-prototype-templates/routes.test.ts
+  accf7f0b8da4d810 1-52
+apps/web/src/components/ndsc-prototype-templates/usePrototypeTemplates.ts
+  accf7f0b8da4d810 1-69
+apps/daemon/src/cli.ts
+  accf7f0b8da4d810 10,426-428,1235
+apps/web/src/components/ndsc-prototype-templates/transport.ts
+  accf7f0b8da4d810 1-32
+apps/daemon/src/integrations/ndsc-prototype-templates/cli.ts
+  accf7f0b8da4d810 1-74
+apps/web/src/components/EntryNavRail.tsx
+  accf7f0b8da4d810 6,2020,2232-2243,2514,2597
+apps/daemon/tests/ndsc-project-share/watcher.test.ts
+  9470f1ecad45fea9 10,12,18,21-22,43,48,51-53,59
+apps/daemon/src/integrations/ndsc-project-share/publication.ts
+  9470f1ecad45fea9 57,107-110,121-125,127,131,133,138-139,141,155
+packages/contracts/src/api/ndsc-project-share.ts
+  9470f1ecad45fea9 7
+apps/daemon/src/server.ts
+  accf7f0b8da4d810 915-916,10205-10208
+apps/desktop/src/main/index.ts
+  38f4426fd19cddc2 80,866
+apps/web/tests/ndsc-prototype-templates/repeated-prompt.test.tsx
+  accf7f0b8da4d810 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "bcbc6a0b26ce07bf571f4b79cb72f9769f18488a",
+  "prompts": {
+    "38f4426fd19cddc2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2884c-37e2-7ff3-8d03-1c892c941396",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 151,
+      "total_deletions": 0,
+      "accepted_lines": 151,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/desktop/tests/main/netease-account/update-check-policy.test.ts": {
+          "additions": 102,
+          "accepted_lines": 102
+        },
+        "apps/desktop/src/main/updater.ts": {
+          "additions": 16,
+          "accepted_lines": 16
+        },
+        "apps/desktop/src/main/netease-account/update-check-policy.ts": {
+          "additions": 31,
+          "accepted_lines": 31
+        },
+        "apps/desktop/src/main/index.ts": {
+          "additions": 2,
+          "accepted_lines": 2
+        }
+      }
+    },
+    "9470f1ecad45fea9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28849-8e59-7781-b7d3-c4a7d9abdcdc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 31,
+      "total_deletions": 16,
+      "accepted_lines": 30,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "packages/contracts/src/api/ndsc-project-share.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/ndsc-prototype-templates/copy.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/tests/ndsc-project-share/watcher.test.ts": {
+          "additions": 11,
+          "deletions": 7,
+          "accepted_lines": 11
+        },
+        "apps/daemon/src/integrations/ndsc-project-share/publication.ts": {
+          "additions": 18,
+          "deletions": 8,
+          "accepted_lines": 17
+        }
+      }
+    },
+    "accf7f0b8da4d810": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28810-8a7c-74f2-a881-c6ddcc81dc98",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 1595,
+      "total_deletions": 62,
+      "accepted_lines": 1546,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/ndsc-prototype-templates/PrototypeTemplatesView.tsx": {
+          "additions": 185,
+          "deletions": 18,
+          "accepted_lines": 167
+        },
+        "packages/contracts/src/api/ndsc-prototype-templates.ts": {
+          "additions": 35,
+          "accepted_lines": 35
+        },
+        "apps/web/src/components/ndsc-prototype-templates/PrototypeTemplatesView.module.css": {
+          "additions": 256,
+          "deletions": 12,
+          "accepted_lines": 244
+        },
+        "apps/web/src/components/ndsc-prototype-templates/transport.ts": {
+          "additions": 32,
+          "accepted_lines": 32
+        },
+        "apps/web/src/components/HomeView.tsx": {
+          "additions": 17,
+          "deletions": 3,
+          "accepted_lines": 17
+        },
+        "apps/web/src/components/ndsc-prototype-templates/usePrototypeTemplates.ts": {
+          "additions": 69,
+          "accepted_lines": 69
+        },
+        "apps/web/tests/ndsc-prototype-templates/repeated-prompt.test.tsx": {
+          "additions": 27,
+          "accepted_lines": 27
+        },
+        "apps/web/src/router.ts": {
+          "additions": 5,
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/server.ts": {
+          "additions": 6,
+          "accepted_lines": 6
+        },
+        "apps/web/src/components/ndsc-prototype-templates/copy.ts": {
+          "additions": 101,
+          "accepted_lines": 100
+        },
+        "apps/web/tests/router.test.ts": {
+          "additions": 6,
+          "accepted_lines": 6
+        },
+        "apps/daemon/src/integrations/ndsc-prototype-templates/cli.ts": {
+          "additions": 74,
+          "accepted_lines": 74
+        },
+        "apps/web/src/components/composer/LexicalComposerInput.tsx": {
+          "deletions": 3
+        },
+        "apps/web/src/components/WorkspaceTabsBar.tsx": {
+          "additions": 12,
+          "deletions": 7,
+          "accepted_lines": 12
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 14,
+          "accepted_lines": 14
+        },
+        "apps/daemon/tests/ndsc-prototype-templates/cli.test.ts": {
+          "additions": 29,
+          "accepted_lines": 29
+        },
+        "apps/daemon/src/integrations/ndsc-prototype-templates/client.ts": {
+          "additions": 164,
+          "accepted_lines": 164
+        },
+        "apps/web/tests/ndsc-prototype-templates/PrototypeTemplatesView.test.tsx": {
+          "additions": 141,
+          "deletions": 1,
+          "accepted_lines": 140
+        },
+        "apps/web/src/components/EntryNavRail.tsx": {
+          "additions": 27,
+          "deletions": 12,
+          "accepted_lines": 16
+        },
+        "apps/daemon/src/routes/ndsc-prototype-templates.ts": {
+          "additions": 63,
+          "accepted_lines": 63
+        },
+        "apps/web/src/components/ndsc-prototype-templates/TemplateCategoryFilters.tsx": {
+          "additions": 78,
+          "deletions": 3,
+          "accepted_lines": 75
+        },
+        "e2e/ui/ndsc-prototype-templates.test.ts": {
+          "additions": 143,
+          "deletions": 2,
+          "accepted_lines": 141
+        },
+        "apps/daemon/src/cli.ts": {
+          "additions": 5,
+          "accepted_lines": 5
+        },
+        "packages/contracts/src/index.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/tests/ndsc-prototype-templates/routes.test.ts": {
+          "additions": 52,
+          "accepted_lines": 52
+        },
+        "apps/daemon/tests/ndsc-prototype-templates/client.test.ts": {
+          "additions": 53,
+          "deletions": 1,
+          "accepted_lines": 52
+        }
+      }
+    }
+  }
+}
