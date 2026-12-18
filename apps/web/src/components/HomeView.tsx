@@ -7,7 +7,7 @@
 // surface by lifting its plugin orchestration up here so the prompt
 // textarea can live centered in the hero.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogFooter, DialogTitle } from '@open-design/components';
 import type {
   ApplyResult,
@@ -297,6 +297,7 @@ interface Props {
   onOpenNewProject?: (tab: 'template') => void;
   onStartBlankProject?: () => Promise<void> | void;
   promptHandoff?: HomePromptHandoff | null;
+  onPromptDraftChange?: (prompt: string) => void;
   /** Dock only, straight through to HomeHero: bump to fold the docked composer
    *  back to its collapsed default (the community view raises it on every tab
    *  change). */
@@ -495,11 +496,12 @@ function clearHomeComposerDraft(): void {
 export function seedHomeComposerPrompt(
   prompt: string,
   target: 'page' | 'dock' = 'page',
+  { focus = false }: { focus?: boolean } = {},
 ): void {
   if (target === 'page') writeHomeComposerDraft(HOME_COMPOSER_PROMPT_KEY, prompt);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
-      new CustomEvent(HOME_COMPOSER_SEED_EVENT, { detail: { prompt, target } }),
+      new CustomEvent(HOME_COMPOSER_SEED_EVENT, { detail: { prompt, target, focus } }),
     );
   }
 }
@@ -520,6 +522,7 @@ export function HomeView({
   onOpenNewProject,
   onStartBlankProject,
   promptHandoff,
+  onPromptDraftChange,
   collapseSignal,
   skills = EMPTY_SKILLS,
   skillsLoading = false,
@@ -730,6 +733,8 @@ export function HomeView({
   const [mcpServers, setMcpServers] = useState<McpServerConfig[]>([]);
   const [mcpLoading, setMcpLoading] = useState(true);
   const [prompt, setPrompt] = useState(() => restoredDraft.prompt);
+  const [focusSeedPending, setFocusSeedPending] = useState(false);
+  useLayoutEffect(() => { onPromptDraftChange?.(prompt); }, [onPromptDraftChange, prompt]);
   // Treat a restored non-empty prompt as user-edited so the plugin/skill
   // replacement guard still asks before clobbering it.
   const [promptEditedByUser, setPromptEditedByUser] = useState(
@@ -789,7 +794,7 @@ export function HomeView({
   // switches instead of tearing it down.
   useEffect(() => {
     function onSeed(event: Event) {
-      const detail = (event as CustomEvent<{ prompt: string; target?: 'page' | 'dock' }>)
+      const detail = (event as CustomEvent<{ prompt: string; target?: 'page' | 'dock'; focus?: boolean }>)
         .detail;
       // Addressed, not broadcast: with a docked composer on screen alongside
       // Home's, an unaddressed seed would land the same text in both.
@@ -797,6 +802,7 @@ export function HomeView({
       if (typeof detail?.prompt !== 'string') return;
       setPrompt(detail.prompt);
       setPromptEditedByUser(detail.prompt.trim().length > 0);
+      if (detail.focus) setFocusSeedPending(true);
     }
     window.addEventListener(HOME_COMPOSER_SEED_EVENT, onSeed);
     return () => window.removeEventListener(HOME_COMPOSER_SEED_EVENT, onSeed);
@@ -938,6 +944,14 @@ export function HomeView({
   const homeViewRef = useRef<HTMLDivElement | null>(null);
   const consumedHandoffIdRef = useRef<number | null>(null);
   const pendingPromptFocusEndRef = useRef(false);
+  useEffect(() => {
+    if (!isActive || !focusSeedPending) return;
+    const frame = requestAnimationFrame(() => {
+      inputRef.current?.focusEnd();
+      setFocusSeedPending(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusSeedPending, isActive]);
   const activePluginApplyRequestRef = useRef(0);
   const pluginCatalogRequestGenerationRef = useRef(0);
   const pluginCatalogReloadRef = useRef<(

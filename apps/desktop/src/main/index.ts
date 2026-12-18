@@ -77,6 +77,7 @@ import {
   registerDesktopDiagnosticsIpc,
 } from "./diagnostics.js";
 import { notifyDesktopExternalShow } from "./external-show.js";
+import { createNeteaseUpdateCheckPolicy } from "./netease-account/update-check-policy.js";
 
 // Re-export pure URL-policy helpers so the packaged workspace's
 // vitest can pin their behaviour without spinning up a full Electron
@@ -862,6 +863,7 @@ async function runDesktopMainWithTiming(
       source: runtime.source,
     },
     {
+      canCheckForUpdates: createNeteaseUpdateCheckPolicy(resolveDaemonBaseUrl(options)),
       openPath: (path) => shell.openPath(path),
       appSessionId: startupTiming.context().app_session_id,
       osVersion: process.getSystemVersion(),

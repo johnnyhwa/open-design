@@ -143,6 +143,7 @@ import {
 import { type FundingEvidence, hasLegacyAmrPreflight, cachedHomeAmrFundingBlock, checkAmrFundingFeedback, confirmHomeAmrFundingAvailable, invalidateAmrFundingFeedback, noteHomeAmrFundingBlockPresented, readSendTimeAmrFundingEvidence, recentHomeAmrFundingInsufficiency, retireHomeAmrFundingBlock, takeHomeAmrFundingFastBlock } from '../runtime/amr-funding-feedback';
 import { ReferralNotice } from './ReferralNotice';
 import { HomeView, seedHomeComposerPrompt } from './HomeView';
+import { PrototypeTemplatesView } from './ndsc-prototype-templates/PrototypeTemplatesView';
 import { HomeInviteSurface, HomeInviteTrigger } from './HomeInviteSurface';
 import { entryStrategyRoutingFields } from './entry-strategy-routing';
 import { EntryBlankState } from './EntryBlankState';
@@ -1479,6 +1480,8 @@ export function EntryShell({
   // here — the `/marketplace/<id>` detail route, which `App` renders outside
   // this shell — is claimed on the very first render and reaches HomeView in
   // the same commit as the mount. The read is destructive, so it applies once.
+  const homeDraftRef = useRef('');
+  const trackHomeDraft = useCallback((prompt: string) => { homeDraftRef.current = prompt; }, []);
   const [homePromptHandoff, setHomePromptHandoff] = useState<HomePromptHandoff | null>(
     () => takeHomePromptHandoff(),
   );
@@ -2352,7 +2355,18 @@ export function EntryShell({
                    was taken out (OPEND-2793) until phase three gives it a
                    template-bound shape. */
                 promptHandoff={homePromptHandoff}
+                onPromptDraftChange={trackHomeDraft}
                 executionSwitcher={view === 'home' ? homeExecutionSwitcher : undefined}
+              />
+            </div>
+            <div {...inactiveViewProps(view === 'prototype-templates')}>
+              <PrototypeTemplatesView
+                active={view === 'prototype-templates'}
+                readHomeDraft={() => homeDraftRef.current}
+                onUsePrompt={(prompt) => {
+                  seedHomeComposerPrompt(prompt, 'page', { focus: true });
+                  changeView('home');
+                }}
               />
             </div>
             <div data-testid="entry-view-projects" data-active={view === 'projects' ? 'true' : 'false'} {...inactiveViewProps(view === 'projects')}>

@@ -4,6 +4,7 @@ export const NDSC_SHARE_MAX_ASSETS = 256;
 export type NdscShareSource = { projectId: string; sourcePath: string };
 export type NdscShareManifest = {
   entryPath: string;
+  projectName?: string;
   assets: { path: string; bytes: number; sha256: string }[];
   fingerprint: string;
 };

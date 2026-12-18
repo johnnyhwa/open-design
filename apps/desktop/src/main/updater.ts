@@ -141,6 +141,7 @@ const ARTIFACT_DOWNLOAD_MAX_ATTEMPTS = 3;
 
 export type DesktopUpdaterDeps = {
   appSessionId?: string | null;
+  canCheckForUpdates?: () => Promise<boolean>;
   osVersion?: string | null;
   extractLauncherPayloadArchive?: (input: LauncherPayloadExtractInput) => Promise<void>;
   fetch?: typeof globalThis.fetch;
@@ -794,6 +795,21 @@ export function createDesktopUpdater(
     const unsupported = unsupportedStatus();
     if (unsupported != null) return unsupported;
     if (installFrozen || installResult != null) return snapshot();
+    if (deps.canCheckForUpdates != null && !(await deps.canCheckForUpdates())) {
+      logUpdateEvent("check-paused");
+      const { arch, channel, currentVersion, mode, platform } = config;
+      return {
+        arch,
+        capabilities: capabilitiesFor({ mode, platform, supported: false }),
+        channel,
+        currentVersion,
+        enabled: false,
+        mode,
+        platform,
+        state: DESKTOP_UPDATE_STATES.IDLE,
+        supported: false,
+      };
+    }
     if (state === DESKTOP_UPDATE_STATES.IDLE) {
       const restored = await restoreStoreStateOnce();
       if (restored?.state === DESKTOP_UPDATE_STATES.ERROR) return restored;

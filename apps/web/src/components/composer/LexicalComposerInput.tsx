@@ -689,14 +689,11 @@ function SeedingPlugin({
   entities: InlineMentionEntity[];
 }) {
   const [editor] = useLexicalComposerContext();
-  const lastSeeded = useRef<string | null>(null);
   const entitiesRef = useRef(entities);
   entitiesRef.current = entities;
   useEffect(() => {
     const current = serializeComposer(editor.getEditorState()).text;
     if (draft === current) return; // user-typed → no reseed → caret preserved
-    if (draft === lastSeeded.current) return; // StrictMode double-invoke guard
-    lastSeeded.current = draft;
     setComposerFromText(editor, draft, entitiesRef.current);
   }, [draft, editor]);
   return null;

@@ -18,6 +18,7 @@ export * from './api/ndsc-workspaces.js';
 export * from './api/ndsc-project-share.js';
 export * from './api/ndsc-team-project-snapshots.js';
 export * from './api/ndsc-team-assets.js';
+export * from './api/ndsc-prototype-templates.js';
 export * from './api/amr-web-intent.js';
 export * from './api/automations.js';
 export * from './api/artifacts.js';

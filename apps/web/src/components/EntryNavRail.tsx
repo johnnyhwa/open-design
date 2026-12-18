@@ -3,6 +3,7 @@ import { openExternalUrl } from "../providers/registry";
 import { CodingPlanUsage } from './CodingPlanUsage';
 import { WorkspaceQuotaPopover } from './WorkspaceQuotaPopover';
 import { workspaceQuotaView } from '../collab/workspace-quota-view';
+import { prototypeTemplateCopy } from './ndsc-prototype-templates/copy';
 import planCardStyles from './PersonalPlanCard.module.css';
 import styles from './EntryNavRail.module.css';
 // Team-edition entry navigation rail (Lovart/Manus-style labeled column).
@@ -2016,7 +2017,7 @@ export function EntryNavRail({
   workspaceQuotaStatus,
   priorityAnnouncementMetricsConsent,
 }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const hideSocialLinks = hidesNdscHomePromotions(useNeteaseAccountContext());
   const analytics = useAnalytics();
   const analyticsPage = entryViewToTracking(view);
@@ -2228,6 +2229,18 @@ export function EntryNavRail({
     });
     onViewChange(next);
   };
+  const prototypeLabel = prototypeTemplateCopy(locale).title;
+  const prototypeNav = (
+    <NavButton
+      active={view === 'prototype-templates'}
+      label={prototypeLabel}
+      ariaLabel={prototypeLabel}
+      onClick={() => selectView('prototype-templates')}
+      testId="entry-nav-prototype-templates"
+    >
+      <Icon name="layout" size={16} />
+    </NavButton>
+  );
 
   // While collapsed the rail is visually hidden but its controls stay mounted;
   // mark it `inert` so they leave the tab order and pointer flow entirely.
@@ -2498,6 +2511,7 @@ export function EntryNavRail({
             >
               <Icon name="file" size={16} />
             </NavButton>
+            {prototypeNav}
             <NavButton
               active={view === 'design-systems'}
               ariaLabel={t('entry.navDesignSystems')}
@@ -2580,6 +2594,7 @@ export function EntryNavRail({
             >
               <Icon name="file" size={16} />
             </NavButton>
+            {prototypeNav}
             <NavButton
               active={view === 'design-systems'}
               ariaLabel={t('entry.navDesignSystems')}

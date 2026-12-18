@@ -29,6 +29,12 @@ describe('parseRoute / buildPath (issue #1505)', () => {
     expect(parseRoute('')).toEqual({ kind: 'home', view: 'home' });
   });
 
+  it('round-trips the public prototype template directory', () => {
+    const route = { kind: 'home', view: 'prototype-templates' } as const;
+    expect(parseRoute('/prototype-templates')).toEqual(route);
+    expect(buildPath(route)).toBe('/prototype-templates');
+  });
+
   it('round-trips a bare project route', () => {
     const route: Route = {
       kind: 'project',

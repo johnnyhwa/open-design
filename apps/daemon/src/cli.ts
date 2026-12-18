@@ -7,6 +7,7 @@ import { runLiveArtifactsMcpServer } from './mcp-live-artifacts-server.js';
 import { runArtifactsCli } from './artifacts-cli.js';
 import { runNeteaseAccountCli } from './integrations/netease-account/account-cli.js';
 import { runNdscTeamAssetCli } from './integrations/ndsc-team-assets/cli.js';
+import { runNdscPrototypeTemplateCli } from './integrations/ndsc-prototype-templates/cli.js';
 import { runResource } from './resource-cli.js';
 import { runProjectHandoff } from './handoff-cli.js';
 import { runConnectorsToolCli } from './tools-connectors-cli.js';
@@ -422,6 +423,9 @@ const SUBCOMMAND_MAP = {
       : await runNeteaseAccountCli(args, { daemonBaseUrl: cliDaemonBaseUrl });
   },
   collab: runCollab,
+  'prototype-template': async (args) => {
+    process.exitCode = await runNdscPrototypeTemplateCli(args, { daemonBaseUrl: cliDaemonBaseUrl });
+  },
   'message-center': runMessageCenter,
   research: runResearch,
   plugin: runPlugin,
@@ -1228,6 +1232,7 @@ function printRootHelp() {
 
   od amr <login|status> [args]
   od account <login|status|logout> [--json]
+  od prototype-template <list|tags|prompt> [--json]
       Start Vela browser sign-in or inspect the current Vela account through
       the local OpenDesign daemon.
 

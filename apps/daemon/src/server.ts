@@ -912,6 +912,8 @@ import { freezeAndRenderChatArtifactCovers } from './chat-artifacts/cover.js';
 import { setMessageArtifactHtmlVersionIds } from './chat-artifacts/store.js';
 import { registerVelaRoutes } from './routes/vela.js';
 import { registerNeteaseAccountRoutes } from './routes/netease-account/index.js';
+import { registerNdscPrototypeTemplateRoutes } from './routes/ndsc-prototype-templates.js';
+import { createNdscPrototypeTemplateClient, ndscPrototypeTemplateOrigin } from './integrations/ndsc-prototype-templates/client.js';
 import { isLocalNdscRequest, registerNdscWorkspaceRoutes, sendNdscWorkspaceError } from './routes/ndsc-workspaces/index.js';
 import { createNdscWorkspaceSelection } from './integrations/ndsc-workspaces/selection.js';
 import { createNdscPublication } from './integrations/ndsc-project-share/publication.js';
@@ -10200,6 +10202,10 @@ export async function startServer({
     getPort: () => resolvedPort,
   });
   registerNdscWorkspaceRoutes(app, { service: ndscWorkspaces, getPort: () => resolvedPort });
+  const prototypeTemplateOrigin = ndscPrototypeTemplateOrigin(process.env);
+  registerNdscPrototypeTemplateRoutes(app, {
+    client: prototypeTemplateOrigin ? createNdscPrototypeTemplateClient(prototypeTemplateOrigin) : null,
+  });
   ndscSnapshotPublisher.start();
   const velaRoutesLifecycle = registerVelaRoutes(app, {
     paths: { RUNTIME_DATA_DIR },

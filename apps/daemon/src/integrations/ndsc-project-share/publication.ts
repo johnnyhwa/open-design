@@ -54,6 +54,7 @@ export function createNdscPublication(options: Options, client = createNdscShare
   const select = db.prepare<[string, string], { payload: string }>('SELECT payload FROM ndsc_local_shares WHERE project_id=? AND source_path=?');
   const projectRows = db.prepare<[string], { payload: string }>('SELECT payload FROM ndsc_local_shares WHERE project_id=?');
   const allRows = db.prepare<[], { payload: string }>('SELECT payload FROM ndsc_local_shares');
+  const projectName = db.prepare<[string], { name: string }>('SELECT name FROM projects WHERE id=?');
   const put = db.prepare(`INSERT INTO ndsc_local_shares VALUES (?, ?, ?)
     ON CONFLICT(project_id, source_path) DO UPDATE SET payload=excluded.payload`);
   const watchers = new Map<string, { unsubscribe(): unknown }>();
@@ -103,7 +104,10 @@ export function createNdscPublication(options: Options, client = createNdscShare
     if (result.summary.blockers?.length || result.summary.exclusions.length) {
       throw new NdscShareError(422, 'SHARE_PREVIEW_UNSUPPORTED', 'The share has missing, invalid, or conflicting resources.');
     }
-    return packNdscShare(result.entryPath, result.files);
+    const upload = packNdscShare(result.entryPath, result.files);
+    const name = projectName.get(source.projectId)?.name.trim().slice(0, 256).replace(/[\uD800-\uDFFF]/gu, '\uFFFD').trimEnd();
+    if (name) upload.manifest.projectName = name;
+    return upload;
   }
   async function publishUnlocked(source: NdscShareSource, resume: boolean, automatic: boolean) {
     const { binding, session } = sessionFor(source.projectId);
@@ -114,21 +118,27 @@ export function createNdscPublication(options: Options, client = createNdscShare
       throw new NdscShareError(409, 'SHARE_CHANGED', 'The share changed. Refresh its status and retry.');
     }
     let upload = state.status === 'stopped' && Date.now() < state.retainedUntil ? null : await payload(source);
+    function uploadFingerprint() {
+      if (!upload) return null;
+      const { fingerprint, projectName } = upload.manifest;
+      return projectName === undefined ? fingerprint : createHash('sha256').update(JSON.stringify([fingerprint, projectName])).digest('hex');
+    }
     const local = read(source);
-    if (state.status === 'active' && upload?.manifest.fingerprint === local?.fingerprint && !local?.pending) return state;
+    if (state.status === 'active' && uploadFingerprint() === local?.fingerprint && !local?.pending) return state;
     const mode = state.status === 'active' ? 'update' : state.status === 'stopped' ? 'resume' : 'enable';
     const currentGeneration = state.status === 'none' ? 0 : state.generation;
     const expectedRevisionId = state.status === 'active' ? state.revisionId : null;
-    function chooseIntent(): NdscSharePublishIntent {
+    function chooseIntent(fingerprint: string | null): NdscSharePublishIntent {
       const old = local?.pending;
-      if (old?.fingerprint === (upload?.manifest.fingerprint ?? null) && old.intent.mode === mode &&
+      if (old?.fingerprint === fingerprint && old.intent.mode === mode &&
           old.intent.expectedGeneration === currentGeneration && old.intent.expectedRevisionId === expectedRevisionId) return old.intent;
       return { ...source, operationId: randomUUID(), mode, expectedGeneration: currentGeneration, expectedRevisionId };
     }
     async function send() {
-      const intent = chooseIntent();
+      const fingerprint = uploadFingerprint();
+      const intent = chooseIntent(fingerprint);
       remember({ ...source, state, fingerprint: local?.fingerprint ?? null,
-        pending: { intent, fingerprint: upload?.manifest.fingerprint ?? null } });
+        pending: { intent, fingerprint } });
       return client.publish(session, binding.workspaceId, intent, upload);
     }
     let current: NdscShareState;
@@ -142,7 +152,7 @@ export function createNdscPublication(options: Options, client = createNdscShare
         throw error;
       }
     }
-    const row = { ...source, state: current, fingerprint: upload?.manifest.fingerprint ?? null, pending: null };
+    const row = { ...source, state: current, fingerprint: uploadFingerprint(), pending: null };
     remember(row);
     options.onPublished?.(row);
     reconcile();

@@ -15,7 +15,8 @@ import {
   getWorkspaceTabsDock,
   subscribeWorkspaceTabsDock,
 } from './workspaceTabsDock';
-import { useT } from '../i18n';
+import { useI18n, type useT } from '../i18n';
+import { prototypeTemplateCopy } from './ndsc-prototype-templates/copy';
 import { scrollMovesAnchor } from '../lib/scroll-moves-anchor';
 import { buildPath, navigate, type EntryHomeView, type Route } from '../router';
 import type { Project } from '../types';
@@ -902,7 +903,8 @@ export function WorkspaceTabsBar({
   onDuplicateProject,
   onDeleteProject,
 }: Props) {
-  const t = useT();
+  const { t, locale } = useI18n();
+  const prototypeTitle = prototypeTemplateCopy(locale).title;
   const analytics = useAnalytics();
   // Same binding the rail's own collapse control advertised (EntryShell owns
   // the keydown handler); named here so the expand direction says it too.
@@ -1380,8 +1382,8 @@ export function WorkspaceTabsBar({
   }
 
   const displayTabs = useMemo(
-    () => state.tabs.map((tab) => displayTabFor(tab, projectById, t, knownProjectNamesRef.current)),
-    [state.tabs, projectById, t],
+    () => state.tabs.map((tab) => displayTabFor(tab, projectById, t, prototypeTitle, knownProjectNamesRef.current)),
+    [state.tabs, projectById, t, prototypeTitle],
   );
   const displayTabById = useMemo(
     () => new Map(displayTabs.map((tab) => [tab.id, tab])),
@@ -2139,7 +2141,7 @@ export function WorkspaceTabsBar({
     if (!activeTab) return null;
     const activeDisplay =
       displayTabById.get(activeTab.id)
-        ?? displayTabFor(activeTab, projectById, t, knownProjectNamesRef.current);
+        ?? displayTabFor(activeTab, projectById, t, prototypeTitle, knownProjectNamesRef.current);
     const isEntryActive = activeTab.kind === 'entry';
     const projectTabs = orderProjectItems(
       state.tabs.filter((tab) => tab.kind !== 'entry'),
@@ -2206,7 +2208,7 @@ export function WorkspaceTabsBar({
               {projectTabs.map((tab) => {
                 const display =
                   displayTabById.get(tab.id)
-                    ?? displayTabFor(tab, projectById, t, knownProjectNamesRef.current);
+                    ?? displayTabFor(tab, projectById, t, prototypeTitle, knownProjectNamesRef.current);
                 const active = tab.id === state.activeTabId;
                 // The row's project, when the ambient list carries it — the ⋮
                 // menu acts on a Project, so a tab naming one this list has
@@ -2505,7 +2507,7 @@ export function WorkspaceTabsBar({
             behind the chat-column dropdown. */}
         {state.tabs.map((tab) => {
           const display =
-            displayTabById.get(tab.id) ?? displayTabFor(tab, projectById, t, knownProjectNamesRef.current);
+            displayTabById.get(tab.id) ?? displayTabFor(tab, projectById, t, prototypeTitle, knownProjectNamesRef.current);
           const active = tab.id === state.activeTabId;
           // The single entry tab is permanent and pinned leftmost: it cannot be
           // closed or dragged out of the first slot, whatever section it shows.
@@ -2811,6 +2813,7 @@ function displayTabFor(
   tab: WorkspaceChromeTab,
   projectById: Map<string, Project>,
   t: ReturnType<typeof useT>,
+  prototypeTitle: string,
   knownProjectNames?: Map<string, string>,
 ): DisplayTab {
   if (tab.kind === 'project') {
@@ -2845,6 +2848,7 @@ function displayTabFor(
     tasks: t('entry.navTasks'),
     plugins: t('entry.navPlugins'),
     'design-systems': t('entry.navDesignSystems'),
+    'prototype-templates': prototypeTitle,
     library: 'Library',
     brands: t('entry.navBrands'),
     integrations: t('entry.navIntegrations'),
@@ -2863,6 +2867,7 @@ function displayTabFor(
     tasks: 'kanban',
     plugins: 'grid',
     'design-systems': 'blocks',
+    'prototype-templates': 'layout',
     library: 'image',
     brands: 'blocks',
     integrations: 'link',
