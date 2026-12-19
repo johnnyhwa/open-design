@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 
 import { ToolPackCache } from "../cache/index.js";
 import type { ToolPackConfig } from "../config/index.js";
+import { resolveEasyDesignPayloadSigner } from "../easy-design/win-signing.js";
 import {
   collectWorkspaceTarballs,
   createWinPackagedAppCacheKey,
@@ -66,6 +67,7 @@ export async function packWin(config: ToolPackConfig): Promise<WinPackResult> {
   const hasNsisTarget = shouldBuildWinNsisInstaller(config.to);
   const hasZipTarget = shouldBuildWinPortableZip(config.to);
   const hasLauncherPayloadTarget = hasNsisTarget || hasZipTarget;
+  const signPayload = hasLauncherPayloadTarget ? resolveEasyDesignPayloadSigner(config) : undefined;
   const runPhase = async <T>(phase: string, task: () => Promise<T>): Promise<T> => {
     const startedAt = Date.now();
     logWinBuildProgress("phase:start", { phase });
@@ -128,16 +130,19 @@ export async function packWin(config: ToolPackConfig): Promise<WinPackResult> {
   });
   let builtApp = await readBuiltAppManifest(paths);
   if (hasLauncherPayloadTarget) {
-    builtApp = await runPhase("payload-unpacked-materialize", async () => {
+    const payloadApp = await runPhase("payload-unpacked-materialize", async () => {
       if (builtApp == null) throw new Error("cannot build Windows launcher payload without a built app manifest");
       const packagedVersion = await readPackagedVersion(config);
       return builtApp.unpackedRoot === paths.unpackedRoot
         ? materializeCachedUnpackedForInstaller(paths, packagedVersion)
         : materializeCachedUnpackedForInstaller(builtApp.unpackedRoot, paths, packagedVersion);
     });
+    builtApp = payloadApp;
+    if (signPayload != null) {
+      await runPhase("payload-sign-executable", () => signPayload(payloadApp.executablePath));
+    }
     await runPhase("payload-artifact", async () => {
-      if (builtApp == null) throw new Error("cannot build Windows launcher payload without a built app manifest");
-      segments.push(...await buildWinLauncherPayloadArchive(config, paths, builtApp, cache, {
+      segments.push(...await buildWinLauncherPayloadArchive(config, paths, payloadApp, cache, {
         seedFromInstallerPayload: hasNsisTarget,
       }));
     });

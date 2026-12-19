@@ -42,7 +42,7 @@ import {
   uninstallPackedLinuxHeadless,
 } from "./linux.js";
 
-type CliOptions = ToolPackCliOptions;
+type CliOptions = ToolPackCliOptions & { arch?: string };
 
 function printJson(payload: unknown): void {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
@@ -97,6 +97,7 @@ function addBuildOptions(command: CacCommand, platform: ToolPackPlatform) {
 
 function addMacBuildOptions(command: CacCommand) {
   return addBuildOptions(command, "mac")
+    .option("--arch <arch>", "release-ndsc target (arm64 or x64; must match host)")
     .option("--mac-compression <mode>", "mac artifact compression: normal|maximum|store (default: normal)");
 }
 
@@ -125,8 +126,13 @@ cli.command('verify-runtime', 'Verify installed prerelease Vela/OpenCode identit
     printJson(await verifyPackagedRuntime({ ...options, expectedOpenCode: options.expectedOpencode }));
   });
 
-addMacBuildOptions(addSharedOptions(cli.command("mac <action>", "Mac packaging commands: build|install|start|stop|logs|uninstall|cleanup|inspect"))).action(
+addMacBuildOptions(addSharedOptions(cli.command("mac <action>", "Mac packaging commands: build|release-ndsc|install|start|stop|logs|uninstall|cleanup|inspect"))).action(
   async (action: string, options: CliOptions) => {
+    if (action === "release-ndsc") {
+      const { releaseNdsc } = await import("./easy-design/release.js");
+      printJson(await releaseNdsc("mac", options));
+      return;
+    }
     const config = resolveToolPackConfig("mac", options);
     switch (action) {
       case "build":
@@ -164,12 +170,17 @@ addWinLifecycleOptions(
     addSharedOptions(
       cli.command(
         "win <action>",
-        "Windows packaging commands: build|install|start|stop|logs|uninstall|cleanup|list|reset|inspect|diagnose-ipc|validate-payload",
+        "Windows packaging commands: build|release-ndsc|install|start|stop|logs|uninstall|cleanup|list|reset|inspect|diagnose-ipc|validate-payload",
       ),
     ),
     "win",
   ),
-).action(async (action: string, options: CliOptions) => {
+).option("--arch <arch>", "release-ndsc target (x64; must match host)").action(async (action: string, options: CliOptions) => {
+  if (action === "release-ndsc") {
+    const { releaseNdsc } = await import("./easy-design/release.js");
+    printJson(await releaseNdsc("win", options));
+    return;
+  }
   const config = resolveToolPackConfig("win", options);
   switch (action) {
     case "build":

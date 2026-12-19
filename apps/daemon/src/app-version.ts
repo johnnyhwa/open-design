@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, parse as parsePath } from 'node:path';
 import { releaseChannelFromVersion } from '@open-design/release';
+import { internalVersionFields } from './integrations/easy-design/version.js';
 
 export const APP_VERSION_FALLBACK = '0.0.0';
 export const UNKNOWN_APP_VERSION = 'unknown';
@@ -16,6 +17,7 @@ export interface AppVersionInfo {
   packaged: boolean;
   platform: string;
   arch: string;
+  easyDesign?: { product: 'EasyDesign'; releaseNotesUrl: string };
 }
 
 export function normalizeTelemetryAppVersion(value: unknown): string | null {
@@ -133,17 +135,22 @@ export function resolveAppVersionInfo({
   platform = process.platform,
   arch = process.arch,
 }: ResolveAppVersionInfoOptions = {}): AppVersionInfo {
+  const packagedVersion = cleanString(env.OD_APP_VERSION);
   const packaged = isPackagedRuntime({ resourcesPath, execPath, platform });
-  const version = cleanString(env.OD_APP_VERSION)
+  const releaseFields = internalVersionFields(
+    packaged || (packagedVersion != null && cleanString(env.OD_RESOURCE_ROOT) != null),
+    env.OD_EASY_DESIGN_NOTES_URL,
+  );
+  const version = packagedVersion
     ?? cleanString(packageMetadata?.version)
     ?? APP_VERSION_FALLBACK;
   const inferredChannel = inferReleaseChannelFromVersion(version);
   const channel = cleanString(env.OD_RELEASE_CHANNEL)
     ?? cleanString(env.OD_APP_CHANNEL)
     ?? inferredChannel
-    ?? (packaged ? 'stable' : 'development');
+    ?? (packaged || releaseFields.easyDesign ? 'stable' : 'development');
 
-  return { version, channel, packaged, platform, arch };
+  return { version, channel, packaged: packaged || releaseFields.easyDesign != null, platform, arch, ...releaseFields };
 }
 
 async function readPackageMetadata(packageJsonUrl: URL): Promise<PackageMetadata | null> {

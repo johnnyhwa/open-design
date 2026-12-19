@@ -12,6 +12,7 @@ import {
 } from "@open-design/sidecar-proto";
 import { resolveNamespace } from "@open-design/sidecar";
 import { releaseChannelFromVersion, releaseNamespace } from "@open-design/release";
+import type { InternalRelease } from "../easy-design/identity.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -161,6 +162,7 @@ export type ToolPackConfig = {
    */
   posthogCliProjectId?: string;
   updateMetadataUrl?: string;
+  easyDesign?: InternalRelease;
   /**
    * PostHog **management** host used by `@posthog/cli sourcemap upload`. This
    * is the regional app host (e.g. `https://us.posthog.com`) — distinct from

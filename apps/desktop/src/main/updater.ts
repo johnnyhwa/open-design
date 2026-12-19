@@ -145,6 +145,8 @@ export type DesktopUpdaterDeps = {
   osVersion?: string | null;
   extractLauncherPayloadArchive?: (input: LauncherPayloadExtractInput) => Promise<void>;
   fetch?: typeof globalThis.fetch;
+  readMetadata?: () => Promise<Record<string, unknown>>;
+  inspectFeed?: (body: Record<string, unknown>) => "paused" | "valid" | "invalid";
   launchAppAfterQuit?: (input: DeferredAppLaunchInput) => Promise<DeferredLaunchResult>;
   launchInstallerAfterQuit?: (input: DeferredInstallerLaunchInput) => Promise<string>;
   logger?: DesktopUpdaterLogger;
@@ -643,6 +645,17 @@ export function createDesktopUpdater(
       restoredMetadata = { ...restoredMetadata, active: undefined, incoming: undefined, installFrozen: undefined, installResult: undefined };
       await writeStoreMetadata(opened.root, restoredMetadata);
     }
+    const cachedActive = restoredMetadata.active;
+    if (cachedActive && deps.inspectFeed) {
+      const matchesFeed = deps.inspectFeed(cachedActive.metadata) === "valid"
+        ? selectUpdateCandidateWithFallback(cachedActive.metadata, config, cachedActive.artifact.type === "payload")
+        : undefined;
+      if (!matchesFeed?.ok || cachedActive.artifact.type !== matchesFeed.candidate.artifact.type ||
+          !releaseMatchesCandidate(cachedActive, matchesFeed.candidate)) {
+        restoredMetadata = { ...restoredMetadata, active: undefined, incoming: undefined, installFrozen: undefined, installResult: undefined };
+        await writeStoreMetadata(opened.root, restoredMetadata);
+      }
+    }
     const storedActive = restoredMetadata.active;
     const launcherPayloadContextValid = storedActive != null
       && storedActive.artifact.type === "installer"
@@ -836,7 +849,7 @@ export function createDesktopUpdater(
     if (!keepDownloadedVisible) setState(DESKTOP_UPDATE_STATES.CHECKING);
     try {
       logUpdateEvent("check-start", { metadataUrl: config.metadataUrl });
-      const body = await fetchJson(fetchImpl, config.metadataUrl);
+      const body = await (deps.readMetadata?.() ?? fetchJson(fetchImpl, config.metadataUrl));
       lastCheckedAt = now().toISOString();
       metadata = body;
       const root = await writeMetadataPatch((current) => ({
@@ -844,6 +857,14 @@ export function createDesktopUpdater(
         lastCheckedAt,
       }));
       if (root != null) scheduleBackCleanup(root.realRoot, logger);
+      const verdict = deps.inspectFeed?.(body);
+      if (verdict === "paused" || verdict === "invalid") {
+        candidate = null;
+        reinstallRequirement = undefined;
+        return observeCheck(verdict === "invalid"
+          ? setFailurePreservingActive(createError("metadata-invalid", "Invalid internal release metadata"))
+          : setState(activeRelease == null ? DESKTOP_UPDATE_STATES.NOT_AVAILABLE : DESKTOP_UPDATE_STATES.DOWNLOADED));
+      }
       const launcherPayloadContextValid = await hasValidLauncherPayloadContext(config);
       const installedOuterVersion = launcherPayloadContextValid ? await resolveInstalledOuterVersion(config) : null;
       reinstallRequirement = launcherPayloadContextValid
@@ -948,6 +969,10 @@ export function createDesktopUpdater(
       if (options.autoDownload ?? config.autoDownload) return await downloadUpdate();
       return available;
     } catch (checkError) {
+      if (deps.inspectFeed) {
+        candidate = null;
+        reinstallRequirement = undefined;
+      }
       metric('check', checkError instanceof Error && checkError.name === 'AbortError' ? 'cancelled' : 'failed',
         checkError instanceof Error && checkError.name === 'AbortError' ? 'cancelled' : 'check_failed');
       return setFailurePreservingActive(

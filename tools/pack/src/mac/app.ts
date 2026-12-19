@@ -178,6 +178,7 @@ export function renderMacPackagedConfig(options: {
         ? { daemonSidecarEntryRelative: MAC_PREBUNDLED_DAEMON_SIDECAR_RELATIVE_PATH }
         : {}),
       namespace: options.config.namespace,
+      ...(options.config.easyDesign == null ? {} : { easyDesign: options.config.easyDesign }),
       ...(options.config.telemetryRelayUrl == null ? {} : { telemetryRelayUrl: options.config.telemetryRelayUrl }),
       ...(options.config.updateMetadataUrl == null ? {} : { updateMetadataUrl: options.config.updateMetadataUrl }),
       ...(options.config.posthogKey == null ? {} : { posthogKey: options.config.posthogKey }),

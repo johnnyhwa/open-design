@@ -164,6 +164,9 @@ import {
   type UpdaterModel,
   type UpdaterRestartSafety,
 } from '../lib/updater';
+import { releaseUrl } from '../lib/easy-design/release';
+import { easyDesignStableLabel } from '../i18n/easy-design/release';
+import { easyDesignUpdateCopy, isEasyDesignUpdatePaused } from '../lib/easy-design/update-copy';
 import { PetSettings } from './pet/PetSettings';
 import { McpClientSection } from './McpClientSection';
 import { DesignSystemsSection } from './DesignSystemsSection';
@@ -1963,6 +1966,10 @@ export function SettingsDialog({
       statusTone: 'warning' as const,
     };
   }, [aboutUpdateQuitFailed, aboutUpdaterModel, appVersionInfo]);
+  const internalUpdateCopy = aboutUpdateQuitFailed ? undefined
+    : easyDesignUpdateCopy(appVersionInfo?.easyDesign != null, locale, aboutUpdaterModel.status);
+  const aboutUpdateTone = isEasyDesignUpdatePaused(appVersionInfo?.easyDesign != null, aboutUpdaterModel.status)
+    ? 'neutral' : aboutUpdateControl.statusTone;
 
   // Restart-safety preflight denials stay hard-blocked in Settings → About
   // (the force path lives in the app-menu UpdateDialog), but the toast must
@@ -2036,8 +2043,9 @@ export function SettingsDialog({
   ]);
 
   const handleOpenReleaseNotes = useCallback(() => {
-    void openExternalUrl(OPEN_DESIGN_RELEASES_URL);
-  }, []);
+    const url = releaseUrl(appVersionInfo, OPEN_DESIGN_RELEASES_URL);
+    if (url != null) void openExternalUrl(url);
+  }, [appVersionInfo]);
 
   // Manual updater/launcher cache clear — the disaster-recovery action for
   // stuck update state. The desktop owns the capability; this handler only
@@ -6116,13 +6124,13 @@ export function SettingsDialog({
                   <div className="settings-about-version-row">
                     <div className="settings-about-version-copy">
                       <div className="settings-about-version-left">
-                        <dt>{t('settings.appVersion')}</dt>
+                        <dt>{appVersionInfo.easyDesign?.product ?? t('settings.appVersion')}</dt>
                         <span className="settings-about-version-num">{appVersionInfo.version}</span>
                         <dd
                           aria-live="polite"
-                          className={`settings-about-update-status settings-about-update-status--${aboutUpdateControl.statusTone}`}
+                          className={`settings-about-update-status settings-about-update-status--${aboutUpdateTone}`}
                         >
-                          {t(aboutUpdateControl.statusKey, aboutUpdateControl.statusVars)}
+                          {internalUpdateCopy ?? t(aboutUpdateControl.statusKey, aboutUpdateControl.statusVars)}
                         </dd>
                       </div>
                     </div>
@@ -6162,7 +6170,7 @@ export function SettingsDialog({
                   </div>
                   <div>
                     <dt>{t('settings.appChannel')}</dt>
-                    <dd>{appVersionInfo.channel}</dd>
+                    <dd>{appVersionInfo.easyDesign ? easyDesignStableLabel(locale) : appVersionInfo.channel}</dd>
                   </div>
                   <div>
                     <dt>{t('settings.appRuntime')}</dt>
@@ -6184,7 +6192,7 @@ export function SettingsDialog({
               ) : (
                 <div className="empty-card">{t('settings.versionUnavailable')}</div>
               )}
-              <div className="settings-about-diagnostics settings-about-silent-updates">
+              {appVersionInfo != null && appVersionInfo.easyDesign == null ? <div className="settings-about-diagnostics settings-about-silent-updates">
                 <label className="settings-about-toggle">
                   <input
                     checked={cfg.allowSilentUpdates === true}
@@ -6252,7 +6260,7 @@ export function SettingsDialog({
                     <span className="hint">{t('settings.allowSilentUpdatesDesc')}</span>
                   </span>
                 </label>
-              </div>
+              </div> : null}
               {aboutUpdaterModel.environment === 'desktop'
                 && aboutUpdaterModel.supported
                 && appVersionInfo?.packaged !== false ? (

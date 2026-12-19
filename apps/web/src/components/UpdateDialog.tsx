@@ -26,6 +26,9 @@ import {
   syncUpdaterMenuLabels,
   type UpdaterRestartSafety,
 } from '../lib/updater';
+import type { AppVersionInfo } from '@open-design/contracts';
+import { releaseUrl } from '../lib/easy-design/release';
+import { easyDesignUpdateCopy, isEasyDesignUpdatePaused } from '../lib/easy-design/update-copy';
 import styles from './UpdateDialog.module.css';
 
 const RELEASES_URL = 'https://github.com/nexu-io/open-design/releases';
@@ -39,7 +42,8 @@ function shouldRunManualCheck(status: OpenDesignHostUpdaterStatusSnapshot): bool
   return status.state === 'idle' || status.state === 'not-available' || status.state === 'error';
 }
 
-export function UpdateDialog() {
+export function UpdateDialog({ appVersionInfo }: { appVersionInfo?: AppVersionInfo | null } = {}) {
+  const historyUrl = releaseUrl(appVersionInfo, RELEASES_URL);
   const { locale, t } = useI18n();
   const analytics = useAnalytics();
   const analyticsTrackRef = useRef(analytics.track);
@@ -304,6 +308,7 @@ export function UpdateDialog() {
   }, [analytics.track, applyStatus, source, versionProps]);
 
   const openReleaseNotes = useCallback(() => {
+    if (historyUrl == null) return;
     trackUpdateIndicatorClick(analytics.track, {
       action: 'open_link',
       area: 'update_dialog',
@@ -311,8 +316,8 @@ export function UpdateDialog() {
       page_name: 'app',
       ...versionProps,
     });
-    void openExternalUrl(RELEASES_URL);
-  }, [analytics.track, versionProps]);
+    void openExternalUrl(historyUrl);
+  }, [analytics.track, historyUrl, versionProps]);
 
   if (!open) return null;
 
@@ -323,12 +328,18 @@ export function UpdateDialog() {
   const downloading = state === 'downloading';
   const installing = state === 'installing' || model.installerOpened;
   const unsupported = state === 'unsupported';
+  const internal = appVersionInfo?.easyDesign != null;
+  const paused = isEasyDesignUpdatePaused(internal, status);
+  const upToDate = model.upToDate && !paused;
+  const invalidInternalSource = internal && status?.enabled === false;
   const progress = model.downloadProgress?.percent;
   const statusMessage = (() => {
     if (restartSafety?.state === 'blocked') {
       return t('updater.activeRunsBody', { count: restartSafety.activeRunCount });
     }
     if (restartSafety?.state === 'unknown') return t('updater.activeRunsUnknownBody');
+    const internalCopy = easyDesignUpdateCopy(internal, locale, status);
+    if (internalCopy != null) return internalCopy;
     // 产品《报错文案》S31c(OPEND-2849):下载失败单独成句,见 `isUpdaterDownloadFailure`。
     const downloadFailed = isUpdaterDownloadFailure(status);
     if (actionError != null) {
@@ -366,7 +377,7 @@ export function UpdateDialog() {
         : t('updater.dialogAvailableVersion', { version: model.availableVersion });
     }
     if (installing) return t('settings.updateStatusInstalling');
-    if (model.upToDate) {
+    if (upToDate) {
       if (status?.currentVersion == null) return t('updater.upToDate');
       const version = `v${status.currentVersion}`;
       return locale === 'zh-CN' || locale === 'zh-TW'
@@ -383,8 +394,8 @@ export function UpdateDialog() {
   const primaryLabel = (() => {
     if (ready) return model.updateKind === 'payload' ? t('updater.installRestart') : t('updater.openInstaller');
     if (available) return t('updater.download');
-    if (unsupported) return t('updater.manualDownload');
-    if (state === 'error') return t('settings.updateRecheck');
+    if (unsupported) return internal ? t('updater.viewVersionFeatures') : t('updater.manualDownload');
+    if (state === 'error' || paused) return t('settings.updateRecheck');
     return t('settings.updateCheck');
   })();
   const primaryDisabled = actionBusy || checking || downloading || installing;
@@ -442,6 +453,7 @@ export function UpdateDialog() {
             ) : (
               <button
                 className={styles.releaseLink}
+                disabled={historyUrl == null}
                 onClick={openReleaseNotes}
                 type="button"
               >
@@ -450,15 +462,16 @@ export function UpdateDialog() {
             )}
           </div>
         ) : null}
-        <div className={`${styles.actions} ${model.upToDate ? styles.actionsCentered : ''}`}>
-          {!model.upToDate ? (
+        <div className={`${styles.actions} ${upToDate ? styles.actionsCentered : ''}`}>
+          {!upToDate ? (
             <button className={styles.secondaryButton} onClick={close} ref={laterRef} type="button">
               {t('updater.later')}
             </button>
           ) : null}
-          {model.upToDate ? (
+          {upToDate ? (
             <button
               className={styles.primaryButton}
+              disabled={historyUrl == null}
               onClick={openReleaseNotes}
               ref={primaryRef}
               type="button"
@@ -474,7 +487,7 @@ export function UpdateDialog() {
             >
               {t('updater.restartAnyway')}
             </button>
-          ) : (!checking && !downloading && !installing) ? (
+          ) : (!checking && !downloading && !installing && !invalidInternalSource) ? (
             <button
               className={styles.primaryButton}
               disabled={primaryDisabled}

@@ -45,6 +45,8 @@ import {
 } from "./download-attribution.js";
 import { resolveEasyDesignDesktopBrand } from "./easy-design/branding.js";
 import { resolveEasyDesignDaemonEnv } from "./easy-design/daemon-env.js";
+import { internalDaemonEnvironment } from "./easy-design/release.js";
+import { packagedUpdate } from "./easy-design/update.js";
 import {
   parsePackagedHeadlessRequest,
   resolvePackagedMcpBootstrapLaunch,
@@ -280,7 +282,8 @@ async function main(): Promise<void> {
     return;
   }
   const activeConfig = launcherRuntime.config;
-  const desktopBrand = resolveEasyDesignDesktopBrand(process.platform, activeConfig.namespace, app.getName());
+  const internalRelease = packagedUpdate(namespaceConfig, activeConfig);
+  const desktopBrand = resolveEasyDesignDesktopBrand(process.platform, activeConfig.namespace, app.getName(), activeConfig.easyDesign);
   const paths = launcherRuntime.paths;
   const mcpBootstrap = resolvePackagedMcpBootstrapLaunch({
     installedLaunchPath: launcherRuntime.installedLaunchPath,
@@ -351,7 +354,7 @@ async function main(): Promise<void> {
   // The shared beta feed can replace the entire outer with an unbound build.
   // Use the existing updater gate for this fixed-environment dogfood package.
   if (activeConfig.amrEndpointBinding) process.env.OD_UPDATE_ENABLED = "0";
-  applyPackagedUpdaterEnv(activeConfig.updateMetadataUrl);
+  if (!internalRelease) applyPackagedUpdaterEnv(activeConfig.updateMetadataUrl);
   let pendingDesktopIntent = false;
   let restoreDeferredDesktop: (() => void) | null = null;
   const requestDeferredDesktop = () => {
@@ -402,7 +405,10 @@ const electronReadyAtMs = performance.now();
     amrProfile: activeConfig.amrProfile,
     amrEndpointBinding: activeConfig.amrEndpointBinding,
     daemonCliEntry: activeConfig.daemonCliEntry,
-    daemonEnv: desktopBrand == null ? undefined : resolveEasyDesignDaemonEnv(process.env),
+    daemonEnv: desktopBrand == null && activeConfig.easyDesign == null ? undefined : {
+      ...resolveEasyDesignDaemonEnv(process.env),
+      ...internalDaemonEnvironment(activeConfig.easyDesign),
+    },
     daemonSidecarEntry: activeConfig.daemonSidecarEntry,
     electronNodeCommand: launcherRuntime.electronNodeCommand,
     mcpBootstrapArgs: mcpBootstrap.args,
@@ -524,6 +530,7 @@ const electronReadyAtMs = performance.now();
     },
     preloadPath: join(app.getAppPath(), "preload.cjs"),
     update: {
+      ...(internalRelease ? { internalRelease } : {}),
       currentVersion: activeConfig.appVersion,
       downloadRoot: paths.updateRoot,
       installerObservationRoot: paths.installerObservationRoot,

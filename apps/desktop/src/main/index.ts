@@ -78,6 +78,7 @@ import {
 } from "./diagnostics.js";
 import { notifyDesktopExternalShow } from "./external-show.js";
 import { createNeteaseUpdateCheckPolicy } from "./netease-account/update-check-policy.js";
+import { internalSource } from "./easy-design/source.js";
 
 // Re-export pure URL-policy helpers so the packaged workspace's
 // vitest can pin their behaviour without spinning up a full Electron
@@ -256,6 +257,7 @@ export type DesktopMainOptions = {
    * the runtime measures the minimum splash hold from when it actually appeared. */
   splashStartedAt?: number;
   update?: {
+    internalRelease?: { metadataUrl: string | null };
     currentVersion?: string | null;
     downloadRoot?: string | null;
     installerObservationRoot?: string | null;
@@ -849,6 +851,8 @@ async function runDesktopMainWithTiming(
     );
   }
 
+  const internalRelease = options.update?.internalRelease;
+  const internal = internalRelease ? internalSource(internalRelease.metadataUrl, process.platform, process.arch) : undefined;
   const updater = createDesktopUpdater(
     {
       currentVersion: options.update?.currentVersion,
@@ -861,9 +865,11 @@ async function runDesktopMainWithTiming(
       namespace: runtime.namespace,
       runtimeBase: runtime.base,
       source: runtime.source,
+      ...(internal ? { env: internal.env } : {}),
     },
     {
-      canCheckForUpdates: createNeteaseUpdateCheckPolicy(resolveDaemonBaseUrl(options)),
+      ...(internal ? { fetch: internal.fetch, readMetadata: internal.readMetadata, inspectFeed: internal.inspectFeed }
+        : { canCheckForUpdates: createNeteaseUpdateCheckPolicy(resolveDaemonBaseUrl(options)) }),
       openPath: (path) => shell.openPath(path),
       appSessionId: startupTiming.context().app_session_id,
       osVersion: process.getSystemVersion(),
@@ -1232,7 +1238,7 @@ async function runDesktopMainWithTiming(
     backoffMaxMs: updater.config.checkBackoffMaxMs,
     initialDelayMs: updater.config.checkInitialDelayMs,
     intervalMs: updater.config.checkIntervalMs,
-    startupSilentPayloadUpdate: {
+    startupSilentPayloadUpdate: internal ? undefined : {
       isEnabled: async () => {
         const baseUrl = await discoverUpdaterAppConfigBaseUrl();
         const config = await readAppConfigFromDaemon(baseUrl);

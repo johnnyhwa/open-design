@@ -27,6 +27,7 @@ function createPackagedConfig(
     appVersion: packagedVersion,
     ...entrypoints,
     namespace: config.namespace,
+    ...(config.easyDesign == null ? {} : { easyDesign: config.easyDesign }),
     ...(config.telemetryRelayUrl == null ? {} : { telemetryRelayUrl: config.telemetryRelayUrl }),
     ...(config.updateMetadataUrl == null ? {} : { updateMetadataUrl: config.updateMetadataUrl }),
     ...(config.posthogKey == null ? {} : { posthogKey: config.posthogKey }),

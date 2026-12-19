@@ -6399,6 +6399,7 @@ function AppInner() {
             onSignedOut={handleActiveCloudSignOut}
             updaterSlot={
               <UpdaterPopup
+                requireConfirmation={appVersionInfo == null || appVersionInfo.easyDesign != null}
                 allowSilentUpdates={config.allowSilentUpdates}
                 silentUpdatePreferenceReady={daemonAppConfigReady}
                 onAllowSilentUpdatesChange={handleSilentUpdatePreferenceChange}
@@ -6465,7 +6466,7 @@ function AppInner() {
         </>
       )}
       <TooltipLayer />
-      <UpdateDialog />
+      <UpdateDialog appVersionInfo={appVersionInfo} />
       {/* Mounted at shell level, outside the route views, so a survey armed by
           an export inside a project stays on screen when the user navigates
           back to home. */}

@@ -26,6 +26,7 @@ export interface AppVersionInfo {
   packaged: boolean;
   platform: string;
   arch: string;
+  easyDesign?: { product: 'EasyDesign'; releaseNotesUrl: string };
   capabilities?: AppRuntimeCapabilities;
 }
 

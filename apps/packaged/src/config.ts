@@ -6,6 +6,8 @@ import { type AmrEndpointBinding, parseAmrEndpointBinding } from "@open-design/c
 
 import { SIDECAR_DEFAULTS, normalizeNamespace } from "@open-design/sidecar-proto";
 
+import { readInternalRelease, type InternalRelease } from "./easy-design/release.js";
+
 // `electron` is loaded lazily so this module can also be imported from the
 // headless entry, which runs in a plain Node process without the electron
 // dependency on disk. Top-level `import { app } from "electron"` would crash
@@ -43,6 +45,7 @@ export type RawPackagedConfig = {
   // the daemon at runtime; Langfuse credentials never ship in packaged config.
   telemetryRelayUrl?: string;
   updateMetadataUrl?: string;
+  easyDesign?: unknown;
   // PostHog product-analytics ingest key, baked by tools/pack from
   // process.env.POSTHOG_KEY at packaging time. Forwarded to the daemon
   // sidecar's spawn env as POSTHOG_KEY. `phc_` keys are public ingest
@@ -76,6 +79,7 @@ export type PackagedConfig = {
   resourceRoot: string;
   telemetryRelayUrl: string | null;
   updateMetadataUrl: string | null;
+  easyDesign?: InternalRelease;
   posthogKey: string | null;
   posthogHost: string | null;
   velaWebUrl: string | null;
@@ -227,6 +231,7 @@ export async function readPackagedConfig(): Promise<PackagedConfig> {
   const daemonCliEntry = await resolvePackagedRelativeEntry(raw.daemonCliEntryRelative);
   const daemonSidecarEntry = await resolvePackagedRelativeEntry(raw.daemonSidecarEntryRelative);
   const webSidecarEntry = await resolvePackagedRelativeEntry(raw.webSidecarEntryRelative);
+  const easyDesign = readInternalRelease(raw.easyDesign, namespace);
 
   return {
     amrEndpointBinding,
@@ -240,6 +245,7 @@ export async function readPackagedConfig(): Promise<PackagedConfig> {
     resourceRoot,
     telemetryRelayUrl: cleanOptionalString(raw.telemetryRelayUrl),
     updateMetadataUrl: cleanOptionalString(raw.updateMetadataUrl),
+    ...(easyDesign === undefined ? {} : { easyDesign }),
     posthogKey: cleanOptionalString(raw.posthogKey),
     posthogHost: cleanOptionalString(raw.posthogHost),
     velaWebUrl: amrEndpointBinding?.webUrl ?? cleanOptionalString(raw.velaWebUrl),

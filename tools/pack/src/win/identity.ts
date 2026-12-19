@@ -10,6 +10,7 @@ import {
 } from "@open-design/release";
 
 import type { ToolPackConfig } from "../config/index.js";
+import { internalDisplayName } from "../easy-design/identity.js";
 import { PRODUCT_NAME } from "./constants.js";
 
 export type WinInstallIdentity = {
@@ -21,11 +22,12 @@ export type WinInstallIdentity = {
   uninstallerName: string;
 };
 
-export function resolveWinInstallIdentity(config: Pick<ToolPackConfig, "namespace" | "appVersion">): WinInstallIdentity {
+export function resolveWinInstallIdentity(config: Pick<ToolPackConfig, "namespace" | "appVersion" | "easyDesign">): WinInstallIdentity {
   const namespaceToken = resolveWindowsReleaseNamespaceToken(config.namespace);
   const channel = releaseChannelFromVersion(config.appVersion)
     ?? releaseChannelFromNamespace(config.namespace, SIDECAR_DEFAULTS.namespace);
-  const displayName = channel == null ? `${PRODUCT_NAME} ${namespaceToken}` : releaseInstallIdentity(channel).productName;
+  const displayName = internalDisplayName(config.namespace, config.easyDesign)
+    ?? (channel == null ? `${PRODUCT_NAME} ${namespaceToken}` : releaseInstallIdentity(channel).productName);
 
   return {
     appPathsKey: `Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${displayName}.exe`,

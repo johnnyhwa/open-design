@@ -46,6 +46,7 @@ type InstallState = 'idle' | 'opening' | 'handoff' | 'quitting' | 'recoverable';
 type Translator = (key: keyof Dict, vars?: Record<string, string | number>) => string;
 type UpdaterPopupProps = {
   allowSilentUpdates?: boolean;
+  requireConfirmation?: boolean;
   /**
    * True after daemon app-config has been fetched and merged. The silent-update
    * preference is daemon-owned and stripped from localStorage, so `undefined`
@@ -113,6 +114,7 @@ function restartSafetyText(t: Translator, safety: UpdaterRestartSafety): string 
 
 export function UpdaterPopup({
   allowSilentUpdates,
+  requireConfirmation = false,
   silentUpdatePreferenceReady = false,
   onAllowSilentUpdatesChange,
 }: UpdaterPopupProps) {
@@ -154,7 +156,7 @@ export function UpdaterPopup({
   // not cancel clearing `silentUpdatesPersisting`.
   useEffect(() => {
     if (!panelOpen) return;
-    if (!silentUpdatePreferenceReady) return;
+    if (requireConfirmation || !silentUpdatePreferenceReady) return;
     if (allowSilentUpdates !== undefined) return;
     if (onAllowSilentUpdatesChange == null) return;
     if (seedInFlightRef.current) return;
@@ -177,12 +179,14 @@ export function UpdaterPopup({
     allowSilentUpdates,
     onAllowSilentUpdatesChange,
     panelOpen,
+    requireConfirmation,
     silentUpdatePreferenceReady,
     t,
   ]);
 
   const handleSilentUpdatesChange = useCallback(
     async (next: boolean) => {
+      if (requireConfirmation) return;
       const previous = allowSilentUpdatesChecked;
       setAllowSilentUpdatesChecked(next);
       setSilentUpdatesPersistError(null);
@@ -200,7 +204,7 @@ export function UpdaterPopup({
         if (mountedRef.current) setSilentUpdatesPersisting(false);
       }
     },
-    [allowSilentUpdatesChecked, onAllowSilentUpdatesChange, t],
+    [allowSilentUpdatesChecked, onAllowSilentUpdatesChange, requireConfirmation, t],
   );
 
   useEffect(() => {
@@ -319,7 +323,7 @@ export function UpdaterPopup({
       ...versionProps,
     });
     try {
-      if (onAllowSilentUpdatesChange != null) {
+      if (!requireConfirmation && onAllowSilentUpdatesChange != null) {
         try {
           await onAllowSilentUpdatesChange(allowSilentUpdatesChecked);
         } catch {
@@ -443,6 +447,7 @@ export function UpdaterPopup({
             installBusy={installBusy}
             model={model}
             quitRecoverable={quitRecoverable}
+            showSilentPreference={!requireConfirmation}
             silentUpdatesPersistError={silentUpdatesPersistError}
             silentUpdatesPersisting={silentUpdatesPersisting}
             t={t}
@@ -484,6 +489,7 @@ function UpdaterPopupPanel({
   installBusy,
   model,
   quitRecoverable,
+  showSilentPreference,
   silentUpdatesPersistError,
   silentUpdatesPersisting,
   t,
@@ -497,6 +503,7 @@ function UpdaterPopupPanel({
   installBusy: boolean;
   model: UpdaterModel;
   quitRecoverable: boolean;
+  showSilentPreference: boolean;
   silentUpdatesPersistError: string | null;
   silentUpdatesPersisting: boolean;
   t: Translator;
@@ -535,7 +542,7 @@ function UpdaterPopupPanel({
         ) : null}
       </div>
       <div className="updater-popup__footer">
-        {!quitRecoverable ? <div className="updater-popup__preference">
+        {!quitRecoverable && showSilentPreference ? <div className="updater-popup__preference">
           <label className="updater-popup__checkbox">
             <input
               checked={allowSilentUpdatesChecked}
