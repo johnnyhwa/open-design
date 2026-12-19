@@ -1,0 +1,425 @@
+apps/packaged/src/easy-design/release.ts
+  807d65ddd5468825 1-26,28-30
+  fa5014857ffdd32f 27
+apps/web/src/App.tsx
+  807d65ddd5468825 6402,6469
+apps/desktop/tests/main/easy-design/source.test.ts
+  807d65ddd5468825 1-54
+apps/packaged/tests/easy-design/release.test.ts
+  fa5014857ffdd32f 25,30-36,40
+  807d65ddd5468825 1-24,26-29,37-39,41-45
+apps/desktop/tests/main/easy-design/updater.test.ts
+  807d65ddd5468825 1-189
+tools/pack/src/win/identity.ts
+  807d65ddd5468825 13,25,29-30
+tools/pack/easy-design/bundle-release.ts
+  807d65ddd5468825 1-14
+packages/contracts/src/api/version.ts
+  807d65ddd5468825 29
+apps/packaged/src/easy-design/branding.ts
+  807d65ddd5468825 1-6
+apps/web/tests/easy-design/update-dialog.test.tsx
+  807d65ddd5468825 1-41
+tools/pack/src/config/index.ts
+  807d65ddd5468825 15,165
+tools/pack/tsconfig.tests.json
+  807d65ddd5468825 11
+apps/desktop/src/main/easy-design/source.ts
+  807d65ddd5468825 1-84
+tools/pack/src/easy-design/archive.ts
+  807d65ddd5468825 1-90
+apps/web/src/lib/easy-design/update-copy.ts
+  807d65ddd5468825 1-22
+tools/pack/src/easy-design/profile.ts
+  807d65ddd5468825 1-74
+tools/pack/src/win/manifest.ts
+  807d65ddd5468825 30
+apps/web/tests/easy-design/release.test.ts
+  807d65ddd5468825 1-12
+tools/pack/tests/easy-design/identity.test.ts
+  807d65ddd5468825 1-21
+apps/daemon/src/integrations/easy-design/version.ts
+  807d65ddd5468825 1-6
+tools/pack/easy-design/release.json
+  807d65ddd5468825 1-7
+tools/pack/src/easy-design/verify.ts
+  807d65ddd5468825 1-135
+tools/pack/tests/easy-design/archive.test.ts
+  807d65ddd5468825 1-50
+tools/pack/easy-design/README.md
+  807d65ddd5468825 1-59
+apps/web/src/lib/easy-design/release.ts
+  807d65ddd5468825 1-5
+apps/web/tests/easy-design/confirmation.test.tsx
+  807d65ddd5468825 1-63
+apps/web/src/components/SettingsDialog.tsx
+  807d65ddd5468825 167-169,1969-1972,2046-2048,6127,6131,6133,6173,6195,6263
+tools/pack/src/win/build.ts
+  807d65ddd5468825 7,70,133,140-143,145
+apps/daemon/tests/easy-design/version.test.ts
+  807d65ddd5468825 1-18
+tools/pack/src/easy-design/release.ts
+  807d65ddd5468825 1-127
+apps/packaged/src/index.ts
+  807d65ddd5468825 48-49,285-286,357,408-411,533
+tools/pack/tests/easy-design/win-payload-signing.test.ts
+  807d65ddd5468825 1-107
+apps/desktop/src/main/updater.ts
+  807d65ddd5468825 148-149,648-658,852,860-867,972-975
+tools/pack/src/easy-design/win-signing.ts
+  807d65ddd5468825 1-11
+docs/testing/easydesign-ndsc-release.md
+  fa5014857ffdd32f 16
+  807d65ddd5468825 1-15,17-28
+tools/pack/src/mac/app.ts
+  807d65ddd5468825 181
+tools/pack/easy-design/args.ts
+  807d65ddd5468825 1-25
+tools/pack/tests/easy-design/release.test.ts
+  807d65ddd5468825 1-49
+tools/pack/src/easy-design/receipt.ts
+  807d65ddd5468825 1-51
+apps/web/src/components/UpdaterPopup.tsx
+  807d65ddd5468825 49,117,159,182,189,207,326,450,492,506,545
+tools/pack/easy-design/build.ts
+  807d65ddd5468825 1-13
+apps/web/src/components/UpdateDialog.tsx
+  807d65ddd5468825 29-31,45-46,311,319-320,331-334,341-342,380,397-398,456,465-466,471,474,490
+tools/pack/src/index.ts
+  807d65ddd5468825 45,100,129,131-135,173,178-183
+apps/packaged/src/easy-design/update.ts
+  807d65ddd5468825 1-12
+tools/pack/src/easy-design/identity.ts
+  807d65ddd5468825 1-11
+apps/web/src/i18n/easy-design/update.ts
+  807d65ddd5468825 1-11
+apps/web/tests/easy-design/update-copy.test.ts
+  807d65ddd5468825 1-13
+tools/pack/tests/easy-design/fixtures/v1.json
+  807d65ddd5468825 1
+tools/pack/src/easy-design/signing-preflight.ts
+  807d65ddd5468825 1-23
+apps/daemon/src/app-version.ts
+  807d65ddd5468825 5,20,138,140-144,151,153
+apps/packaged/tests/easy-design/update.test.ts
+  807d65ddd5468825 1-14
+apps/packaged/src/config.ts
+  807d65ddd5468825 9-10,48,82,234,248
+apps/desktop/src/main/index.ts
+  807d65ddd5468825 81,260,854-855,868,871-872,1241
+apps/web/src/i18n/easy-design/release.ts
+  807d65ddd5468825 1-9
+tools/pack/tests/easy-design/profile.test.ts
+  807d65ddd5468825 1-45
+apps/desktop/src/main/easy-design/feed.ts
+  807d65ddd5468825 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "a9e0f42378a253812491242724982c7fb30dce99",
+  "prompts": {
+    "807d65ddd5468825": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28857-53ba-7c63-a509-3c6b75c0665a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 1880,
+      "total_deletions": 149,
+      "accepted_lines": 1773,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/src/easy-design/signing-preflight.ts": {
+          "additions": 23,
+          "accepted_lines": 23
+        },
+        "packages/contracts/src/api/version.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/src/easy-design/verify.ts": {
+          "additions": 145,
+          "deletions": 10,
+          "accepted_lines": 135
+        },
+        "apps/web/src/components/SettingsDialog.tsx": {
+          "additions": 17,
+          "deletions": 9,
+          "accepted_lines": 16
+        },
+        "apps/web/src/App.tsx": {
+          "additions": 2,
+          "deletions": 1,
+          "accepted_lines": 2
+        },
+        "apps/web/tests/easy-design/update-copy.test.ts": {
+          "additions": 13,
+          "accepted_lines": 13
+        },
+        "tools/pack/src/win/identity.ts": {
+          "additions": 4,
+          "deletions": 2,
+          "accepted_lines": 4
+        },
+        "apps/desktop/tests/main/easy-design/updater.test.ts": {
+          "additions": 193,
+          "deletions": 4,
+          "accepted_lines": 189
+        },
+        "apps/daemon/src/integrations/easy-design/version.ts": {
+          "additions": 6,
+          "accepted_lines": 6
+        },
+        "tools/pack/easy-design/build.ts": {
+          "additions": 13,
+          "accepted_lines": 13
+        },
+        "apps/web/src/lib/easy-design/release.ts": {
+          "additions": 6,
+          "deletions": 1,
+          "accepted_lines": 5
+        },
+        "apps/daemon/src/app-version.ts": {
+          "additions": 11,
+          "deletions": 4,
+          "accepted_lines": 10
+        },
+        "tools/pack/tests/easy-design/archive.test.ts": {
+          "additions": 52,
+          "deletions": 2,
+          "accepted_lines": 50
+        },
+        "apps/web/src/i18n/locales/zh-CN.ts": {
+          "additions": 1
+        },
+        "tools/pack/src/easy-design/identity.ts": {
+          "additions": 11,
+          "accepted_lines": 11
+        },
+        "tools/pack/easy-design/release.json": {
+          "additions": 7,
+          "accepted_lines": 7
+        },
+        "apps/web/tests/easy-design/confirmation.test.tsx": {
+          "additions": 63,
+          "accepted_lines": 63
+        },
+        "tools/pack/tests/easy-design/fixtures/v1.json": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/tests/easy-design/profile.test.ts": {
+          "additions": 47,
+          "deletions": 2,
+          "accepted_lines": 45
+        },
+        "apps/web/src/i18n/easy-design/update.ts": {
+          "additions": 11,
+          "accepted_lines": 11
+        },
+        "apps/daemon/tests/easy-design/version.test.ts": {
+          "additions": 18,
+          "accepted_lines": 18
+        },
+        "tools/pack/tsconfig.tests.json": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/packaged/src/index.ts": {
+          "additions": 13,
+          "deletions": 6,
+          "accepted_lines": 11
+        },
+        "apps/desktop/src/main/index.ts": {
+          "additions": 8,
+          "deletions": 2,
+          "accepted_lines": 8
+        },
+        "tools/pack/tests/easy-design/release.test.ts": {
+          "additions": 51,
+          "deletions": 2,
+          "accepted_lines": 49
+        },
+        "tools/pack/src/config/index.ts": {
+          "additions": 2,
+          "accepted_lines": 2
+        },
+        "tools/pack/src/win/manifest.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/packaged/tests/easy-design/update.test.ts": {
+          "additions": 14,
+          "accepted_lines": 14
+        },
+        "docs/testing/easydesign-ndsc-release.md": {
+          "additions": 28,
+          "deletions": 1,
+          "accepted_lines": 27
+        },
+        "tools/pack/src/win/build.ts": {
+          "additions": 8,
+          "deletions": 3,
+          "accepted_lines": 8
+        },
+        "apps/desktop/src/main/easy-design/feed.ts": {
+          "additions": 61,
+          "accepted_lines": 61
+        },
+        "apps/web/src/components/UpdaterPopup.tsx": {
+          "additions": 11,
+          "deletions": 4,
+          "accepted_lines": 11
+        },
+        "apps/desktop/src/main/easy-design/source.ts": {
+          "additions": 84,
+          "accepted_lines": 84
+        },
+        "tools/pack/easy-design/args.ts": {
+          "additions": 27,
+          "deletions": 2,
+          "accepted_lines": 25
+        },
+        "tools/pack/easy-design/README.md": {
+          "additions": 61,
+          "deletions": 2,
+          "accepted_lines": 59
+        },
+        "tools/pack/tests/easy-design/identity.test.ts": {
+          "additions": 21,
+          "accepted_lines": 21
+        },
+        "apps/packaged/src/easy-design/update.ts": {
+          "additions": 12,
+          "accepted_lines": 12
+        },
+        "tools/pack/src/easy-design/receipt.ts": {
+          "additions": 54,
+          "deletions": 3,
+          "accepted_lines": 51
+        },
+        "tools/pack/src/easy-design/archive.ts": {
+          "additions": 91,
+          "deletions": 1,
+          "accepted_lines": 90
+        },
+        "apps/desktop/src/main/updater.ts": {
+          "additions": 35,
+          "deletions": 10,
+          "accepted_lines": 27
+        },
+        "tools/pack/src/easy-design/release.ts": {
+          "additions": 169,
+          "deletions": 42,
+          "accepted_lines": 127
+        },
+        "apps/desktop/tests/main/easy-design/source.test.ts": {
+          "additions": 54,
+          "accepted_lines": 54
+        },
+        "tools/pack/src/easy-design/win-signing.ts": {
+          "additions": 11,
+          "accepted_lines": 11
+        },
+        "apps/packaged/src/easy-design/release.ts": {
+          "additions": 33,
+          "deletions": 4,
+          "accepted_lines": 29
+        },
+        "tools/pack/tests/easy-design/win-payload-signing.test.ts": {
+          "additions": 107,
+          "accepted_lines": 107
+        },
+        "apps/packaged/src/config.ts": {
+          "additions": 9,
+          "deletions": 3,
+          "accepted_lines": 7
+        },
+        "apps/web/tests/easy-design/update-dialog.test.tsx": {
+          "additions": 41,
+          "accepted_lines": 41
+        },
+        "apps/packaged/tests/easy-design/release.test.ts": {
+          "additions": 42,
+          "deletions": 4,
+          "accepted_lines": 36
+        },
+        "apps/web/src/components/UpdateDialog.tsx": {
+          "additions": 24,
+          "deletions": 11,
+          "accepted_lines": 23
+        },
+        "tools/pack/src/mac/app.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/src/lib/easy-design/update-copy.ts": {
+          "additions": 22,
+          "accepted_lines": 22
+        },
+        "tools/pack/src/easy-design/profile.ts": {
+          "additions": 82,
+          "deletions": 8,
+          "accepted_lines": 74
+        },
+        "apps/packaged/src/easy-design/branding.ts": {
+          "additions": 6,
+          "deletions": 1,
+          "accepted_lines": 6
+        },
+        "tools/pack/src/index.ts": {
+          "additions": 15,
+          "deletions": 4,
+          "accepted_lines": 15
+        },
+        "apps/web/src/i18n/locales/en.ts": {
+          "additions": 1
+        },
+        "apps/web/tests/easy-design/release.test.ts": {
+          "additions": 12,
+          "accepted_lines": 12
+        },
+        "tools/pack/easy-design/bundle-release.ts": {
+          "additions": 14,
+          "accepted_lines": 14
+        },
+        "apps/web/src/i18n/easy-design/release.ts": {
+          "additions": 9,
+          "accepted_lines": 9
+        }
+      }
+    },
+    "fa5014857ffdd32f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a288a9-d57d-7451-b20f-31c410aaf65f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 11,
+      "total_deletions": 2,
+      "accepted_lines": 11,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "docs/testing/easydesign-ndsc-release.md": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/packaged/src/easy-design/release.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/packaged/tests/easy-design/release.test.ts": {
+          "additions": 9,
+          "deletions": 2,
+          "accepted_lines": 9
+        }
+      }
+    }
+  }
+}
