@@ -150,9 +150,10 @@ describe("materializeCachedUnpackedForInstaller", () => {
 describe("Windows pack artifact boundaries", () => {
   it("does not build launcher payload artifacts for a pure dir target", () => {
     const source = winBuildSource;
-    expect(source).toContain("const hasLauncherPayloadTarget = hasNsisTarget || hasZipTarget");
+    const guard = "const hasLauncherPayloadTarget = !installerOnly && (hasNsisTarget || hasZipTarget)";
+    expect(source).toContain(guard);
     expect(source).toContain("if (hasLauncherPayloadTarget)");
-    expect(source.indexOf("const hasLauncherPayloadTarget = hasNsisTarget || hasZipTarget")).toBeLessThan(
+    expect(source.indexOf(guard)).toBeLessThan(
       source.indexOf('runPhase("payload-artifact"'),
     );
   });

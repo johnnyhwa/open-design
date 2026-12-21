@@ -1,8 +1,21 @@
 # EasyDesign 正式出包
 
-版本由 [release.json](release.json) 指定。下文产物名中的 `<version>` 以该配置为准。同一版本应使用相同源码、版本和服务配置，在三个目标环境分别构建。构建前确认目标环境为 Node 24、仓库锁定的 pnpm 和已安装依赖；正式包建议从干净的交付提交构建，构建回执中的 Git SHA 只代表当时的 HEAD，不记录未提交的源码。
+版本由 [release.json](release.json) 指定。构建前确认目标环境为 Node 24、仓库锁定的 pnpm 和已安装依赖；正式包建议从干净的交付提交构建。签名发布包的构建回执只记录 Git HEAD，不记录未提交的源码。
 
-## 环境
+## Windows 内网分发：只构建 EXE
+
+在 Windows x64（Node x64）上，从仓库根目录运行。需安装 NSIS（`makensis`），或已有 electron-builder 的 NSIS 缓存；不需要 SignTool 或代码签名证书。
+
+```powershell
+pnpm --filter @open-design/tools-pack ndsc:build:win
+```
+
+- 命令读取仓库根目录的 `.env.local`（UTF‑8，支持 BOM 和 CRLF）。必须设置 `OD_NDSC_AUTH_ORIGIN`；可选的 `NDSC_RELEASE_ORIGIN` 默认沿用登录源。非空同名环境变量优先。只写入安装后所需的 HTTPS 地址，不复制 dotenv 文件。
+- 直接分发输出 JSON 中的 `installer`：`EasyDesign-<version>-win-x64-setup.exe`。JSON 也返回 SHA256，可独立核对下载字节。安装后的主程序是 `EasyDesign.exe`，应用列表和快捷方式显示 `EasyDesign`。
+- 默认输出目录为 `.tmp/tools-pack/out/win/namespaces/ndsc-local/release/`。可用 `--dir` 指定构建根目录，建议用绝对路径；已有同名安装包不会被覆盖。
+- EXE 用于内网软件下载分发，不生成更新 Payload 或发布 ZIP，不能替代下文 NDSC 应用内更新发布页的签名 ZIP。未签名包可能触发 SmartScreen 或被企业策略阻止；请在目标机器按企业分发策略验收。
+
+## 签名发布 ZIP 的环境
 
 | 目标 | 构建环境 | 签名条件 | NDSC 上传文件 |
 | --- | --- | --- | --- |
@@ -12,7 +25,7 @@
 
 - macOS 使用钥匙串里的签名身份，或由受信构建环境注入 `CSC_LINK` 与对应密码。若需要 Apple 公证，在构建步骤传 `--notarize`，并按构建环境配置公证凭据。
 - Windows 设置 `OD_WIN_SIGN_CERT_SHA1`，必要时设置 `OD_WIN_SIGNTOOL_PATH`。不要将签名凭据放进源码或产物目录。
-- 根目录 `.env.local` 中只读取 `OD_NDSC_AUTH_ORIGIN` 和可选的 `NDSC_RELEASE_ORIGIN`。同名环境变量优先；未指定单独更新源时使用登录源。它们须指向实际部署的内网 HTTPS 服务。不会打入 `.env.local` 文件或其他环境变量。
+- 源地址遵循上文的 `.env.local` 读取规则。三个发布目标须分别在对应环境构建。
 - 封装也在对应目标环境运行，使用同一版本和 NDSC 地址配置。保留整个原生构建目录直到封装完成。
 
 ## 先构建，后封装
@@ -24,10 +37,10 @@ pnpm --filter @open-design/tools-pack ndsc:build --target mac-arm64
 pnpm --filter @open-design/tools-pack ndsc:bundle --target mac-arm64 --receipt "/实际路径/native-build.json"
 ```
 
-Windows x64 使用专用脚本，不用再传 `--target`：
+如需给 NDSC 应用内更新发布页提交签名的 Windows ZIP，使用以下两步：
 
 ```powershell
-pnpm --filter @open-design/tools-pack ndsc:build:win
+pnpm --filter @open-design/tools-pack ndsc:build --target win-x64
 pnpm --filter @open-design/tools-pack ndsc:bundle:win --receipt "C:\绝对路径\native-build.json"
 ```
 

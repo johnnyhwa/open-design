@@ -104,4 +104,16 @@ describe("EasyDesign Windows payload signing", () => {
     expect(steps.materialize).not.toHaveBeenCalled();
     expect(steps.archive).not.toHaveBeenCalled();
   });
+
+  it("builds only the NSIS artifact for the explicit unsigned installer profile", async () => {
+    const result = await packWin({
+      ...config(release), signed: false, portable: true, easyDesign: { ...release, windowsInstallerOnly: true },
+    });
+    expect(result.timings.map(({ phase }) => phase)).toContain("electron-builder");
+    expect(result.timings.map(({ phase }) => phase)).not.toContain("latest-yml");
+    expect(result.payloadPath).toBeNull();
+    expect(steps.materialize).not.toHaveBeenCalled();
+    expect(steps.sign).not.toHaveBeenCalled();
+    expect(steps.archive).not.toHaveBeenCalled();
+  });
 });

@@ -2,6 +2,7 @@ export type InternalRelease = {
   product: "EasyDesign";
   releaseNotesUrl: string;
   authOrigin?: string;
+  windowsInstallerOnly?: true;
 };
 
 export const EASY_DESIGN_NAMESPACE = "ndsc-local";

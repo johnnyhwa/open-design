@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 
 import { ToolPackCache } from "../cache/index.js";
 import type { ToolPackConfig } from "../config/index.js";
+import { EASY_DESIGN_NAMESPACE } from "../easy-design/identity.js";
 import { resolveEasyDesignPayloadSigner } from "../easy-design/win-signing.js";
 import {
   collectWorkspaceTarballs,
@@ -11,7 +12,6 @@ import {
   ensureWinWorkspaceBuild,
   prepareWinPackagedApp,
 } from "./app.js";
-import { PRODUCT_NAME } from "./constants.js";
 import { pathExists } from "./fs.js";
 import { materializeCachedUnpackedForInstaller, runElectronBuilder } from "./builder.js";
 import {
@@ -66,7 +66,11 @@ export async function packWin(config: ToolPackConfig): Promise<WinPackResult> {
   const segments: WinPackTiming[] = [];
   const hasNsisTarget = shouldBuildWinNsisInstaller(config.to);
   const hasZipTarget = shouldBuildWinPortableZip(config.to);
-  const hasLauncherPayloadTarget = hasNsisTarget || hasZipTarget;
+  const installerOnly = config.easyDesign?.windowsInstallerOnly === true;
+  if (installerOnly && (config.namespace !== EASY_DESIGN_NAMESPACE || config.signed || !config.portable || config.to !== "nsis")) {
+    throw new Error("EasyDesign installer-only builds require an unsigned portable NSIS build in the internal namespace");
+  }
+  const hasLauncherPayloadTarget = !installerOnly && (hasNsisTarget || hasZipTarget);
   const signPayload = hasLauncherPayloadTarget ? resolveEasyDesignPayloadSigner(config) : undefined;
   const runPhase = async <T>(phase: string, task: () => Promise<T>): Promise<T> => {
     const startedAt = Date.now();
@@ -125,9 +129,11 @@ export async function packWin(config: ToolPackConfig): Promise<WinPackResult> {
     }, resourceTree);
     segments.push(...builderSegments);
   });
-  await runPhase("latest-yml", async () => {
-    await writeLocalLatestYml(config, paths);
-  });
+  if (!installerOnly) {
+    await runPhase("latest-yml", async () => {
+      await writeLocalLatestYml(config, paths);
+    });
+  }
   let builtApp = await readBuiltAppManifest(paths);
   if (hasLauncherPayloadTarget) {
     const payloadApp = await runPhase("payload-unpacked-materialize", async () => {
@@ -151,9 +157,9 @@ export async function packWin(config: ToolPackConfig): Promise<WinPackResult> {
   return {
     blockmapPath: (await pathExists(paths.blockmapPath)) ? paths.blockmapPath : null,
     installerPath: hasNsisTarget && await pathExists(paths.setupPath) ? paths.setupPath : null,
-    latestYmlPath: hasNsisTarget && await pathExists(paths.latestYmlPath) ? paths.latestYmlPath : null,
+    latestYmlPath: !installerOnly && hasNsisTarget && await pathExists(paths.latestYmlPath) ? paths.latestYmlPath : null,
     outputRoot: config.roots.output.namespaceRoot,
-    payloadPath: (await pathExists(paths.launcherPayloadPath)) ? paths.launcherPayloadPath : null,
+    payloadPath: !installerOnly && await pathExists(paths.launcherPayloadPath) ? paths.launcherPayloadPath : null,
     portableZipPath: hasZipTarget && await pathExists(paths.setupZipPath) ? paths.setupZipPath : null,
     resourceRoot: builtApp == null ? paths.resourceRoot : join(builtApp.unpackedRoot, "resources", "open-design"),
     runtimeNamespaceRoot: config.roots.runtime.namespaceRoot,

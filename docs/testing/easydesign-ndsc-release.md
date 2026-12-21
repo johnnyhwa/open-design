@@ -2,7 +2,7 @@
 
 本页补充 [更新生命周期测试矩阵](updater-lifecycle.md)。在批准的隔离验收环境运行，不使用正式分发站做故障注入。不在仓库保存内网域名、证书、用户数据、安装包或原始日志。打包和数据边界遵循 [tools/pack 指南](../../tools/pack/AGENTS.md) 与 [根 AGENTS](../../AGENTS.md) 的 Daemon data directory contract。
 
-构建环境、两步出包脚本及上传文件说明见 [正式出包手册](../../tools/pack/easy-design/README.md)。
+构建环境及上传文件说明见 [正式出包手册](../../tools/pack/easy-design/README.md)。只通过内网分发 Windows EXE 时，使用手册中的 `ndsc:build:win`，无需执行下方的签名 ZIP 发布流程。在 Windows x64 验收首次安装、从较早版本覆盖安装、卸载、NDSC 登录和快捷方式；确认启动的是 `EasyDesign.exe`，且只有一个 EasyDesign 卸载项。
 
 ## 核对部署与产物
 

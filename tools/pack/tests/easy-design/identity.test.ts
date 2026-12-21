@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
-import { resolveMacInstallIdentity } from "../../src/mac/identity.js";
-import { resolveWinInstallIdentity } from "../../src/win/identity.js";
+import { resolveMacInstallIdentity } from "@/mac/identity.js";
+import { resolveWinInstallIdentity } from "@/win/identity.js";
 
 it("keeps the current macOS internal application identity", () => {
   expect(resolveMacInstallIdentity({ namespace: "ndsc-local", appVersion: "1.0.0" }))
@@ -18,4 +18,15 @@ it("brands only a marked internal Windows package without changing the executabl
   expect(branded.registryKey).toBe(legacy.registryKey);
   expect(legacy.displayName).not.toBe(branded.displayName);
   expect(branded.registryKey).not.toBe(resolveWinInstallIdentity({ ...config, namespace: "default" }).registryKey);
+});
+
+it("keeps the existing internal registration while naming the installer-only executable EasyDesign.exe", () => {
+  const config = { namespace: "ndsc-local", appVersion: "1.0.0", easyDesign: {
+    product: "EasyDesign", releaseNotesUrl: "https://docs.popo.netease.com/example",
+  } } as const;
+  const signed = resolveWinInstallIdentity(config);
+  expect(resolveWinInstallIdentity({ ...config, easyDesign: { ...config.easyDesign, windowsInstallerOnly: true } }))
+    .toEqual({ ...signed, exeName: "EasyDesign.exe" });
+  expect(resolveWinInstallIdentity({ ...config, namespace: "default", easyDesign: { ...config.easyDesign, windowsInstallerOnly: true } }).exeName)
+    .toBe("Open Design.exe");
 });

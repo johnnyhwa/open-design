@@ -1,6 +1,10 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { resolveProfile, readReleaseProfile, resolveReleaseSettings } from "@/easy-design/profile.js";
+import { resolveProfile, readLocalReleaseSettings, readReleaseProfile, resolveReleaseSettings } from "@/easy-design/profile.js";
 
 const origin = "https://ndsc.example.test";
 
@@ -11,6 +15,21 @@ describe("EasyDesign release profile", () => {
     expect(resolveReleaseSettings({ NDSC_RELEASE_ORIGIN: "https://updates.example.test" }, local))
       .toEqual({ authOrigin: origin, updateOrigin: "https://updates.example.test" });
     expect(() => resolveReleaseSettings({}, { OD_NDSC_AUTH_ORIGIN: "https://user:secret@ndsc.example.test" })).toThrow();
+  });
+
+  it("loads Windows UTF-8 BOM and CRLF dotenv files without inheriting unrelated keys", async () => {
+    const root = await mkdtemp(join(tmpdir(), "easy-win-env-"));
+    try {
+      const path = join(root, ".env.local");
+      const updates = "https://updates.example.test";
+      await writeFile(path, `\uFEFFOD_NDSC_AUTH_ORIGIN="${origin}/"\r\nNDSC_RELEASE_ORIGIN=${updates}\r\nUNRELATED_SECRET=never-shipped\r\n`);
+      await expect(readLocalReleaseSettings({ OD_NDSC_AUTH_ORIGIN: "  ", NDSC_RELEASE_ORIGIN: "" }, path))
+        .resolves.toEqual({ authOrigin: origin, updateOrigin: updates });
+      await expect(readLocalReleaseSettings({ OD_NDSC_AUTH_ORIGIN: updates }, path))
+        .resolves.toEqual({ authOrigin: updates, updateOrigin: updates });
+    } finally {
+      await rm(root, { force: true, recursive: true });
+    }
   });
   it.each([
     ["mac", "darwin", "arm64", "mac-arm64"],

@@ -32,7 +32,9 @@ export function resolveWinInstallIdentity(config: Pick<ToolPackConfig, "namespac
   return {
     appPathsKey: `Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${displayName}.exe`,
     displayName,
-    exeName: `${PRODUCT_NAME}.exe`,
+    exeName: config.easyDesign?.windowsInstallerOnly && internalDisplayName(config.namespace, config.easyDesign)
+      ? "EasyDesign.exe"
+      : `${PRODUCT_NAME}.exe`,
     registryKey: resolveWindowsUninstallRegistryKey(config.namespace),
     shortcutName: `${displayName}.lnk`,
     uninstallerName: `Uninstall ${displayName}.exe`,

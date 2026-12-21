@@ -28,6 +28,8 @@ test('first launch guides OpenID sign-in and local agent setup before Home', asy
   });
 
   const verificationUrl = 'https://ndsc.example.test/app-authorization/open-design?code=ABCDEFGH';
+  await page.context().route((url) => url.href === verificationUrl, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>OpenID authorization</title>' }));
   let state: NeteaseAccountStatus = { state: 'signed-out' };
   await page.route('**/api/account/*', async (route) => {
     switch (new URL(route.request().url()).pathname) {
@@ -47,15 +49,50 @@ test('first launch guides OpenID sign-in and local agent setup before Home', asy
   await dismissPrivacyDialog(page);
   const account = page.getByRole('region', { name: 'OpenID', exact: true });
   const launch = account.getByRole('button', { name: 'OpenID登录' });
+  const signingIn = account.getByRole('button', { name: '登录中…', exact: true });
+  const reopen = account.getByRole('link', { name: '打开授权页', exact: true });
+  const cancel = account.getByRole('button', { name: '取消登录', exact: true });
+  const expectPendingSignIn = async () => {
+    await expect(signingIn).toBeDisabled();
+    await expect(signingIn).toHaveAttribute('aria-busy', 'true');
+    await expect(reopen).toHaveAttribute('href', verificationUrl);
+    await expect(cancel).toBeEnabled();
+    await expect(account.getByText('ABCDEFGH', { exact: true })).toHaveCount(0);
+    const [buttonBox, reopenBox, cancelBox] = await Promise.all([
+      signingIn.boundingBox(), reopen.boundingBox(), cancel.boundingBox(),
+    ]);
+    expect(buttonBox && reopenBox && cancelBox).toBeTruthy();
+    const actionsLeft = Math.min(reopenBox!.x, cancelBox!.x);
+    const actionsRight = Math.max(reopenBox!.x + reopenBox!.width, cancelBox!.x + cancelBox!.width);
+    expect(Math.min(reopenBox!.y, cancelBox!.y)).toBeGreaterThan(buttonBox!.y + buttonBox!.height);
+    expect(Math.abs((actionsLeft + actionsRight) / 2 - (buttonBox!.x + buttonBox!.width / 2))).toBeLessThan(2);
+    const textCenterY = (element: HTMLElement | SVGElement) => {
+      const range = element.ownerDocument.createRange();
+      range.selectNodeContents(element);
+      const textBox = range.getBoundingClientRect();
+      return textBox.y + textBox.height / 2;
+    };
+    const [reopenTextY, cancelTextY] = await Promise.all([
+      reopen.evaluate(textCenterY), cancel.evaluate(textCenterY),
+    ]);
+    expect(Math.abs(reopenTextY - cancelTextY)).toBeLessThan(1);
+  };
   await expect(launch).toBeVisible();
   await expect(page.getByRole('button', { name: '使用 Open Design 云服务' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '登录 / 注册', exact: true })).toHaveCount(0);
   await launch.click();
-  await expect(account.getByText('ABCDEFGH')).toBeVisible();
-  await expect(account.getByRole('link', { name: '打开授权页' })).toHaveAttribute('href', verificationUrl);
-  await account.getByRole('button', { name: '取消', exact: true }).click();
+  await expectPendingSignIn();
+  const approvalOpened = page.waitForEvent('popup');
+  await reopen.click();
+  const approvalPage = await approvalOpened;
+  await expect(approvalPage).toHaveURL(verificationUrl);
+  await approvalPage.close();
+  await cancel.click();
+  await expect(launch).toBeEnabled();
+  await expect(reopen).toHaveCount(0);
+  await expect(cancel).toHaveCount(0);
   await launch.click();
-  await expect(account.getByText('ABCDEFGH')).toBeVisible();
+  await expectPendingSignIn();
 
   state = { state: 'signed-in', profile: {
     id: 'netease:test', displayName: '张三', avatarUrl: null, expiresAt: Date.now() + 60_000,
@@ -86,6 +123,16 @@ test('first launch guides OpenID sign-in and local agent setup before Home', asy
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: '退出登录', exact: true }).click();
   await expect(launch).toBeVisible();
+  await expect(page.getByTestId('entry-cloud-signin-tip')).toHaveCount(0);
+  await expect(launch).toHaveCSS('background-color', 'rgb(53, 53, 53)');
+  await expect(launch).toHaveCSS('color', 'rgb(0, 255, 8)');
+  await launch.click();
+  await expectPendingSignIn();
+  await expect(signingIn).toHaveCSS('background-color', 'rgb(53, 53, 53)');
+  await expect(signingIn).toHaveCSS('color', 'rgb(0, 255, 8)');
+  await expect(signingIn).toHaveCSS('opacity', '1');
+  await cancel.click();
+  await expect(launch).toBeEnabled();
 });
 
 test('EasyDesign model settings count only local CLI agents and keep API providers available', async ({ page }) => {

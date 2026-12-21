@@ -1,8 +1,44 @@
 .control { display: grid; min-width: 0; gap: .4rem; }
 .status { margin: 0; }
-.code, .identity, .actions { display: flex; align-items: center; gap: .5rem; min-width: 0; }
-.actions { flex-wrap: wrap; }
-.code { flex-wrap: wrap; }
+.identity { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.signIn { display: grid; min-width: 0; gap: .5rem; }
+.railSignIn { justify-self: start; max-width: 100%; }
+.loginButton { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; }
+.railSignIn .loginButton {
+  border-color: transparent;
+  background: #353535;
+  color: #00ff08;
+}
+.railSignIn .loginButton:hover:not(:disabled) { filter: brightness(.95); }
+.railSignIn .loginButton:disabled { opacity: 1; }
+.pendingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem .75rem;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+.pendingAction.pendingAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  min-height: 24px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pendingAction:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
+.pendingAction:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pendingAction:disabled { opacity: .6; cursor: default; }
 .button {
   justify-self: start;
   border: 1px solid currentColor;

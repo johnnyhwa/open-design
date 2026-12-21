@@ -418,6 +418,8 @@ async function writeInstallerScript(config: ToolPackConfig, paths: WinPaths, pac
   const launcher = resolveToolPackLauncherLayout(config);
   const productName = escapeNsisString(identity.displayName);
   const exeName = escapeNsisString(identity.exeName);
+  const payloadExeName = escapeNsisString(`${PRODUCT_NAME}.exe`);
+  const renameExecutable = exeName !== payloadExeName;
   const uninstallerName = escapeNsisString(identity.uninstallerName);
   const shortcutName = escapeNsisString(identity.shortcutName);
   const registryKey = escapeNsisString(identity.registryKey);
@@ -480,6 +482,10 @@ RequestExecutionLevel user
 Name "${productName}"
 OutFile "\${OUTPUT_EXE}"
 InstallDir "$LOCALAPPDATA\\Programs\\${productName}"
+${renameExecutable ? `VIProductVersion "${packagedVersion}.0"
+VIAddVersionKey "ProductName" "${productName}"
+VIAddVersionKey "FileDescription" "${productName} Setup"
+VIAddVersionKey "FileVersion" "${packagedVersion}"` : ""}
 InstallDirRegKey HKCU "${registryKey}" "InstallLocation"
 Icon "\${APP_ICON}"
 UninstallIcon "\${APP_ICON}"
@@ -941,10 +947,12 @@ Section "Install"
   !insertmacro LOG_PATH_STATE "install_dir_before_install" "$INSTDIR"
   !insertmacro LOG_PATH_STATE "installed_exe_before_install" "$INSTDIR\\${exeName}"
 
-  IfFileExists "$INSTDIR\\${exeName}" 0 prepare_install_dir
-  Call RemoveInstallDir
+  \${If} \${FileExists} "$INSTDIR\\${exeName}"
+    Call RemoveInstallDir
+${renameExecutable ? `  \${ElseIf} \${FileExists} "$INSTDIR\\${payloadExeName}"
+    Call RemoveInstallDir` : ""}
+  \${EndIf}
 
-prepare_install_dir:
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "/oname=$PLUGINSDIR\\payload-base.7z" "\${PAYLOAD_BASE_7Z}"
@@ -974,6 +982,13 @@ prepare_install_dir:
     DetailPrint "overlay payload extraction failed with exit code $0"
     Abort
   \${EndIf}
+${renameExecutable ? `
+  ClearErrors
+  Rename "$INSTDIR\\${payloadExeName}" "$INSTDIR\\${exeName}"
+  \${If} \${Errors}
+    DetailPrint "Could not install ${exeName}"
+    Abort
+  \${EndIf}` : ""}
 
   !insertmacro LOG_PATH_STATE "install_dir_after_extract" "$INSTDIR"
   !insertmacro LOG_PATH_STATE "installed_exe_after_extract" "$INSTDIR\\${exeName}"

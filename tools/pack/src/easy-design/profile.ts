@@ -45,30 +45,30 @@ export async function readReleaseProfile(os: "mac" | "win", arch: string, env: N
 }
 
 export function resolveReleaseSettings(env: NodeJS.ProcessEnv, local: NodeJS.ProcessEnv = {}) {
-  const origin = env.OD_NDSC_AUTH_ORIGIN ?? local.OD_NDSC_AUTH_ORIGIN;
+  const origin = env.OD_NDSC_AUTH_ORIGIN?.trim() || local.OD_NDSC_AUTH_ORIGIN?.trim();
   let authOrigin: string | undefined;
-  if (origin?.trim()) {
-    const address = origin.trim();
-    const url = URL.canParse(address) ? new URL(address) : undefined;
-    if (url?.protocol !== "https:" || (address !== url.origin && address !== url.origin + "/")) {
+  if (origin) {
+    const url = URL.canParse(origin) ? new URL(origin) : undefined;
+    if (url?.protocol !== "https:" || (origin !== url.origin && origin !== url.origin + "/")) {
       throw new Error("OD_NDSC_AUTH_ORIGIN must be the exact NDSC HTTPS origin");
     }
     authOrigin = url.origin;
   }
   return {
     authOrigin,
-    updateOrigin: (env.NDSC_RELEASE_ORIGIN ?? local.NDSC_RELEASE_ORIGIN ?? authOrigin ?? "").trim(),
+    updateOrigin: env.NDSC_RELEASE_ORIGIN?.trim() || local.NDSC_RELEASE_ORIGIN?.trim() || authOrigin || "",
   };
 }
 
-export async function readLocalReleaseProfile(os: "mac" | "win", arch: string, env: NodeJS.ProcessEnv = process.env) {
-  const body = await readFile(join(WORKSPACE_ROOT, ".env.local"), "utf8").catch((error: NodeJS.ErrnoException) => {
+export async function readLocalReleaseSettings(env: NodeJS.ProcessEnv, file = join(WORKSPACE_ROOT, ".env.local")) {
+  const body = await readFile(file, "utf8").catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return "";
     throw error;
   });
-  const settings = resolveReleaseSettings(env, parseEnv(body));
-  return readReleaseProfile(os, arch, {
-    OD_NDSC_AUTH_ORIGIN: settings.authOrigin,
-    NDSC_RELEASE_ORIGIN: settings.updateOrigin,
-  });
+  return resolveReleaseSettings(env, parseEnv(body.replace(/^\uFEFF/, "")));
+}
+
+export async function readLocalReleaseProfile(os: "mac" | "win", arch: string, env: NodeJS.ProcessEnv = process.env) {
+  const { authOrigin, updateOrigin } = await readLocalReleaseSettings(env);
+  return readReleaseProfile(os, arch, { OD_NDSC_AUTH_ORIGIN: authOrigin, NDSC_RELEASE_ORIGIN: updateOrigin });
 }
