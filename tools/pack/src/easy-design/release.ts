@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -61,7 +61,14 @@ async function buildNative(os: "mac" | "win", options: ReleaseOptions, root: str
     const { stdout } = await promisify(execFile)("git", ["rev-parse", "HEAD"], { cwd: config.workspaceRoot });
     const upstream = JSON.parse(await readFile(join(config.workspaceRoot, "package.json"), "utf8")) as { version: string };
     const result = os === "mac" ? await packMac(config) : await packWin(config);
-    const files = selectFiles(os, result);
+    const native = selectFiles(os, result);
+    const basename = `EasyDesign-${profile.version}-${profile.target}`;
+    const files = {
+      installer: join(buildRoot, basename + (os === "mac" ? ".dmg" : "-setup.exe")),
+      payload: join(buildRoot, basename + (os === "mac" ? "-payload.zip" : "-payload.7z")),
+    };
+    await rename(native.installer, files.installer);
+    await rename(native.payload, files.payload);
     const entry = async (path: string) => {
       const { size, sha256 } = await describeFile(path);
       return { path: receiptRelativePath(buildRoot, path), size, sha256 };
@@ -87,7 +94,10 @@ export async function buildNdsc(os: "mac" | "win", options: ReleaseOptions) {
 }
 
 export async function bundleNdsc(os: "mac" | "win", options: ReleaseOptions, receiptFile: string) {
-  const { profile, resolved } = await releaseContext(os, options);
+  return bundleNative(await releaseContext(os, options), options, receiptFile);
+}
+
+async function bundleNative({ profile, resolved }: Awaited<ReturnType<typeof releaseContext>>, options: ReleaseOptions, receiptFile: string) {
   const receipt = parseReceipt(JSON.parse(await readFile(receiptFile, "utf8")));
   if (receipt.target !== profile.target || receipt.version !== profile.version) {
     throw new Error("EasyDesign native build receipt does not match the release version and target");
@@ -119,9 +129,13 @@ export async function bundleNdsc(os: "mac" | "win", options: ReleaseOptions, rec
 export async function releaseNdsc(os: "mac" | "win", options: ReleaseOptions) {
   const context = await releaseContext(os, options);
   const build = await buildNative(os, options, join(context.resolved.roots.output.namespaceRoot, "release"), context);
+  let release;
   try {
-    return await bundleNdsc(os, options, build.receipt);
-  } finally {
-    await rm(dirname(build.receipt), { force: true, recursive: true });
+    release = await bundleNative(context, options, build.receipt);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`${message}\nOriginal installer and payload retained; retry bundling with --receipt "${build.receipt}".`, { cause: error });
   }
+  await rm(dirname(build.receipt), { force: true, recursive: true });
+  return release;
 }

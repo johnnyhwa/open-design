@@ -1,6 +1,5 @@
 .control { display: grid; min-width: 0; gap: .4rem; }
 .status { margin: 0; }
-.identity { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .signIn { display: grid; min-width: 0; gap: .5rem; }
 .railSignIn { justify-self: start; max-width: 100%; }
 .loginButton { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; }
@@ -11,7 +10,7 @@
 }
 .railSignIn .loginButton:hover:not(:disabled) { filter: brightness(.95); }
 .railSignIn .loginButton:disabled { opacity: 1; }
-.pendingActions {
+.secondaryActions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -22,7 +21,7 @@
   line-height: 20px;
   text-align: center;
 }
-.pendingAction.pendingAction {
+.secondaryAction.secondaryAction {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -36,9 +35,9 @@
   text-decoration: none;
   cursor: pointer;
 }
-.pendingAction:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
-.pendingAction:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pendingAction:disabled { opacity: .6; cursor: default; }
+.secondaryAction:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
+.secondaryAction:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.secondaryAction:disabled { opacity: .6; cursor: default; }
 .button {
   justify-self: start;
   border: 1px solid currentColor;
@@ -51,17 +50,6 @@
   cursor: pointer;
 }
 .button:disabled { opacity: .6; cursor: default; }
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: 0 0 1.5rem;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  object-fit: cover;
-}
-.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .railAccount { flex-wrap: wrap; min-width: 0; }
 .railStatus { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
 .railAvatarImage { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }

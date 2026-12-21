@@ -9,6 +9,7 @@ export function releaseArguments(args: string[], bundle = false) {
       receipt: { type: "string" },
       notarize: { type: "boolean" },
       "mac-adhoc": { type: "boolean" },
+      "native-only": { type: "boolean" },
     },
   });
   const { target, dir, receipt, notarize } = values;
@@ -20,6 +21,10 @@ export function releaseArguments(args: string[], bundle = false) {
   if (bundle && typeof receipt !== "string") throw new Error("--receipt must point to native-build.json from the build script");
   if (!bundle && receipt !== undefined) throw new Error("--receipt only applies to bundle-release");
   if (bundle && notarize !== undefined) throw new Error("--notarize only applies to build");
+  if (bundle && values["native-only"]) throw new Error("--native-only only applies to build");
   if (selected.os === "win" && notarize) throw new Error("--notarize only applies to macOS");
-  return { os: selected.os, options: { arch: selected.arch, dir, notarize: notarize === true, macAdhoc }, receipt };
+  return {
+    os: selected.os, options: { arch: selected.arch, dir, notarize: notarize === true, macAdhoc },
+    receipt, nativeOnly: values["native-only"] === true,
+  };
 }

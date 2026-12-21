@@ -3358,6 +3358,13 @@ function OnboardingView({
     setStep(0);
   }
 
+  function openLocalAgentSetup(): void {
+    emitOnboardingClick('local_coding_agent', 'select_runtime', { runtime_type: 'local_cli' });
+    setRuntime('local');
+    void scanCliAgents({ preferExisting: true });
+    setStep(2);
+  }
+
   function completeStreamlinedOnboarding(
     runtimeType: TrackingOnboardingRuntimeType,
   ): void {
@@ -4262,7 +4269,7 @@ function OnboardingView({
                   {t('settings.amrCancelSignIn')}
                 </button>
               ) : null}
-              </> : <AccountControl account={neteaseAccount} surface="onboarding" />}
+              </> : <AccountControl account={neteaseAccount} surface="onboarding" onContinue={openLocalAgentSetup} />}
             </div>
             {cloudBusy ? null : (
               <div className={onboardingWelcomeStyles.belowAction}>
@@ -4278,14 +4285,7 @@ function OnboardingView({
                         variant="subtle"
                         className="onboarding-cloud__alt-btn"
                         disabled={amrLoginCancelPending}
-                        onClick={() => {
-                          emitOnboardingClick('local_coding_agent', 'select_runtime', {
-                            runtime_type: 'local_cli',
-                          });
-                          setRuntime('local');
-                          void scanCliAgents({ preferExisting: true });
-                          setStep(2);
-                        }}
+                        onClick={openLocalAgentSetup}
                       >
                         <Icon name="robot" size={16} />
                         {t('settings.onboardingLocalAi')}

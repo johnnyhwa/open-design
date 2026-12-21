@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { readLocalReleaseProfile } from "@/easy-design/profile.js";
 import { buildWindowsInstaller } from "@/easy-design/windows-installer.js";
@@ -13,16 +13,21 @@ import { resolveWinPaths } from "@/win/paths.js";
 vi.mock("@/easy-design/profile.js", () => ({ readLocalReleaseProfile: vi.fn() }));
 vi.mock("@/win/build.js", () => ({ packWin: vi.fn() }));
 
-it("ships only a versioned EXE and stamps the resolved NDSC settings into the portable NSIS build", async () => {
-  const root = await mkdtemp(join(tmpdir(), "easy-exe-"));
-  const metadataUrl = "https://updates.example.test/releases/open-design/win-x64/latest/metadata.json";
-  const release = {
-    product: "EasyDesign" as const, releaseNotesUrl: "https://docs.popo.netease.com/example",
-    authOrigin: "https://ndsc.example.test",
-  };
+const metadataUrl = "https://updates.example.test/releases/open-design/win-x64/latest/metadata.json";
+const release = {
+  product: "EasyDesign" as const, releaseNotesUrl: "https://docs.popo.netease.com/example",
+  authOrigin: "https://ndsc.example.test",
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
   vi.mocked(readLocalReleaseProfile).mockResolvedValue({
     version: "1.2.3", namespace: "ndsc-local", arch: "x64", target: "win-x64", platform: "win32", metadataUrl, release,
   });
+});
+
+it("ships only a versioned EXE and stamps the resolved NDSC settings into the portable NSIS build", async () => {
+  const root = await mkdtemp(join(tmpdir(), "easy-exe-"));
   vi.mocked(packWin).mockImplementation(async (config) => {
     expect(config).toMatchObject({ signed: false, portable: true, to: "nsis" });
     const paths = resolveWinPaths(config);
@@ -48,6 +53,23 @@ it("ships only a versioned EXE and stamps the resolved NDSC settings into the po
     expect(await readdir(dirname(result.installer))).toEqual(["EasyDesign-1.2.3-win-x64-setup.exe"]);
     await expect(buildWindowsInstaller(root)).rejects.toMatchObject({ code: "EEXIST" });
     expect(await readFile(result.installer, "utf8")).toBe("installer");
+  } finally {
+    await rm(root, { force: true, recursive: true });
+  }
+});
+
+it("preserves the subprocess failure and surfaces the diagnostic written to stdout", async () => {
+  const root = await mkdtemp(join(tmpdir(), "easy-exe-failure-"));
+  const failure = Object.assign(new Error("Command failed: electron-builder\n[DEP0190] DeprecationWarning"), {
+    stdout: `${"progress\n".repeat(4_000)}Error: package extraction failed\r\n`,
+  });
+  vi.mocked(packWin).mockRejectedValueOnce(failure);
+  try {
+    await expect(buildWindowsInstaller(root)).rejects.toMatchObject({
+      cause: failure,
+      message: expect.stringMatching(/^Command failed: electron-builder[\s\S]*Build subprocess stdout \(tail\):[\s\S]*Error: package extraction failed$/),
+    });
+    expect(await readdir(join(root, "out", "win", "namespaces", "ndsc-local", "release"))).toEqual([]);
   } finally {
     await rm(root, { force: true, recursive: true });
   }

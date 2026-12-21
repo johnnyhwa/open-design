@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import { Icon } from '../Icon';
 import { AccountRailMenu } from './AccountRailMenu';
@@ -6,11 +5,16 @@ import { neteaseAccountCopy } from './copy';
 import type { NeteaseAccountControlState } from './useNeteaseAccount';
 import styles from './AccountControl.module.css';
 
-export function AccountControl({ account, surface }: { account: NeteaseAccountControlState; surface: 'rail' | 'onboarding' }) {
+type Props = { account: NeteaseAccountControlState } & (
+  | { surface: 'rail' }
+  | { surface: 'onboarding'; onContinue: () => void }
+);
+
+export function AccountControl(props: Props) {
+  const { account, surface } = props;
   const { locale, t } = useI18n();
   const copy = neteaseAccountCopy(locale);
   const { status, busy, requestFailed } = account;
-  const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
   if (status?.state === 'disabled') return null;
 
   const error = requestFailed ? copy.unavailable : status?.state === 'error' ? copy[status.reason] : null;
@@ -28,7 +32,6 @@ export function AccountControl({ account, surface }: { account: NeteaseAccountCo
       />
     );
   }
-  const avatar = profile?.avatarUrl !== failedAvatar ? profile?.avatarUrl : null;
   const buttonClass = surface === 'onboarding' ? 'onboarding-cloud__primary' : styles.button;
   const signingIn = busy || status?.state === 'pending';
   return (
@@ -37,15 +40,19 @@ export function AccountControl({ account, surface }: { account: NeteaseAccountCo
       {!status && (requestFailed
         ? <button className={styles.button} type="button" onClick={() => void account.refresh()}>{copy.retry}</button>
         : <p className={styles.status} role="status">{copy.checking}</p>)}
-      {profile ? <>
-        <div className={styles.identity} role="status">
-          {avatar
-            ? <img className={styles.avatar} src={avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />
-            : <span aria-hidden="true" className={styles.avatar}>{Array.from(profile.displayName.trim())[0]}</span>}
-          <span className={styles.name} title={profile.displayName}>{profile.displayName}</span>
+      {profile && props.surface === 'onboarding' ? (
+        <div className={styles.signIn}>
+          <button className={`${buttonClass} ${styles.loginButton}`} type="button" disabled={busy} onClick={props.onContinue}>
+            <Icon name="log-in" size={17} />
+            <span>{t('settings.onboardingCloudContinue')}</span>
+          </button>
+          <div className={styles.secondaryActions}>
+            <button className={styles.secondaryAction} type="button" disabled={busy} onClick={() => void account.act('logout')}>
+              {copy.logout}
+            </button>
+          </div>
         </div>
-        <button className={styles.button} type="button" disabled={busy} onClick={() => void account.act('logout')}>{copy.logout}</button>
-      </> : null}
+      ) : null}
       {status && !profile ? (
         <div className={surface === 'rail' ? `${styles.signIn} ${styles.railSignIn}` : styles.signIn}>
           <button
@@ -59,9 +66,9 @@ export function AccountControl({ account, surface }: { account: NeteaseAccountCo
             <span>{signingIn ? t('settings.amrSigningIn') : copy.login}</span>
           </button>
           {status.state === 'pending' ? (
-            <div className={styles.pendingActions}>
-              <a className={styles.pendingAction} href={status.verificationUrl} target="_blank" rel="noopener noreferrer">{copy.reopen}</a>
-              <button className={styles.pendingAction} type="button" disabled={busy} onClick={() => void account.act('cancel')}>
+            <div className={styles.secondaryActions}>
+              <a className={styles.secondaryAction} href={status.verificationUrl} target="_blank" rel="noopener noreferrer">{copy.reopen}</a>
+              <button className={styles.secondaryAction} type="button" disabled={busy} onClick={() => void account.act('cancel')}>
                 {t('settings.amrCancelSignIn')}
               </button>
             </div>

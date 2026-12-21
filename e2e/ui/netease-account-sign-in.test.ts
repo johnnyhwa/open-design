@@ -97,11 +97,24 @@ test('first launch guides OpenID sign-in and local agent setup before Home', asy
   state = { state: 'signed-in', profile: {
     id: 'netease:test', displayName: '张三', avatarUrl: null, expiresAt: Date.now() + 60_000,
   } };
-  await expect(account.getByText('张三', { exact: true })).toBeVisible();
+  const signedInContinue = account.getByRole('button', { name: '继续（已登录）', exact: true });
+  const signedInLogout = account.getByRole('button', { name: '退出 OpenID', exact: true });
+  await expect(signedInContinue).toBeEnabled();
+  await expect(signedInContinue).toHaveCSS('background-color', 'rgb(32, 32, 32)');
+  await expect(signedInLogout).toBeVisible();
+  await expect(account.getByText('张三', { exact: true })).toHaveCount(0);
+  const [regionBox, continueBox, logoutBox] = await Promise.all([
+    account.boundingBox(), signedInContinue.boundingBox(), signedInLogout.boundingBox(),
+  ]);
+  expect(regionBox && continueBox && logoutBox).toBeTruthy();
+  expect(Math.abs(continueBox!.width - regionBox!.width)).toBeLessThan(1);
+  expect(logoutBox!.y).toBeGreaterThan(continueBox!.y + continueBox!.height);
+  expect(Math.abs(logoutBox!.x + logoutBox!.width / 2 - (continueBox!.x + continueBox!.width / 2))).toBeLessThan(1);
   await expect(page).toHaveURL((url) => url.pathname === '/onboarding');
   expect(config.onboardingCompleted).not.toBe(true);
-  await page.getByRole('button', { name: '本地 AI', exact: true }).click();
+  await signedInContinue.click();
   await expect(page.getByRole('heading', { name: '本地 Agent' })).toBeVisible();
+  expect(config.onboardingCompleted).not.toBe(true);
   await page.getByRole('button', { name: '继续', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/');
   await expect.poll(() => config).toMatchObject({ onboardingCompleted: true, agentId: 'codex' });

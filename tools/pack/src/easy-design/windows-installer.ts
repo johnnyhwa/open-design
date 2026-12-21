@@ -24,6 +24,12 @@ export async function buildWindowsInstaller(dir?: string) {
       ...resolveToolPackConfig("win", { ...options, dir: buildRoot, cacheDir: config.roots.cacheRoot }),
       easyDesign: { ...profile.release, windowsInstallerOnly: true },
       updateMetadataUrl: profile.metadataUrl,
+    }).catch((error: unknown) => {
+      if (error instanceof Error && "stdout" in error && typeof error.stdout === "string" && error.stdout.trim()) {
+        const output = error.stdout.trimEnd().slice(-16_384);
+        throw new Error(`${error.message.trimEnd()}\n\nBuild subprocess stdout (tail):\n${output}`, { cause: error });
+      }
+      throw error;
     });
     if (!installerPath) throw new Error("The EasyDesign Windows build did not produce an NSIS installer");
     const { size, sha256 } = await describeFile(installerPath);
