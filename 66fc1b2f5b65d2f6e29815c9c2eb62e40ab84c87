@@ -1,0 +1,36 @@
+tools/pack/package.json
+  1467bff88726c0f5 11-14
+tools/pack/easy-design/README.md
+  1467bff88726c0f5 20,23-31,36,53-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "66fc1b2f5b65d2f6e29815c9c2eb62e40ab84c87",
+  "prompts": {
+    "1467bff88726c0f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29683-2a84-7ad3-a440-32d1bb4200a7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 17,
+      "total_deletions": 6,
+      "accepted_lines": 17,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/easy-design/README.md": {
+          "additions": 13,
+          "deletions": 6,
+          "accepted_lines": 13
+        },
+        "tools/pack/package.json": {
+          "additions": 4,
+          "accepted_lines": 4
+        }
+      }
+    }
+  }
+}
