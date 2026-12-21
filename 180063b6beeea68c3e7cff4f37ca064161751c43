@@ -1,0 +1,155 @@
+apps/web/src/components/ndsc-workspaces/skill-folder-upload.ts
+  98754290fdcd6502 1-20
+apps/web/src/components/ndsc-workspaces/team-asset-send-error.ts
+  98754290fdcd6502 1-19
+apps/daemon/src/skills/folder-upload.ts
+  98754290fdcd6502 1-131
+apps/daemon/src/cli.ts
+  98754290fdcd6502 10,10636,10650,10652,10655-10657,10659,10663-10672,10679-10680,10698
+e2e/ui/netease-local-onboarding.test.ts
+  98754290fdcd6502 1-65
+apps/daemon/tests/ndsc-team-assets/download-integrity.test.ts
+  98754290fdcd6502 1-52
+apps/web/src/components/netease-account/NeteaseAccountContext.ts
+  98754290fdcd6502 49
+apps/daemon/src/routes/static-resource.ts
+  98754290fdcd6502 26,1115-1124
+apps/web/src/components/ProjectView.tsx
+  98754290fdcd6502 462,10812-10819
+apps/web/tests/ndsc-workspaces/team-asset-send-error.test.ts
+  98754290fdcd6502 1-27
+packages/contracts/src/api/skill-folder-upload.ts
+  98754290fdcd6502 1-7
+apps/daemon/src/services/skill-installation.ts
+  98754290fdcd6502 350
+apps/web/src/components/PluginsView.tsx
+  98754290fdcd6502 34,1193,1328-1329,1334,1340
+packages/contracts/src/index.ts
+  98754290fdcd6502 66
+apps/daemon/src/skills/folder-upload-cli.ts
+  98754290fdcd6502 1-37
+apps/web/src/providers/registry.ts
+  98754290fdcd6502 3795,3798,3803,3806
+apps/daemon/src/integrations/ndsc-team-assets/resolve.ts
+  98754290fdcd6502 74-76
+apps/daemon/tests/ndsc-team-assets/skill-folder-import.test.ts
+  98754290fdcd6502 1-96
+apps/web/tests/ndsc-workspaces/skill-folder-upload.test.ts
+  98754290fdcd6502 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "180063b6beeea68c3e7cff4f37ca064161751c43",
+  "prompts": {
+    "98754290fdcd6502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29759-961b-7a82-a7c3-8b55aa3a991f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 2771,
+      "total_deletions": 121,
+      "accepted_lines": 552,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/PluginsView.tsx": {
+          "additions": 6,
+          "deletions": 93,
+          "accepted_lines": 6
+        },
+        "packages/contracts/src/index.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/skills/folder-upload.ts": {
+          "additions": 133,
+          "deletions": 2,
+          "accepted_lines": 131
+        },
+        "apps/daemon/src/services/skill-installation.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "src/routes/static-resource.ts": {
+          "additions": 1530
+        },
+        "apps/web/src/components/ndsc-workspaces/team-asset-send-error.ts": {
+          "additions": 19,
+          "accepted_lines": 19
+        },
+        "apps/daemon/src/skills/folder-upload-cli.ts": {
+          "additions": 37,
+          "accepted_lines": 37
+        },
+        "src/skills/folder-upload.ts": {
+          "additions": 131
+        },
+        "apps/web/tests/ndsc-workspaces/team-asset-send-error.test.ts": {
+          "additions": 27,
+          "accepted_lines": 27
+        },
+        "apps/daemon/src/routes/static-resource.ts": {
+          "additions": 12,
+          "deletions": 11,
+          "accepted_lines": 11
+        },
+        "e2e/ui/netease-local-onboarding.test.ts": {
+          "additions": 65,
+          "accepted_lines": 65
+        },
+        "apps/daemon/src/cli.ts": {
+          "additions": 22,
+          "deletions": 7,
+          "accepted_lines": 22
+        },
+        "apps/web/tests/ndsc-workspaces/skill-folder-upload.test.ts": {
+          "additions": 40,
+          "accepted_lines": 40
+        },
+        "apps/daemon/tests/ndsc-team-assets/skill-folder-import.test.ts": {
+          "additions": 98,
+          "deletions": 2,
+          "accepted_lines": 96
+        },
+        "apps/web/src/components/ProjectView.tsx": {
+          "additions": 9,
+          "accepted_lines": 9
+        },
+        "src/services/skill-installation.ts": {
+          "additions": 553
+        },
+        "apps/daemon/tests/ndsc-team-assets/download-integrity.test.ts": {
+          "additions": 52,
+          "accepted_lines": 52
+        },
+        "apps/web/src/providers/registry.ts": {
+          "additions": 4,
+          "deletions": 3,
+          "accepted_lines": 4
+        },
+        "apps/web/src/components/netease-account/NeteaseAccountContext.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/daemon/src/integrations/ndsc-team-assets/resolve.ts": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "apps/web/src/components/ndsc-workspaces/skill-folder-upload.ts": {
+          "additions": 20,
+          "accepted_lines": 20
+        },
+        "packages/contracts/src/api/skill-folder-upload.ts": {
+          "additions": 7,
+          "accepted_lines": 7
+        }
+      }
+    }
+  }
+}
