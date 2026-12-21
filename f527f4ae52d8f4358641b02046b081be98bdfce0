@@ -1,0 +1,172 @@
+tools/pack/src/easy-design/profile.ts
+  2e5090f7622078ca 48,50-52,59,63-64,68-73
+docs/testing/easydesign-ndsc-release.md
+  2e5090f7622078ca 5
+tools/pack/tests/win-builder.test.ts
+  2e5090f7622078ca 153-154,156
+tools/pack/src/win/identity.ts
+  2e5090f7622078ca 35-37
+tools/pack/src/easy-design/identity.ts
+  2e5090f7622078ca 5
+apps/web/src/components/netease-account/copy.ts
+  98754290fdcd6502 4-5,10-11
+tools/pack/src/win/custom-installer.ts
+  2e5090f7622078ca 421-422,485-488,950-954,985-991
+e2e/ui/netease-account-sign-in.test.ts
+  98754290fdcd6502 31-32,52-79,84-93,95,126-135
+tools/pack/tests/easy-design/win-payload-signing.test.ts
+  2e5090f7622078ca 107-118
+tools/pack/src/easy-design/windows-installer.ts
+  2e5090f7622078ca 1-35
+tools/pack/tests/easy-design/profile.test.ts
+  2e5090f7622078ca 1-4,7,19-32
+tools/pack/tests/easy-design/identity.test.ts
+  2e5090f7622078ca 3-4,22-31
+tools/pack/tests/easy-design/windows-installer.test.ts
+  2e5090f7622078ca 1-54
+tools/pack/src/win/build.ts
+  2e5090f7622078ca 7,69-73,132-136,160,162
+apps/web/src/components/netease-account/AccountControl.module.css
+  98754290fdcd6502 3-41
+tools/pack/tests/easy-design/windows-nsis.test.ts
+  2e5090f7622078ca 1-48
+tools/pack/package.json
+  2e5090f7622078ca 12
+apps/web/src/components/netease-account/AccountControl.tsx
+  98754290fdcd6502 3,10,33,49-69
+tools/pack/easy-design/build-windows-installer.ts
+  2e5090f7622078ca 1-15
+tools/pack/easy-design/README.md
+  2e5090f7622078ca 3,5,7-18,28,40,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "f527f4ae52d8f4358641b02046b081be98bdfce0",
+  "prompts": {
+    "2e5090f7622078ca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977d-a44e-73d0-9d5e-3bff8354637d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 269,
+      "total_deletions": 37,
+      "accepted_lines": 268,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/src/easy-design/identity.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/tests/win-builder.test.ts": {
+          "additions": 3,
+          "deletions": 2,
+          "accepted_lines": 3
+        },
+        "tools/pack/src/win/build.ts": {
+          "additions": 14,
+          "deletions": 8,
+          "accepted_lines": 13
+        },
+        "tools/pack/tests/easy-design/windows-installer.test.ts": {
+          "additions": 54,
+          "accepted_lines": 54
+        },
+        "tools/pack/tests/easy-design/profile.test.ts": {
+          "additions": 20,
+          "deletions": 1,
+          "accepted_lines": 20
+        },
+        "tools/pack/package.json": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/easy-design/build-windows-installer.ts": {
+          "additions": 15,
+          "accepted_lines": 15
+        },
+        "tools/pack/src/win/custom-installer.ts": {
+          "additions": 18,
+          "deletions": 3,
+          "accepted_lines": 18
+        },
+        "tools/pack/tests/easy-design/identity.test.ts": {
+          "additions": 13,
+          "deletions": 2,
+          "accepted_lines": 13
+        },
+        "tools/pack/src/easy-design/profile.ts": {
+          "additions": 13,
+          "deletions": 13,
+          "accepted_lines": 13
+        },
+        "docs/testing/easydesign-ndsc-release.md": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/src/easy-design/windows-installer.ts": {
+          "additions": 35,
+          "accepted_lines": 35
+        },
+        "tools/pack/easy-design/README.md": {
+          "additions": 18,
+          "deletions": 5,
+          "accepted_lines": 18
+        },
+        "tools/pack/src/win/identity.ts": {
+          "additions": 3,
+          "deletions": 1,
+          "accepted_lines": 3
+        },
+        "tools/pack/tests/easy-design/windows-nsis.test.ts": {
+          "additions": 48,
+          "accepted_lines": 48
+        },
+        "tools/pack/tests/easy-design/win-payload-signing.test.ts": {
+          "additions": 12,
+          "accepted_lines": 12
+        }
+      }
+    },
+    "98754290fdcd6502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29759-961b-7a82-a7c3-8b55aa3a991f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 119,
+      "total_deletions": 25,
+      "accepted_lines": 118,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/netease-account/AccountControl.tsx": {
+          "additions": 24,
+          "deletions": 13,
+          "accepted_lines": 24
+        },
+        "apps/web/src/components/netease-account/AccountControl.module.css": {
+          "additions": 39,
+          "deletions": 3,
+          "accepted_lines": 39
+        },
+        "apps/web/src/components/netease-account/copy.ts": {
+          "additions": 4,
+          "deletions": 4,
+          "accepted_lines": 4
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "additions": 52,
+          "deletions": 5,
+          "accepted_lines": 51
+        }
+      }
+    }
+  }
+}
