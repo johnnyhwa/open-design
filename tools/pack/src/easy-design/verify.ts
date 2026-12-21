@@ -54,13 +54,25 @@ async function checkMacBundle(bundle: string, profile: BrandedProfile, config: T
   const plist = join(bundle, "Contents", "Info.plist");
   const { stdout: bundleId } = await run("/usr/bin/plutil", ["-extract", "CFBundleIdentifier", "raw", "-o", "-", plist]);
   const { stdout: version } = await run("/usr/bin/plutil", ["-extract", "CFBundleShortVersionString", "raw", "-o", "-", plist]);
-  const { stdout: machine } = await run("/usr/bin/lipo", ["-archs", join(bundle, "Contents", "MacOS", identity.executableName)]);
+  const executable = join(bundle, "Contents", "MacOS", identity.executableName);
+  const machine = await readMacExecutableArchitectures(executable);
   const expectedArch = profile.arch === "x64" ? "x86_64" : "arm64";
   if (bundleId.trim() !== identity.appId || version.trim() !== profile.version || machine.trim() !== expectedArch) {
     throw new Error("Unexpected EasyDesign macOS bundle identity, version, or CPU architecture");
   }
   checkPackagedRelease(JSON.parse(await readFile(join(bundle, "Contents", "Resources", "open-design-config.json"), "utf8")), profile);
   return signer;
+}
+
+async function readMacExecutableArchitectures(executable: string) {
+  const lipoArgs = ["-archs", executable];
+  if (process.arch === "x64") {
+    const translated = await run("/usr/sbin/sysctl", ["-in", "sysctl.proc_translated"]);
+    if (translated.stdout.trim() === "1") {
+      return (await run("/usr/bin/arch", ["-arm64", "/usr/bin/lipo", ...lipoArgs])).stdout;
+    }
+  }
+  return (await run("/usr/bin/lipo", lipoArgs)).stdout;
 }
 
 async function verifyMac(files: ReleaseFiles, profile: BrandedProfile, config: ToolPackConfig, root: string) {

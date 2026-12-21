@@ -12,6 +12,10 @@
   "scripts": {
     "postinstall": "node ./scripts/postinstall.mjs",
     "bootstrap": "node ./scripts/postinstall.mjs",
+    "build:mac-arm64": "pnpm --filter @open-design/tools-pack ndsc:build --target mac-arm64 --mac-adhoc",
+    "build:mac-x64": "pnpm --filter @open-design/tools-pack ndsc:build --target mac-x64 --mac-adhoc",
+    "build:mac": "tsx ./tools/pack/easy-design/build-macos.ts",
+    "build:win-x64": "pnpm --filter @open-design/tools-pack ndsc:build --target win-x64",
     "tools-dev": "pnpm exec tools-dev",
     "tools-pack": "pnpm exec tools-pack",
     "tools-release": "pnpm exec tools-release",

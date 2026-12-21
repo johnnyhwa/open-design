@@ -898,11 +898,15 @@ async function smokeHyperframesCli(
 
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: "1", NODE_PATH: "" };
   delete env.NODE_OPTIONS;
+  const timeout = Number(process.env.OD_TOOLS_PACK_HYPERFRAMES_SMOKE_TIMEOUT_MS ?? 30_000);
+  if (!Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 2_147_483_647) {
+    throw new Error("OD_TOOLS_PACK_HYPERFRAMES_SMOKE_TIMEOUT_MS must be a positive timeout in milliseconds");
+  }
   const result = await execFileAsync(nodePath, [cliPath, "--version"], {
     cwd: appPath,
     env,
     maxBuffer: 20 * 1024 * 1024,
-    timeout: 30_000,
+    timeout,
   });
   return {
     cliPath,

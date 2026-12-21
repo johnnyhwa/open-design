@@ -92,6 +92,16 @@ pnpm --filter @open-design/tools-pack ndsc:build --target mac-arm64 --mac-adhoc
 
 若使用 `--native-only` 分步出包，构建和封装命令都必须显式传入 `--mac-adhoc`。
 
+### Apple Silicon 一次构建两个架构
+
+在 Apple Silicon Mac 上，用原生 ARM64 Node 24 和 Corepack 安装仓库依赖，确认 Rosetta 已安装后，在根目录执行：
+
+```sh
+pnpm build:mac
+```
+
+命令使用当前工作区的源码，在隔离目录安装 Intel 依赖，不更改主工作区的 `node_modules`。首次运行需联网下载同版本的 x64 Node。一次生成 ARM64 和 Intel 各一份临时签名 DMG（直接安装）和 ZIP（NDSC 上传）；四份文件位于命令打印的 `.tmp/easydesign-mac-*` 目录。失败时保留已生成的产物和中间文件，不覆盖旧包。
+
 通过可信渠道单独核对发布方提供的 SHA256，优先按 macOS 的「系统设置 → 隐私与安全性」提示确认。如果有效的本项目临时签名包安装后仅因隔离标记被拦截，且设备策略允许，先确认标记存在，再只移除 EasyDesign 的隔离属性：
 
 ```sh
