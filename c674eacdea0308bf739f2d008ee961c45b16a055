@@ -1,0 +1,218 @@
+tools/pack/tests/easy-design/release-args.test.ts
+  2e5090f7622078ca 1-27
+tools/pack/tests/easy-design/windows-branding.test.ts
+  2ea9a7b2504de791 1-75
+apps/web/tests/ndsc-workspaces/share-link-access-copy.test.tsx
+  2ea9a7b2504de791 56
+tools/pack/src/win/build.ts
+  2ea9a7b2504de791 9,117
+tools/pack/easy-design/bundle-release.ts
+  2e5090f7622078ca 2
+docs/testing/easydesign-ndsc-release.md
+  2e5090f7622078ca 5
+tools/pack/tests/easy-design/windows-signing-preflight.test.ts
+  2e5090f7622078ca 1-33
+apps/web/src/components/EntryShell.tsx
+  2ea9a7b2504de791 2305
+tools/pack/src/win/builder.ts
+  2ea9a7b2504de791 74-75,548
+apps/web/src/components/ndsc-workspaces/project-transport.ts
+  2ea9a7b2504de791 11-17,61
+apps/web/src/components/ndsc-workspaces/useNdscTeamProjects.ts
+  2ea9a7b2504de791 69
+apps/web/src/App.tsx
+  2ea9a7b2504de791 50,1182,3674-3675,3681,3696,3868,3873,4247-4248,4254,4264,4489-4493,4716-4717,5040-5043,5060-5064
+tools/pack/src/win/easy-design/branding.ts
+  2ea9a7b2504de791 1-8
+tools/pack/src/easy-design/signing-preflight.ts
+  2e5090f7622078ca 19,21-24
+apps/packaged/tests/easy-design/release.test.ts
+  2ea9a7b2504de791 27
+apps/web/tests/ndsc-workspaces/project-navigation.test.tsx
+  2ea9a7b2504de791 1-80
+tools/pack/src/easy-design/release-args.ts
+  2e5090f7622078ca 3,13-14,17-18,20-22,30-38,42
+tools/pack/easy-design/README.md
+  2e5090f7622078ca 7,10,13,15,17,24,44-56,70
+tools/pack/easy-design/build.ts
+  2e5090f7622078ca 2-4,7-15
+tools/pack/src/easy-design/archive.ts
+  2e5090f7622078ca 5,64-65,86-100
+tools/pack/src/win/resources.ts
+  2ea9a7b2504de791 100,102
+tools/pack/src/easy-design/windows-release-machine.ts
+  2e5090f7622078ca 1-8
+tools/pack/tests/easy-design/windows-release-machine.test.ts
+  2e5090f7622078ca 1-30
+apps/packaged/src/easy-design/branding.ts
+  2ea9a7b2504de791 5
+tools/pack/tests/easy-design/build-release.test.ts
+  2e5090f7622078ca 8,54-64,74-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "c674eacdea0308bf739f2d008ee961c45b16a055",
+  "prompts": {
+    "2e5090f7622078ca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977d-a44e-73d0-9d5e-3bff8354637d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 259,
+      "total_deletions": 103,
+      "accepted_lines": 229,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/easy-design/bundle-release.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/easy-design/build-windows-installer.ts": {
+          "additions": 9,
+          "deletions": 29
+        },
+        "tools/pack/tests/easy-design/build-release.test.ts": {
+          "additions": 29,
+          "deletions": 1,
+          "accepted_lines": 29
+        },
+        "tools/pack/easy-design/README.md": {
+          "additions": 23,
+          "deletions": 10,
+          "accepted_lines": 21
+        },
+        "docs/testing/easydesign-ndsc-release.md": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/tests/easy-design/release-args.test.ts": {
+          "additions": 27,
+          "accepted_lines": 27
+        },
+        "tools/pack/src/easy-design/signing-preflight.ts": {
+          "additions": 5,
+          "deletions": 3,
+          "accepted_lines": 5
+        },
+        "tools/pack/src/easy-design/release-args.ts": {
+          "additions": 44,
+          "accepted_lines": 44
+        },
+        "tools/pack/src/easy-design/windows-release-machine.ts": {
+          "additions": 14,
+          "deletions": 6,
+          "accepted_lines": 8
+        },
+        "tools/pack/src/easy-design/archive.ts": {
+          "additions": 18,
+          "deletions": 4,
+          "accepted_lines": 18
+        },
+        "tools/pack/easy-design/build.ts": {
+          "additions": 12,
+          "deletions": 3,
+          "accepted_lines": 12
+        },
+        "tools/pack/tests/easy-design/windows-signing-preflight.test.ts": {
+          "additions": 33,
+          "accepted_lines": 33
+        },
+        "tools/pack/package.json": {
+          "deletions": 2
+        },
+        "tools/pack/easy-design/args.ts": {
+          "deletions": 30
+        },
+        "tools/pack/tests/easy-design/windows-release-machine.test.ts": {
+          "additions": 43,
+          "deletions": 13,
+          "accepted_lines": 30
+        }
+      }
+    },
+    "2ea9a7b2504de791": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a297d3-233f-7241-910a-ae05391fa45f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 214,
+      "total_deletions": 27,
+      "accepted_lines": 211,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/ndsc-workspaces/project-transport.ts": {
+          "additions": 9,
+          "deletions": 2,
+          "accepted_lines": 8
+        },
+        "tools/pack/src/win/resources.ts": {
+          "additions": 2,
+          "deletions": 2,
+          "accepted_lines": 2
+        },
+        "tools/pack/tests/easy-design/windows-branding.test.ts": {
+          "additions": 75,
+          "accepted_lines": 75
+        },
+        "apps/web/tests/ndsc-workspaces/share-link-access-copy.test.tsx": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/src/win/build.ts": {
+          "additions": 2,
+          "deletions": 1,
+          "accepted_lines": 2
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/tests/ndsc-workspaces/project-navigation.test.tsx": {
+          "additions": 81,
+          "deletions": 1,
+          "accepted_lines": 80
+        },
+        "apps/web/src/components/ndsc-workspaces/useNdscTeamProjects.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/packaged/src/easy-design/branding.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/packaged/tests/easy-design/release.test.ts": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "tools/pack/src/win/easy-design/branding.ts": {
+          "additions": 8,
+          "accepted_lines": 8
+        },
+        "tools/pack/src/win/builder.ts": {
+          "additions": 3,
+          "deletions": 3,
+          "accepted_lines": 3
+        },
+        "apps/web/src/App.tsx": {
+          "additions": 29,
+          "deletions": 13,
+          "accepted_lines": 28
+        }
+      }
+    }
+  }
+}
