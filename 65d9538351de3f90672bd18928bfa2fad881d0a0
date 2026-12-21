@@ -1,0 +1,135 @@
+tools/pack/easy-design/args.ts
+  8a056f8bceec3f81 12,24,26-29
+apps/web/src/components/netease-account/AccountControl.tsx
+  98754290fdcd6502 8-14,43-53,55,69-71
+tools/pack/easy-design/build-windows-installer.ts
+  8a056f8bceec3f81 3,7-11
+tools/pack/tests/easy-design/build-release.test.ts
+  8a056f8bceec3f81 1-96
+e2e/ui/netease-account-sign-in.test.ts
+  98754290fdcd6502 100-112,115,117
+tools/pack/tests/easy-design/windows-installer.test.ts
+  2e5090f7622078ca 5,16-23,27-30,60-72
+apps/web/src/components/EntryShell.tsx
+  98754290fdcd6502 3361-3367,4272,4288
+tools/pack/easy-design/build.ts
+  8a056f8bceec3f81 1,5-6
+tools/pack/easy-design/README.md
+  8a056f8bceec3f81 5-18,44,46,49,53,56,60,62,74,80
+tools/pack/src/easy-design/release.ts
+  8a056f8bceec3f81 2,64-71,97-100,132,134-137,139-140
+tools/pack/src/easy-design/windows-installer.ts
+  2e5090f7622078ca 27-32
+apps/web/src/components/netease-account/AccountControl.module.css
+  98754290fdcd6502 13,24,38-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "65d9538351de3f90672bd18928bfa2fad881d0a0",
+  "prompts": {
+    "2e5090f7622078ca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977d-a44e-73d0-9d5e-3bff8354637d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 36,
+      "total_deletions": 8,
+      "accepted_lines": 36,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/tests/easy-design/windows-installer.test.ts": {
+          "additions": 30,
+          "deletions": 8,
+          "accepted_lines": 30
+        },
+        "tools/pack/src/easy-design/windows-installer.ts": {
+          "additions": 6,
+          "accepted_lines": 6
+        }
+      }
+    },
+    "8a056f8bceec3f81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a297ac-f67d-78f2-b5b8-1c5da3a6bb4f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 155,
+      "total_deletions": 23,
+      "accepted_lines": 155,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/easy-design/README.md": {
+          "additions": 24,
+          "deletions": 12,
+          "accepted_lines": 24
+        },
+        "tools/pack/src/easy-design/release.ts": {
+          "additions": 20,
+          "deletions": 6,
+          "accepted_lines": 20
+        },
+        "tools/pack/easy-design/build.ts": {
+          "additions": 3,
+          "deletions": 3,
+          "accepted_lines": 3
+        },
+        "tools/pack/easy-design/build-windows-installer.ts": {
+          "additions": 6,
+          "deletions": 1,
+          "accepted_lines": 6
+        },
+        "tools/pack/tests/easy-design/build-release.test.ts": {
+          "additions": 96,
+          "accepted_lines": 96
+        },
+        "tools/pack/easy-design/args.ts": {
+          "additions": 6,
+          "deletions": 1,
+          "accepted_lines": 6
+        }
+      }
+    },
+    "98754290fdcd6502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29759-961b-7a82-a7c3-8b55aa3a991f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 51,
+      "total_deletions": 43,
+      "accepted_lines": 51,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 9,
+          "deletions": 9,
+          "accepted_lines": 9
+        },
+        "apps/web/src/components/netease-account/AccountControl.tsx": {
+          "additions": 22,
+          "deletions": 15,
+          "accepted_lines": 22
+        },
+        "apps/web/src/components/netease-account/AccountControl.module.css": {
+          "additions": 5,
+          "deletions": 17,
+          "accepted_lines": 5
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "additions": 15,
+          "deletions": 2,
+          "accepted_lines": 15
+        }
+      }
+    }
+  }
+}
