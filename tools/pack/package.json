@@ -8,6 +8,10 @@
   },
   "scripts": {
     "build": "node ./esbuild.config.mjs && tsc -p tsconfig.json --emitDeclarationOnly && node --experimental-strip-types ../../packages/metatool/src/cli.ts write .",
+    "ndsc:build": "tsx ./easy-design/build.ts",
+    "ndsc:build:win": "tsx ./easy-design/build.ts --target win-x64",
+    "ndsc:bundle": "tsx ./easy-design/bundle-release.ts",
+    "ndsc:bundle:win": "tsx ./easy-design/bundle-release.ts --target win-x64",
     "dev": "tsx ./src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit"
