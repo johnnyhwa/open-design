@@ -9,6 +9,7 @@ import { bindNdscProject, type NdscProjectBinding } from '../ndsc-workspaces/pro
 import { NdscTeamSnapshotError } from './client.js';
 import { mirrorMessage } from './mirror-transcript.js';
 import type { createNdscSnapshotMirrors } from './mirror.js';
+import { isSnapshotCoverFile } from './project-cover.js';
 
 const conflict = () => new NdscTeamSnapshotError(409, 'SNAPSHOT_DOWNLOAD_CONFLICT');
 const changed = () => new NdscTeamSnapshotError(409, 'SNAPSHOT_CHANGED');
@@ -43,7 +44,10 @@ export function createNdscSnapshotDownload({ db, projectsRoot, mirrors, adopt, r
           entry.generation !== snapshot.generation) throw changed();
       await mkdir(projectsRoot, { recursive: true });
       stage = await mkdtemp(join(projectsRoot, '.ndsc-download-'));
+      const cover = entry.manifest.project.coverFile;
+      const generatedCover = entry.manifest.files.find((file) => file.path === cover && isSnapshotCoverFile(file));
       for (const { path } of entry.manifest.files) {
+        if (path === generatedCover?.path) continue;
         const destination = join(stage, path);
         await mkdir(dirname(destination), { recursive: true });
         await copyFile(join(root, path), destination, constants.COPYFILE_EXCL);
@@ -59,7 +63,8 @@ export function createNdscSnapshotDownload({ db, projectsRoot, mirrors, adopt, r
       if (Boolean(getProject(db, sourceId)) !== Boolean(existing) || (!existing && lstatSync(target, { throwIfNoEntry: false }))) throw conflict();
       db.transaction((stagingDirectory: string) => {
         const { name, kind, entryFile, coverFile, createdAt, updatedAt } = entry.manifest.project;
-        const metadata = { ...existing?.metadata, kind: kind ?? undefined, entryFile: entryFile ?? undefined, coverFile: coverFile ?? undefined };
+        const metadata = { ...existing?.metadata, kind: kind ?? undefined, entryFile: entryFile ?? undefined,
+          coverFile: generatedCover ? undefined : coverFile ?? undefined };
         if (existing) updateProject(db, sourceId, { name, updatedAt, metadata });
         else {
           insertProject(db, { id: sourceId, name, createdAt, updatedAt, metadata });

@@ -3,6 +3,7 @@ import type { ChatMessage } from '@open-design/contracts';
 import { getProject, listConversations, listMessages } from '../../db.js';
 import { ensureProject } from '../../projects.js';
 import type { ChatArtifactBlobStore } from '../../chat-artifacts/blob-store.js';
+import type { ChatArtifactCoverRenderer } from '../../chat-artifacts/cover.js';
 import { getChatArtifactBlob, getChatArtifactSnapshot, getWorkspaceArtifact } from '../../chat-artifacts/store.js';
 import { captureNdscTeamSnapshot } from './capture.js';
 import type { SnapshotHistoryLookups } from './timeline.js';
@@ -17,6 +18,7 @@ export function createDaemonSnapshotCapture(options: {
   dataRoot: string;
   blobs: ChatArtifactBlobStore;
   terminal: NonNullable<SnapshotHistoryLookups['terminal']>;
+  coverRenderer?: ChatArtifactCoverRenderer | null;
 }) {
   const { db, dataRoot, projectsRoot } = options;
   function projectProjection(projectId: string) {
@@ -24,6 +26,7 @@ export function createDaemonSnapshotCapture(options: {
     if (!row || row.metadata?.baseDir) return null;
     return { id: projectId, name: row.name, kind: typeof row.metadata?.kind === 'string' ? row.metadata.kind : null,
       entryFile: typeof row.metadata?.entryFile === 'string' ? row.metadata.entryFile : null,
+      coverFile: typeof row.metadata?.coverFile === 'string' ? row.metadata.coverFile : null,
       createdAt: row.createdAt, updatedAt: row.updatedAt };
   }
   return async (projectId: string, operationId: string, isStable: () => boolean) => {
@@ -31,7 +34,7 @@ export function createDaemonSnapshotCapture(options: {
     if (!project) throw Object.assign(new Error('SNAPSHOT_INVALID_ROOT'), { code: 'SNAPSHOT_INVALID_ROOT' });
     const sourceRoot = await ensureProject(projectsRoot, projectId);
     return captureNdscTeamSnapshot({
-      dataRoot, sourceRoot, operationId, project, terminal: options.terminal,
+      dataRoot, sourceRoot, operationId, project, terminal: options.terminal, coverRenderer: options.coverRenderer ?? null,
       isStable: () => isStable() && JSON.stringify(projectProjection(projectId)) === JSON.stringify(project),
       readHistory: () => db.transaction(() => listConversations(db, projectId).map((conversation) => ({
         id: String(conversation.id), title: String(conversation.title ?? ''),

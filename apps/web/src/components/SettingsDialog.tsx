@@ -61,11 +61,9 @@ import {
 } from '../providers/daemon';
 import { installDeepSeekHarnessCompanion } from '../providers/agent-companion';
 import { amrProfileBadgeLabel } from '../runtime/amr-guidance';
-import {
-  availableVisibleAgentCount,
-  deepSeekHarnessNeedsSetup,
-  isVisibleLocalCliAgent,
-} from '../utils/visibleAgents';
+import { deepSeekHarnessNeedsSetup } from '../utils/visibleAgents';
+import { isSettingsCliAgent, usesLocalExecutionSettings } from '../lib/easy-design/execution-settings';
+import { useNeteaseAccountContext } from './netease-account/NeteaseAccountContext';
 import { ExportDiagnosticsRow } from './ExportDiagnosticsButton';
 import { Icon } from './Icon';
 import { LabsSection } from './LabsSection';
@@ -2218,10 +2216,13 @@ export function SettingsDialog({
     };
   }, []);
 
-  const installedCount = useMemo(
-    () => agents.filter((a) => a.available && isVisibleLocalCliAgent(a)).length,
-    [agents],
+  const { status: neteaseAccountStatus } = useNeteaseAccountContext();
+  const localExecutionSettings = usesLocalExecutionSettings(appVersionInfo, neteaseAccountStatus);
+  const visibleAgents = useMemo(
+    () => agents.filter((agent) => isSettingsCliAgent(agent, localExecutionSettings)),
+    [agents, localExecutionSettings],
   );
+  const installedCount = visibleAgents.filter((agent) => agent.available).length;
 
   const setMode = (mode: ExecMode) => {
     setCfg((c) => {
@@ -2383,7 +2384,9 @@ export function SettingsDialog({
       const nextAgents = Array.isArray(refreshed) ? refreshed : agents;
       setAgentRescanNotice({
         kind: 'success',
-        count: availableVisibleAgentCount(nextAgents),
+        count: nextAgents.filter(
+          (agent) => agent.available && isSettingsCliAgent(agent, localExecutionSettings),
+        ).length,
       });
     } catch {
       setAgentRescanNotice({ kind: 'error' });
@@ -3969,7 +3972,6 @@ export function SettingsDialog({
     about: { title: t('settings.about'), subtitle: t('settings.aboutHint') },
   };
   const activeHeader = sectionHeader[activeSection];
-  const visibleAgents = agents.filter(isVisibleLocalCliAgent);
   const installedAgents = orderAgentsWithOpenDesignFirst(
     visibleAgents.filter((agent) => agent.available || deepSeekHarnessNeedsSetup(agent)),
   );
@@ -4554,7 +4556,7 @@ export function SettingsDialog({
                 </button>
               </div>
               </div>
-              {cfg.mode === 'daemon' && !amrCardSignedIn && !hideCloudSignInPromotion ? (
+              {cfg.mode === 'daemon' && !amrCardSignedIn && !hideCloudSignInPromotion && !appVersionInfo?.easyDesign ? (
                 // Only prompt to sign into OpenDesign Cloud when NOT already
                 // signed in — the AMR/vela session IS the cloud identity (one
                 // session drives both), so a logged-in user has nothing to do
@@ -4666,7 +4668,7 @@ export function SettingsDialog({
                     <span><i /><b /><em /></span>
                   </div>
                 </div>
-              ) : agents.length === 0 ? (
+              ) : agents.length === 0 && !localExecutionSettings ? (
                 <div className="empty-card">
                   {t('settings.noAgentsDetected')}
                 </div>

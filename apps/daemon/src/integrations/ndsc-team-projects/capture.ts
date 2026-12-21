@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, type BigIntStats } from 'node:fs';
-import { lstat, mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, open, readFile, readdir, realpath, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   isNdscSnapshotDigest, isNdscSnapshotId, isNdscSnapshotPath, NDSC_SNAPSHOT_MAX_BLOB_BYTES, NDSC_SNAPSHOT_MAX_BYTES,
@@ -8,7 +8,11 @@ import {
   type ChatArtifactRef, type NdscSnapshotBlob, type NdscSnapshotFile, type NdscSnapshotManifest, type NdscSnapshotProject,
 } from '@open-design/contracts';
 import { isExcludedProjectContentEntry } from '../../collab/vela-cli-resource-adapter.js';
+import type { ChatArtifactCoverRenderer } from '../../chat-artifacts/cover.js';
 import { redactPromptText } from '../../prompt-telemetry.js';
+import { mimeFor } from '../../projects.js';
+import { snapshotHistoryPath } from './mirror-transcript.js';
+import { NDSC_COVER_MAX_BYTES, pickSnapshotCover, renderNdscProjectCover, snapshotCoverPath } from './project-cover.js';
 import { projectSnapshotTimeline, type SnapshotHistory, type SnapshotHistoryLookups } from './timeline.js';
 
 type Candidate = { path: string; stat: BigIntStats };
@@ -78,6 +82,7 @@ export async function captureNdscTeamSnapshot(options: {
   terminal?: SnapshotHistoryLookups['terminal'];
   artifactPath?: SnapshotHistoryLookups['artifactPath'];
   frozenPreview?: (ref: ChatArtifactRef) => FrozenSnapshotPreview | null;
+  coverRenderer?: ChatArtifactCoverRenderer | null;
 }): Promise<NdscSnapshotManifest> {
   const { dataRoot, operationId, project } = options;
   const stage = ndscSnapshotStage(dataRoot, operationId);
@@ -147,15 +152,30 @@ export async function captureNdscTeamSnapshot(options: {
     const encoded = Buffer.from(JSON.stringify(timeline));
     if (encoded.byteLength > NDSC_SNAPSHOT_MAX_TIMELINE_BYTES) throw fault('SNAPSHOT_TOO_LARGE');
     const timelineBlock = await stageBlock((async function* () { yield encoded; })(), encoded.byteLength, NDSC_SNAPSHOT_MAX_TIMELINE_BYTES);
+    let coverFile = project.coverFile && files.has(project.coverFile) ? project.coverFile : null;
+    if (options.coverRenderer && files.size < NDSC_SNAPSHOT_MAX_FILES) {
+      const candidates = [...files.values()].filter(({ path, bytes }) =>
+        !path.startsWith(snapshotHistoryPath) && bytes > 0 && bytes <= NDSC_COVER_MAX_BYTES);
+      const entry = pickSnapshotCover(candidates, project, mimeFor);
+      if (entry) {
+        const image = await renderNdscProjectCover(options.coverRenderer, entry, files,
+          (file) => readFile(ndscSnapshotStage(dataRoot, operationId, file.sha256)));
+        if (image?.byteLength && image.byteLength <= NDSC_COVER_MAX_BYTES && total + image.byteLength <= NDSC_SNAPSHOT_MAX_BYTES) {
+          const block = await stageBlock((async function* () { yield image; })(), image.byteLength, NDSC_COVER_MAX_BYTES);
+          coverFile = snapshotCoverPath(block.sha256);
+          files.set(coverFile, { path: coverFile, ...block });
+        }
+      }
+    }
     const afterHistory = await options.readHistory();
     const after = await inventory(root);
     if (JSON.stringify(afterHistory) !== historyStamp || before.length !== after.length ||
         before.some((candidate, index) => candidate.path !== after[index]?.path || signature(candidate.stat) !== signature(after[index]!.stat))
         || options.isStable?.() === false) throw fault('SNAPSHOT_SOURCE_CHANGED');
-    const { name, kind, entryFile, coverFile, createdAt, updatedAt } = project;
+    const { name, kind, entryFile, createdAt, updatedAt } = project;
     const manifest = readNdscSnapshotManifest({ schema: 1,
       project: { name: redactPromptText(name), kind, entryFile: entryFile && files.has(entryFile) ? entryFile : null,
-        coverFile: coverFile && files.has(coverFile) ? coverFile : null, createdAt, updatedAt },
+        coverFile, createdAt, updatedAt },
       files: [...files.values()], timeline: timelineBlock,
     });
     if (!manifest || !readNdscSnapshotTimeline(timeline, manifest)) throw fault('SNAPSHOT_INVALID_MANIFEST');

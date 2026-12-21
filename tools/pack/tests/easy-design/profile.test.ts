@@ -37,9 +37,9 @@ describe("EasyDesign release profile", () => {
     expect(() => resolveProfile("mac", "arm64", "1.0.0", source, "darwin", "arm64")).toThrow(/origin/i);
   });
 
-  it("reads the committed 1.0.0 profile with an operator-supplied origin", async () => {
+  it("reads the committed 1.0.1 profile with an operator-supplied origin", async () => {
     const result = await readReleaseProfile("mac", "arm64", { NDSC_RELEASE_ORIGIN: origin }, "darwin", "arm64");
-    expect(result).toMatchObject({ version: "1.0.0", release: { product: "EasyDesign",
+    expect(result).toMatchObject({ version: "1.0.1", release: { product: "EasyDesign",
       releaseNotesUrl: "https://docs.popo.netease.com/team/pc/g3q6dky4/pageDetail/64c4f03b3537471cb3966b0f4ec0fb82?popo_locale=zh&xyz=1797583839723" } });
   });
 });

@@ -4,8 +4,15 @@ import { navigate } from '../../router';
 
 export function useNeteaseOnboardingCompletion(
   status: NeteaseAccountStatus | null,
-  active: boolean,
-  onCompleteOnboarding: () => void,
+  {
+    active,
+    setupCompleted,
+    onCompleteOnboarding,
+  }: {
+    active: boolean;
+    setupCompleted: boolean;
+    onCompleteOnboarding: () => void;
+  },
 ) {
   const completed = useRef(false);
   const state = status?.state;
@@ -15,9 +22,9 @@ export function useNeteaseOnboardingCompletion(
       completed.current = false;
       return;
     }
-    if (!active || completed.current) return;
+    if (!active || !setupCompleted || completed.current) return;
     completed.current = true;
     onCompleteOnboarding();
     navigate({ kind: 'home', view: 'home' }, { replace: true });
-  }, [active, onCompleteOnboarding, state]);
+  }, [active, setupCompleted, onCompleteOnboarding, state]);
 }

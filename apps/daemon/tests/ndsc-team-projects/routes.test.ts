@@ -144,6 +144,22 @@ it('routes each operation within a verified NDSC workspace without exposing cred
     const explicit = await (await send(descriptor)).json() as { cover: { kind: string; url: string } };
     expect(explicit.cover.kind).toBe('image');
     expect((await fetch(new URL('index.html', new URL(explicit.cover.url, base)))).status).toBe(404);
+    const raster = 'rendered cover bytes';
+    const { bytes, sha256 } = describeFile('generated.jpg', raster);
+    const generated = `ndsc-snapshot-history/project-cover-${sha256}.jpg`;
+    remote.version.mockResolvedValueOnce({ ...snapshot, manifest: { ...snapshot.manifest,
+      project: { ...snapshot.manifest.project, coverFile: generated },
+      files: [...snapshot.manifest.files, { bytes, sha256, path: generated }],
+    } });
+    const rendered = await (await send(descriptor)).json() as { cover: { kind: string; url: string } };
+    expect(rendered.cover.kind).toBe('image');
+    const renderedUrl = new URL(rendered.cover.url, base);
+    expect(renderedUrl.pathname).toContain(generated);
+    remote.blob.mockResolvedValueOnce(new Response(raster));
+    const renderedResponse = await fetch(renderedUrl);
+    expect(renderedResponse.headers.get('Content-Type')).toMatch(/^image\/jpeg/u);
+    expect(await renderedResponse.text()).toBe(raster);
+    expect(mirrors.open).not.toHaveBeenCalled();
     remote.blob.mockResolvedValueOnce(new Response('wrong bytes'));
     expect((await fetch(coverUrl)).status).toBe(503);
     remote.detail.mockResolvedValueOnce({ ...receipt, versionId: randomUUID(), publisherId: 'owner', state: 'shared' });

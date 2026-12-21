@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { captureNdscTeamSnapshot, ndscSnapshotStage } from '../../src/integrations/ndsc-team-projects/capture.js';
 
 async function fixture() {
@@ -57,6 +57,40 @@ it('captures only eligible blocks and sanitized, render-only history', async () 
 });
 
 const randomUUIDForHistory = randomUUID();
+
+it('publishes a static cover rendered from the staged HTML and its dependencies', async () => {
+  const context = await fixture();
+  try {
+    const operationId = randomUUID();
+    const html = '<main id="app"></main><script src="./assets/app.js"></script>';
+    await writeFile(join(context.sourceRoot, 'index.html'), html);
+    await writeFile(join(context.sourceRoot, 'assets/app.js'), 'document.querySelector("#app").textContent = "Rendered";');
+    const imagePath = join(context.directory, 'rendered.jpg');
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+    await writeFile(imagePath, image);
+    const coverRenderer = vi.fn(async () => ({ ok: true as const, path: imagePath, bytes: image.length, mime: 'image/jpeg' as const }));
+    const manifest = await captureNdscTeamSnapshot({ ...context, operationId, project: { ...context.project, entryFile: null },
+      readHistory: () => [], coverRenderer });
+    expect(coverRenderer).toHaveBeenCalledWith(expect.objectContaining({
+      captureMode: 'first_viewport_thumbnail', format: 'image', imageFormat: 'jpeg', html: expect.stringContaining('"Rendered"'),
+    }));
+    const cover = manifest.files.find(({ path }) => path === manifest.project.coverFile);
+    expect(cover).toMatchObject({ path: expect.stringMatching(/^ndsc-snapshot-history\/project-cover-[a-f0-9]{64}\.jpg$/u), bytes: image.length });
+    expect(await readFile(ndscSnapshotStage(context.dataRoot, operationId, cover!.sha256))).toEqual(image);
+    await expect(readFile(imagePath)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readFile(join(context.sourceRoot, 'index.html'), 'utf8')).toBe(html);
+  } finally { await rm(context.directory, { recursive: true, force: true }); }
+});
+
+it('still publishes the snapshot when desktop cover rendering fails', async () => {
+  const context = await fixture();
+  try {
+    const manifest = await captureNdscTeamSnapshot({ ...context, operationId: randomUUID(), readHistory: () => [],
+      coverRenderer: async () => { throw new Error('Desktop renderer unavailable'); } });
+    expect(manifest.project.coverFile).toBeNull();
+    expect(manifest.files.map(({ path }) => path)).toEqual(['assets/style.css', 'index.html']);
+  } finally { await rm(context.directory, { recursive: true, force: true }); }
+});
 
 it('rejects a source edit that arrives before the staged manifest is confirmed', async () => {
   const context = await fixture();

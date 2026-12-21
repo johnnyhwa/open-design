@@ -9,6 +9,7 @@ import type { NdscWorkspaceSession } from '../ndsc-workspaces/credential-client.
 import { NdscTeamSnapshotError } from './client.js';
 import type { SnapshotMirrorClient } from './mirror-client.js';
 import { snapshotHistoryPath } from './mirror-transcript.js';
+import { isSnapshotCoverFile, NDSC_COVER_MAX_BYTES, pickSnapshotCover } from './project-cover.js';
 
 type Scope = { workspaceId: string; session: NdscWorkspaceSession };
 type CoverClient = Pick<SnapshotMirrorClient, 'detail' | 'version' | 'blob'>;
@@ -19,7 +20,6 @@ type Pin = Scope & {
 const denied = () => new NdscTeamSnapshotError(403, 'SNAPSHOT_ACCESS_DENIED');
 const missing = () => new NdscTeamSnapshotError(404, 'SNAPSHOT_NOT_FOUND');
 const mismatch = () => new NdscTeamSnapshotError(502, 'SNAPSHOT_BLOB_MISMATCH');
-const limit = 16 * 1024 ** 2;
 const lifetime = 2 * 60 * 1000;
 const maxPins = 128;
 const desktopCoverOrigin = 'od://app';
@@ -39,18 +39,12 @@ function kind(path: string): NdscSnapshotCover['kind'] | null {
 }
 
 function selectCover(manifest: NdscSnapshotManifest) {
-  const available = manifest.files.filter(({ path, bytes, sha256 }) =>
-    bytes > 0 && bytes <= limit && !path.startsWith(snapshotHistoryPath) && sha256 !== manifest.timeline.sha256);
-  const candidates = available.filter(({ path }) => kind(path));
-  for (const path of [manifest.project.coverFile, manifest.project.entryFile, 'index.html']) {
-    const file = candidates.find((item) => item.path === path);
-    if (file) return { file, available };
-  }
-  for (const type of ['html', 'image', 'video'] as const) {
-    const file = candidates.find((item) => kind(item.path) === type);
-    if (file) return { file, available };
-  }
-  return null;
+  const eligible = manifest.files.filter(({ bytes, sha256 }) =>
+    bytes > 0 && bytes <= NDSC_COVER_MAX_BYTES && sha256 !== manifest.timeline.sha256);
+  const available = eligible.filter(({ path }) => !path.startsWith(snapshotHistoryPath));
+  const generated = eligible.find((file) => file.path === manifest.project.coverFile && isSnapshotCoverFile(file));
+  const file = generated ?? pickSnapshotCover(available, manifest.project, mediaType);
+  return file ? { file, available } : null;
 }
 
 async function verifiedBytes(response: globalThis.Response, file: NdscSnapshotFile) {

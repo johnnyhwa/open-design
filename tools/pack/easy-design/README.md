@@ -1,14 +1,14 @@
 # EasyDesign 正式出包
 
-版本由 [release.json](release.json) 指定，当前为 `1.0.0`。同一版本应使用相同源码、版本和服务配置，在三个目标环境分别构建。构建前确认目标环境为 Node 24、仓库锁定的 pnpm 和已安装依赖；正式包建议从干净的交付提交构建，构建回执中的 Git SHA 只代表当时的 HEAD，不记录未提交的源码。
+版本由 [release.json](release.json) 指定。下文产物名中的 `<version>` 以该配置为准。同一版本应使用相同源码、版本和服务配置，在三个目标环境分别构建。构建前确认目标环境为 Node 24、仓库锁定的 pnpm 和已安装依赖；正式包建议从干净的交付提交构建，构建回执中的 Git SHA 只代表当时的 HEAD，不记录未提交的源码。
 
 ## 环境
 
 | 目标 | 构建环境 | 签名条件 | NDSC 上传文件 |
 | --- | --- | --- | --- |
-| `mac-arm64` | Apple Silicon macOS，arm64 Node | Developer ID Application 及私钥 | `EasyDesign-1.0.0-mac-arm64.zip` |
-| `mac-x64` | Intel macOS，x64 Node | 同上 | `EasyDesign-1.0.0-mac-x64.zip` |
-| `win-x64` | Windows x64，x64 Node | SignTool、当前用户的代码签名证书及私钥 | `EasyDesign-1.0.0-win-x64.zip` |
+| `mac-arm64` | Apple Silicon macOS，arm64 Node | Developer ID Application 及私钥 | `EasyDesign-<version>-mac-arm64.zip` |
+| `mac-x64` | Intel macOS，x64 Node | 同上 | `EasyDesign-<version>-mac-x64.zip` |
+| `win-x64` | Windows x64，x64 Node | SignTool、当前用户的代码签名证书及私钥 | `EasyDesign-<version>-win-x64.zip` |
 
 - macOS 使用钥匙串里的签名身份，或由受信构建环境注入 `CSC_LINK` 与对应密码。若需要 Apple 公证，在构建步骤传 `--notarize`，并按构建环境配置公证凭据。
 - Windows 设置 `OD_WIN_SIGN_CERT_SHA1`，必要时设置 `OD_WIN_SIGNTOOL_PATH`。不要将签名凭据放进源码或产物目录。
@@ -40,7 +40,7 @@ pnpm tools-pack win release-ndsc --arch x64 --json
 
 ## 没有 Developer ID：macOS 内部临时签名包
 
-仅在受控内网分发时使用。两个脚本都显式传入 `--mac-adhoc`，不依赖 Developer ID，不做 Apple 公证。构建脚本使用现有的临时签名流程，封装仍校验 DMG 和 Payload 中的签名完整性、配置、版本与架构，输出 `EasyDesign-1.0.0-mac-arm64-adhoc.zip`；Intel 构建机把目标改成 `mac-x64`。这不替代签名发布包：临时签名不证明开发者身份。Windows 签名规则及 `release-ndsc` 的默认证书要求不变。
+仅在受控内网分发时使用。两个脚本都显式传入 `--mac-adhoc`，不依赖 Developer ID，不做 Apple 公证。构建脚本使用现有的临时签名流程，封装仍校验 DMG 和 Payload 中的签名完整性、配置、版本与架构，输出 `EasyDesign-<version>-mac-arm64-adhoc.zip`；Intel 构建机把目标改成 `mac-x64`。这不替代签名发布包：临时签名不证明开发者身份。Windows 签名规则及 `release-ndsc` 的默认证书要求不变。
 
 ```sh
 pnpm exec tsx tools/pack/easy-design/build.ts --target mac-arm64 --mac-adhoc

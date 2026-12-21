@@ -5675,6 +5675,7 @@ export async function startServer({
     hasActiveRun: (projectId) => ownerProjectHasActiveRun(projectId),
     capture: createDaemonSnapshotCapture({
       db, dataRoot: RUNTIME_DATA_DIR, projectsRoot: PROJECTS_DIR, blobs: CHAT_ARTIFACT_BLOBS,
+      coverRenderer: desktopArtifactExporter,
       terminal: (runId) => ndscSnapshotTerminal?.(runId),
     }),
     subscribe: (projectId, onChange) => subscribeFileEvents(PROJECTS_DIR, projectId, (event) => {

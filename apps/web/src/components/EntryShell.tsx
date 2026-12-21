@@ -738,7 +738,11 @@ export function EntryShell({
   const [explicitCloudSignIn, setExplicitCloudSignIn] = useState(false);
   const cloudSignInRequested = explicitCloudSignIn || inviteSignInRequest !== null;
   const deferCloudRedirect = defersCloudRedirectForEntry(route, neteaseAccount);
-  useNeteaseOnboardingCompletion(neteaseAccount.status, view === 'onboarding' && !cloudSignInRequested, onCompleteOnboarding);
+  useNeteaseOnboardingCompletion(neteaseAccount.status, {
+    active: view === 'onboarding' && !cloudSignInRequested,
+    setupCompleted: config.onboardingCompleted === true,
+    onCompleteOnboarding,
+  });
   function openCloudSignIn() {
     setExplicitCloudSignIn(true);
     navigate({ kind: 'home', view: 'onboarding' }, { replace: true });

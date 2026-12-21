@@ -1,11 +1,26 @@
 import { expect, test } from '@/playwright/suite';
 import { dismissPrivacyDialog, mockAmrPersonalWorkspace } from '@/playwright/amr';
-import { applyStandardMocks, routeSignedOutVelaStatus } from '@/playwright/mock-factory';
+import { applyStandardMocks, routeAgents, routeSignedOutVelaStatus } from '@/playwright/mock-factory';
 import { ensureRailOpen } from '@/playwright/rail';
 import type { NeteaseAccountStatus } from '@open-design/contracts';
 
-test('OpenID is the primary sign-in and enters Home after approval', async ({ page }) => {
-  await applyStandardMocks(page);
+const localAgent = {
+  id: 'codex', name: 'Codex', bin: 'codex', available: true,
+};
+
+test('first launch guides OpenID sign-in and local agent setup before Home', async ({ page }) => {
+  let config: Record<string, unknown> = {};
+  await page.route('**/api/app-config', async (route) => {
+    if (route.request().method() === 'PUT') {
+      config = { ...config, ...route.request().postDataJSON() };
+    }
+    await route.fulfill({ json: { config } });
+  });
+  await routeSignedOutVelaStatus(page);
+  await routeAgents(page, [localAgent]);
+  await page.route('**/api/test/connection', (route) => route.fulfill({ json: {
+    ok: true, kind: 'success', model: 'default', agentName: 'Codex', latencyMs: 3,
+  } }));
   await page.addInitScript(() => {
     localStorage.setItem('open-design:locale', 'zh-CN');
     localStorage.setItem('open-design:locale-source', 'manual');
@@ -27,7 +42,8 @@ test('OpenID is the primary sign-in and enters Home after approval', async ({ pa
     await route.fulfill({ json: state });
   });
 
-  await page.goto('/onboarding', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL((url) => url.pathname === '/onboarding');
   await dismissPrivacyDialog(page);
   const account = page.getByRole('region', { name: 'OpenID', exact: true });
   const launch = account.getByRole('button', { name: 'OpenID登录' });
@@ -44,8 +60,17 @@ test('OpenID is the primary sign-in and enters Home after approval', async ({ pa
   state = { state: 'signed-in', profile: {
     id: 'netease:test', displayName: '张三', avatarUrl: null, expiresAt: Date.now() + 60_000,
   } };
+  await expect(account.getByText('张三', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.pathname === '/onboarding');
+  expect(config.onboardingCompleted).not.toBe(true);
+  await page.getByRole('button', { name: '本地 AI', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '本地 Agent' })).toBeVisible();
+  await page.getByRole('button', { name: '继续', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/');
+  await expect.poll(() => config).toMatchObject({ onboardingCompleted: true, agentId: 'codex' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await ensureRailOpen(page);
+  await expect(page).toHaveURL((url) => url.pathname === '/');
   const profile = account.getByRole('button', { name: '张三' });
   const logout = account.getByRole('button', { name: '退出 OpenID' });
   await expect(profile).toBeVisible();
@@ -61,6 +86,32 @@ test('OpenID is the primary sign-in and enters Home after approval', async ({ pa
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: '退出登录', exact: true }).click();
   await expect(launch).toBeVisible();
+});
+
+test('EasyDesign model settings count only local CLI agents and keep API providers available', async ({ page }) => {
+  await applyStandardMocks(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('open-design:locale', 'zh-CN');
+    localStorage.setItem('open-design:locale-source', 'manual');
+  });
+  await routeAgents(page, [localAgent, {
+    id: 'amr', name: 'OpenDesign', bin: 'vela', available: true,
+  }]);
+  await page.route('**/api/account/status', (route) => route.fulfill({ json: { state: 'disabled' } }));
+  await page.route('**/api/version', (route) => route.fulfill({ json: { version: {
+    version: '0.1.0', channel: 'stable', packaged: true, platform: 'darwin', arch: 'arm64',
+    easyDesign: { product: 'EasyDesign', releaseNotesUrl: 'https://docs.example.test/release' },
+  } } }));
+
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('settings-nav-execution').click();
+  await expect(page.getByTestId('settings-agent-card-codex')).toBeVisible();
+  await expect(page.getByText('你的 CLI（1）', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('settings-agent-card-amr')).toHaveCount(0);
+  await page.getByRole('button', { name: /重新扫描/ }).click();
+  await expect(page.getByText('扫描完成，1 个可用。')).toBeVisible();
+  await page.getByRole('tab', { name: /API 提供商/ }).click();
+  await expect(page.getByRole('tab', { name: 'OpenAI', exact: true })).toBeVisible();
 });
 
 test('disabling OpenID leaves the upstream Cloud sign-in available', async ({ page }) => {

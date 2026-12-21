@@ -57,6 +57,30 @@ export const THUMBNAIL_RENDER_BUDGET_MS = 8_000;
  */
 export const THUMBNAIL_BLANK_RETRY_LIMIT = 2;
 
+const THUMBNAIL_DATA_URL_LIMIT = 2 * 1024 * 1024;
+const THUMBNAIL_HTML_CHUNK_SIZE = 256 * 1024;
+
+async function loadArtifactDocument(window: BrowserWindow, html: string, thumbnail: boolean): Promise<void> {
+  const dataUrl = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+  if (!thumbnail || dataUrl.length < THUMBNAIL_DATA_URL_LIMIT) {
+    await window.loadURL(dataUrl);
+    return;
+  }
+  await window.loadURL("data:text/html;charset=utf-8,");
+  await window.webContents.executeJavaScript("globalThis.__odThumbnailHtml = []");
+  for (let offset = 0; offset < html.length; offset += THUMBNAIL_HTML_CHUNK_SIZE) {
+    const chunk = html.slice(offset, offset + THUMBNAIL_HTML_CHUNK_SIZE);
+    await window.webContents.executeJavaScript(`globalThis.__odThumbnailHtml.push(${JSON.stringify(chunk)})`);
+  }
+  await window.webContents.executeJavaScript(`(() => {
+    const html = globalThis.__odThumbnailHtml.join("");
+    delete globalThis.__odThumbnailHtml;
+    document.open();
+    document.write(html);
+    document.close();
+  })()`);
+}
+
 function captureModeOf(input: DesktopExportArtifactInput): DesktopArtifactCaptureMode {
   return input.captureMode ?? DESKTOP_ARTIFACT_CAPTURE_MODES.FULL_PAGE_EXPORT;
 }
@@ -89,7 +113,7 @@ export async function exportArtifact(
   try {
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     window.webContents.on("will-navigate", (event) => event.preventDefault());
-    await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(buildDocument(input))}`);
+    await loadArtifactDocument(window, buildDocument(input), thumbnail);
 
     if (thumbnail) return await renderFirstViewportThumbnail(window, input, { height, width });
 
