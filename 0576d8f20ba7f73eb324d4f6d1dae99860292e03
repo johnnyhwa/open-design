@@ -1,0 +1,167 @@
+tools/pack/easy-design/release.json
+  304d9447222af946 3
+apps/web/src/lib/easy-design/execution-settings.ts
+  304d9447222af946 1-15
+apps/web/src/components/EntryShell.tsx
+  304d9447222af946 741-745
+apps/daemon/tests/ndsc-team-projects/routes.test.ts
+  1467bff88726c0f5 147-162
+apps/daemon/src/integrations/ndsc-team-projects/daemon-capture.ts
+  1467bff88726c0f5 6,21,29,37
+tools/pack/easy-design/README.md
+  304d9447222af946 3,9-11,43
+apps/daemon/src/integrations/ndsc-team-projects/project-cover.ts
+  1467bff88726c0f5 1-72
+apps/daemon/src/integrations/ndsc-team-projects/download.ts
+  1467bff88726c0f5 12,47-48,50,66-67
+apps/daemon/src/integrations/ndsc-team-projects/capture.ts
+  1467bff88726c0f5 3,11,13-15,85,155-169,175,178
+apps/daemon/tests/ndsc-team-projects/capture.test.ts
+  1467bff88726c0f5 5,61-93
+apps/daemon/src/integrations/ndsc-team-projects/cover.ts
+  1467bff88726c0f5 12,42-47
+apps/daemon/tests/ndsc-team-projects/sync-local.test.ts
+  1467bff88726c0f5 20-21,24-26,36,39,57-58
+apps/daemon/src/server.ts
+  1467bff88726c0f5 5678
+apps/web/src/components/netease-account/useNeteaseOnboardingCompletion.ts
+  304d9447222af946 7-15,25,29
+apps/desktop/tests/main/artifact-export-thumbnail-load.test.ts
+  1467bff88726c0f5 1-54
+apps/web/src/components/SettingsDialog.tsx
+  304d9447222af946 64-66,2219-2223,2225,2387-2389,4559,4671
+e2e/ui/netease-account-sign-in.test.ts
+  304d9447222af946 3,7-23,45-46,63-68,70-71,73,91-114
+apps/desktop/src/main/artifact-export.ts
+  1467bff88726c0f5 60-83,116
+tools/pack/tests/easy-design/profile.test.ts
+  304d9447222af946 40,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "0576d8f20ba7f73eb324d4f6d1dae99860292e03",
+  "prompts": {
+    "1467bff88726c0f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29683-2a84-7ad3-a440-32d1bb4200a7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 256,
+      "total_deletions": 27,
+      "accepted_lines": 252,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "apps/daemon/tests/ndsc-team-projects/routes.test.ts": {
+          "additions": 16,
+          "accepted_lines": 16
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/daemon-capture.ts": {
+          "additions": 5,
+          "deletions": 2,
+          "accepted_lines": 4
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/download.ts": {
+          "additions": 6,
+          "deletions": 1,
+          "accepted_lines": 6
+        },
+        "apps/daemon/src/server.ts": {
+          "additions": 1,
+          "accepted_lines": 1
+        },
+        "apps/desktop/src/main/artifact-export.ts": {
+          "additions": 25,
+          "deletions": 1,
+          "accepted_lines": 25
+        },
+        "apps/daemon/tests/ndsc-team-projects/sync-local.test.ts": {
+          "additions": 9,
+          "deletions": 3,
+          "accepted_lines": 9
+        },
+        "apps/daemon/tests/ndsc-team-projects/capture.test.ts": {
+          "additions": 36,
+          "deletions": 2,
+          "accepted_lines": 35
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/cover.ts": {
+          "additions": 7,
+          "deletions": 13,
+          "accepted_lines": 7
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/capture.ts": {
+          "additions": 23,
+          "deletions": 3,
+          "accepted_lines": 23
+        },
+        "apps/desktop/tests/main/artifact-export-thumbnail-load.test.ts": {
+          "additions": 54,
+          "accepted_lines": 54
+        },
+        "apps/daemon/src/integrations/ndsc-team-projects/project-cover.ts": {
+          "additions": 74,
+          "deletions": 2,
+          "accepted_lines": 72
+        }
+      }
+    },
+    "304d9447222af946": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2966c-0c74-77e2-88d6-7c3e4da9bf6f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 111,
+      "total_deletions": 32,
+      "accepted_lines": 108,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/easy-design/release.json": {
+          "additions": 1,
+          "deletions": 1,
+          "accepted_lines": 1
+        },
+        "apps/web/src/components/SettingsDialog.tsx": {
+          "additions": 15,
+          "deletions": 13,
+          "accepted_lines": 14
+        },
+        "apps/web/src/components/EntryShell.tsx": {
+          "additions": 5,
+          "deletions": 1,
+          "accepted_lines": 5
+        },
+        "tools/pack/tests/easy-design/profile.test.ts": {
+          "additions": 2,
+          "deletions": 2,
+          "accepted_lines": 2
+        },
+        "tools/pack/easy-design/README.md": {
+          "additions": 5,
+          "deletions": 5,
+          "accepted_lines": 5
+        },
+        "apps/web/src/lib/easy-design/execution-settings.ts": {
+          "additions": 15,
+          "accepted_lines": 15
+        },
+        "e2e/ui/netease-account-sign-in.test.ts": {
+          "additions": 57,
+          "deletions": 6,
+          "accepted_lines": 55
+        },
+        "apps/web/src/components/netease-account/useNeteaseOnboardingCompletion.ts": {
+          "additions": 11,
+          "deletions": 4,
+          "accepted_lines": 11
+        }
+      }
+    }
+  }
+}
