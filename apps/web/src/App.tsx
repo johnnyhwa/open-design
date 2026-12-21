@@ -47,7 +47,7 @@ import { defersCloudRedirectForEntry, hidesCloudHomeAccount, hidesCloudPromotion
 import { hidesNdscHomePromotions } from './components/netease-account/home-promotions';
 import { useNeteaseAccount } from './components/netease-account/useNeteaseAccount';
 import { NdscWorkspaceContext, useNdscWorkspace } from './components/ndsc-workspaces/useNdscWorkspace';
-import { listNdscProjects } from './components/ndsc-workspaces/project-transport';
+import { listNdscProjects, ndscCatalogProjectWorkspaceId, withNdscCatalogWorkspace } from './components/ndsc-workspaces/project-transport';
 import { NdscTeamProjectsContext, useNdscTeamProjects } from './components/ndsc-workspaces/useNdscTeamProjects';
 import { useNdscTeamProjectView } from './components/ndsc-workspaces/useNdscTeamProjectView';
 import { useNdscStaleProjectRedirect } from './components/ndsc-workspaces/useNdscStaleProjectRedirect';
@@ -1179,6 +1179,7 @@ function AppInner() {
   const [projects, setProjects] = useState<Project[]>([]);
   const ndscTeamProjects = useNdscTeamProjects(ndscWorkspaceId, ndscWorkspace.actorId, projects);
   const refreshNdscTeamProjects = ndscTeamProjects.refresh;
+  const ndscLocalProjects = ndscTeamProjects.localProjects;
   const mirrorRouteId = route.kind === 'project' && isNdscTeamMirrorId(route.projectId) ? route.projectId : null;
   const localTeamCard = route.kind === 'project' ? ndscTeamProjects.cards.get(route.projectId) : undefined;
   const staleTeamEntry = localTeamCard?.entry.localCopyStale ? localTeamCard.entry : undefined;
@@ -3670,13 +3671,14 @@ function AppInner() {
       // attribution when available, but never start identity discovery or
       // block creation on Workspace availability.
       const createWorkspaceState = workspaceContextStateRef.current;
-      const createWorkspaceContext = createWorkspaceState.failure === 'unsupported'
+      const internalWorkspaceId = ndscScopeRef.current.id;
+      const createWorkspaceContext = internalWorkspaceId || createWorkspaceState.failure === 'unsupported'
         ? null
         : workspaceResourceReadContext(createWorkspaceState);
       const optimisticProjectId = randomUUID();
       const optimisticConversationId = randomUUID();
       const now = Date.now();
-      const optimisticProject: Project = {
+      const optimisticProject = withNdscCatalogWorkspace({
         id: optimisticProjectId,
         name: input.name.trim(),
         skillId: input.skillId,
@@ -3691,7 +3693,7 @@ function AppInner() {
         ...(createWorkspaceContext?.workspaceId
           ? { workspaceId: createWorkspaceContext.workspaceId }
           : {}),
-      };
+      }, internalWorkspaceId);
       rememberLocalProject(optimisticProjectId);
       holdProjectRunStatusReads(optimisticProjectId);
       // A previous rollback's snapshot must not outlive the retry that
@@ -3863,12 +3865,12 @@ function AppInner() {
         );
         return false;
       }
-      const project = result.appliedPluginSnapshotId
+      const project = withNdscCatalogWorkspace(result.appliedPluginSnapshotId
         ? {
             ...result.project,
             appliedPluginSnapshotId: result.appliedPluginSnapshotId,
           }
-        : result.project;
+        : result.project, internalScope.id);
       if (input.autoSendFirstMessage) initialHomeRequestSourcesRef.current.set(project.id, {
         prompt: derivedPendingPrompt ?? '', files: stagedFiles,
         accountGeneration: creationAccountGeneration,
@@ -4242,12 +4244,14 @@ function AppInner() {
   const handleDuplicateProject = useCallback(
     async (sourceProjectId: string, input: { name?: string } = {}) => {
       const sourceScope = ndscScopeRef.current;
+      const internalWorkspaceId = sourceScope.key === ndscProjectListKey
+        && ndscLocalProjects.some((project) => project.id === sourceProjectId) ? sourceScope.id : null;
       const sourceWorkspaceContext = sourceScope.id ? null : await resolveSourceProjectWorkspaceContext(sourceProjectId);
       const result = await duplicateProject(sourceProjectId, input, sourceWorkspaceContext);
       if (sourceScope.key !== ndscScopeRef.current.key) return;
       rememberLocalProject(result.project.id);
       setProjects((curr) => [
-        result.project,
+        withNdscCatalogWorkspace(result.project, internalWorkspaceId),
         ...curr.filter((p) => p.id !== result.project.id),
       ]);
       navigate({
@@ -4257,7 +4261,7 @@ function AppInner() {
         fileName: null,
       });
     },
-    [rememberLocalProject, resolveSourceProjectWorkspaceContext],
+    [ndscLocalProjects, ndscProjectListKey, rememberLocalProject, resolveSourceProjectWorkspaceContext],
   );
 
   const handleCreatePluginShareProject = useCallback(
@@ -4482,8 +4486,11 @@ function AppInner() {
     const routeFileName = fileName ?? null;
     const internal = ndscScopeRef.current;
     if (internal.id) {
-      const project = await getProject(id, null);
-      if (!project || internal.key !== ndscScopeRef.current.key) return false;
+      if (internal.key !== ndscProjectListKey || locallyDeletedProjectIdsRef.current.has(id)) return false;
+      if (!ndscLocalProjects.some((project) => project.id === id)) {
+        const project = await getProject(id, null);
+        if (!project || internal.key !== ndscScopeRef.current.key) return false;
+      }
       navigate({ kind: 'project', projectId: id, fileName: routeFileName });
       return true;
     }
@@ -4706,6 +4713,8 @@ function AppInner() {
   }, [
     beginProjectListRequest,
     listCurrentWorkspaceProjects,
+    ndscLocalProjects,
+    ndscProjectListKey,
     reconcileFetchedProjects,
     rememberAuthoritativeProjectName,
     t,
@@ -5028,7 +5037,10 @@ function AppInner() {
     if (routeSnapshotMatches) {
       routeProjectSnapshotRef.current = {
         ...routeSnapshot,
-        project: { ...updated, lastUserQueryAt: Math.max(routeSnapshot.project.lastUserQueryAt ?? 0, updated.lastUserQueryAt ?? 0) || null },
+        project: withNdscCatalogWorkspace(
+          { ...updated, lastUserQueryAt: Math.max(routeSnapshot.project.lastUserQueryAt ?? 0, updated.lastUserQueryAt ?? 0) || null },
+          ndscCatalogProjectWorkspaceId(routeSnapshot.project),
+        ),
       };
       setRouteProjectSnapshotRevision((current) => current + 1);
     }
@@ -5045,7 +5057,11 @@ function AppInner() {
         iframeKeepAlivePool.evictProject(updated.id, { includeActive: true });
       }
       return curr.map((p) => (p.id === updated.id
-        ? { ...updated, lastUserQueryAt: Math.max(p.lastUserQueryAt ?? 0, updated.lastUserQueryAt ?? 0) || null } : p));
+        ? withNdscCatalogWorkspace(
+            { ...updated, lastUserQueryAt: Math.max(p.lastUserQueryAt ?? 0, updated.lastUserQueryAt ?? 0) || null },
+            ndscCatalogProjectWorkspaceId(p),
+          )
+        : p));
     });
     if (projectContext) {
       patchProjectDisplaySnapshots({

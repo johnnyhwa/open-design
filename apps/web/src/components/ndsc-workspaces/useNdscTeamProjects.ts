@@ -66,7 +66,7 @@ export function useNdscTeamProjects(workspaceId: string | null, actorId: string 
       }
     }
     return { workspaceId, scope, state, enabled: Boolean(scope && catalog?.scope === scope && catalog.enabled),
-      cards, projects: [...merged.values()], refresh, markLocalSynced };
+      cards, localProjects, projects: [...merged.values()], refresh, markLocalSynced };
   }, [actorId, catalog, markLocalSynced, projects, refresh, scope, workspaceId]);
 }
 

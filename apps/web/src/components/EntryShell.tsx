@@ -2302,7 +2302,7 @@ export function EntryShell({
           /* Same catalog and same opener the 全部项目 grid uses below, so the
              rail's 最近浏览过 list and that view's 最近浏览过 tab are two views of
              ONE list rather than two sorts of two lists. */
-          recentProjects={ndscTeamWorkspaceId ? projects : projectSearchProjects}
+          recentProjects={ndscTeamWorkspaceId ? ndscTeam?.localProjects : projectSearchProjects}
           onOpenRecentProject={handleOpenAllProjects}
           /* Same handlers the projects grid drives its own row menu with, so a
              rename or a delete from the rail lands in exactly one place. */

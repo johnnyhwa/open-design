@@ -71,8 +71,8 @@ import type {
 } from "./types.js";
 
 const execFileAsync = promisify(execFile);
-const WIN_ARCHIVE_CACHE_VERSION = 4;
-const WIN_ELECTRON_BUILDER_DIR_CACHE_VERSION = 9;
+const WIN_ARCHIVE_CACHE_VERSION = 5;
+const WIN_ELECTRON_BUILDER_DIR_CACHE_VERSION = 10;
 const WIN_NSIS_BASE_PAYLOAD_INPUT_HASH_CACHE_VERSION = 2;
 
 async function hashWinNsisInstallerImplementation(config: ToolPackConfig): Promise<string> {
@@ -545,7 +545,7 @@ export async function runElectronBuilder(
     : {};
   const afterPackHook = config.webOutputMode === "standalone" ? await hashPath(winResources.webStandaloneAfterPackHook) : null;
   const domToPptxBundle = await hashPath(domToPptxBundleResource(config).from);
-  const winIcon = await hashPath(winResources.icon);
+  const winIcon = await hashPath(paths.winIconPath);
   const electronBuilderKeyInput = {
     afterPackHook,
     cacheVersion: WIN_ELECTRON_BUILDER_DIR_CACHE_VERSION,

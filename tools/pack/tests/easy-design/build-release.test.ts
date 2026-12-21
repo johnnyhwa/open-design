@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import type { ToolPackConfig } from "@/config/index.js";
 import { readLocalReleaseProfile, resolveProfile } from "@/easy-design/profile.js";
+import { describeFile } from "@/easy-design/archive.js";
 import { buildNdsc, bundleNdsc, releaseNdsc } from "@/easy-design/release.js";
 import { requireReleaseSigning } from "@/easy-design/signing-preflight.js";
 import { verifyNativeRelease } from "@/easy-design/verify.js";
@@ -50,11 +51,38 @@ it.each([
   const dir = await mkdtemp(join(tmpdir(), "easy-release-"));
   try {
     const result = await releaseNdsc(os, { arch, dir, macAdhoc });
-    expect(await readdir(dirname(result.archive.path))).toEqual([`EasyDesign-1.2.3-${os}-${arch}${suffix}.zip`]);
+    const expectedFiles = [`EasyDesign-1.2.3-${os}-${arch}${suffix}.zip`];
+    if (os === "win") {
+      const installerPath = join(dirname(result.archive.path), installer);
+      expect(result.installer).toEqual({ ...result.manifest.artifacts.installer, path: installerPath });
+      expect(await describeFile(installerPath)).toEqual(result.manifest.artifacts.installer);
+      expect(packWin).toHaveBeenCalledWith(expect.objectContaining({ signed: true, to: "nsis" }));
+      expectedFiles.push(installer);
+    } else {
+      expect(result.installer).toBeUndefined();
+    }
+    expect(await readdir(dirname(result.archive.path))).toEqual(expectedFiles.sort());
     expect(result.manifest.artifacts).toMatchObject({ installer: { name: installer }, payload: { name: payload } });
     expect(verifyNativeRelease).toHaveBeenCalledOnce();
     expect(requireReleaseSigning).toHaveBeenCalledTimes(macAdhoc ? 0 : 1);
     if (!macAdhoc) expect(requireReleaseSigning).toHaveBeenCalledWith("win");
+  } finally {
+    await rm(dir, { force: true, recursive: true });
+  }
+});
+
+it("preserves an existing ZIP and removes only the newly staged EXE on a Windows output collision", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "easy-release-collision-"));
+  const options = { arch: "x64", dir };
+  try {
+    const build = await buildNdsc("win", options);
+    const output = dirname(dirname(build.receipt));
+    const existing = join(output, "EasyDesign-1.2.3-win-x64.zip");
+    await writeFile(existing, "previous release");
+    await expect(bundleNdsc("win", options, build.receipt)).rejects.toMatchObject({ code: "EEXIST" });
+    expect(await readFile(existing, "utf8")).toBe("previous release");
+    expect(await readdir(output)).not.toContain("EasyDesign-1.2.3-setup.exe");
+    expect(await readFile(build.installer, "utf8")).toBe("installer");
   } finally {
     await rm(dir, { force: true, recursive: true });
   }

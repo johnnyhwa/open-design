@@ -8,6 +8,13 @@ export function ndscCatalogProjectWorkspaceId(project: Project): string | null {
     ? project.ndscCatalogWorkspaceId : null;
 }
 
+export function withNdscCatalogWorkspace(
+  project: Project,
+  workspaceId: string | null,
+): Project & { ndscCatalogWorkspaceId?: string } {
+  return workspaceId ? { ...project, ndscCatalogWorkspaceId: workspaceId } : project;
+}
+
 export class NdscWorkspaceRequestError extends Error {
   constructor(readonly status: number) {
     super('Internal workspace request failed');
@@ -51,5 +58,5 @@ export async function updateNdscWorkspaceSelection(selection: NdscWorkspaceSelec
 
 export async function listNdscProjects(workspaceId: string) {
   const response = await request<{ projects: Project[] }>(base + '/' + encodeURIComponent(workspaceId) + '/projects');
-  return response.projects.map(project => ({ ...project, ndscCatalogWorkspaceId: workspaceId }));
+  return response.projects.map((project) => withNdscCatalogWorkspace(project, workspaceId));
 }

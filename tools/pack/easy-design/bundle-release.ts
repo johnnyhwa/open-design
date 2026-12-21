@@ -1,5 +1,5 @@
 import { bundleNdsc } from "../src/easy-design/release.js";
-import { releaseArguments } from "./args.js";
+import { releaseArguments } from "../src/easy-design/release-args.js";
 
 async function main() {
   const { os, options, receipt } = releaseArguments(process.argv.slice(2), true);

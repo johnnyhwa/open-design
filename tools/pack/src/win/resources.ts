@@ -97,7 +97,7 @@ export async function prepareResourceTree(
   };
 }
 
-export async function copyWinIcon(paths: WinPaths): Promise<void> {
+export async function copyWinIcon(paths: Pick<WinPaths, "winIconPath">, source = winResources.icon): Promise<void> {
   await mkdir(dirname(paths.winIconPath), { recursive: true });
-  await cp(winResources.icon, paths.winIconPath);
+  await cp(source, paths.winIconPath);
 }

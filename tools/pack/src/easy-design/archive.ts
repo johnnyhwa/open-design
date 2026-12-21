@@ -2,7 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
-import { copyFile, link, lstat, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, link, lstat, mkdtemp, rm, unlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
 
@@ -61,7 +61,8 @@ export async function stageReleaseZip(root: string, output: string, files: Relea
         originals[1].size !== expected.payload.size || originals[1].sha256 !== expected.payload.sha256)) {
       throw new Error("EasyDesign native artifacts changed before release packaging");
     }
-    await copyFile(files.installer, join(stage, installer));
+    const stagedInstaller = join(stage, installer);
+    await copyFile(files.installer, stagedInstaller);
     await copyFile(files.payload, join(stage, payload));
     const manifest = {
       ...fields,
@@ -82,8 +83,21 @@ export async function stageReleaseZip(root: string, output: string, files: Relea
     await assertArchivedBytes(packagePath, installer, manifest.artifacts.installer.sha256);
     await assertArchivedBytes(packagePath, payload, manifest.artifacts.payload.sha256);
     const artifact = await describeFile(packagePath);
-    await link(packagePath, output);
-    return { manifest, archive: { ...artifact, name: basename(output), path: output } };
+    const archive = { ...artifact, name: basename(output), path: output };
+    if (fields.platform !== "win32") {
+      await link(packagePath, output);
+      return { manifest, archive };
+    }
+
+    const installerPath = join(root, installer);
+    await link(stagedInstaller, installerPath);
+    try {
+      await link(packagePath, output);
+    } catch (error) {
+      await unlink(installerPath);
+      throw error;
+    }
+    return { manifest, archive, installer: { ...manifest.artifacts.installer, path: installerPath } };
   } finally {
     await rm(stage, { force: true, recursive: true });
   }

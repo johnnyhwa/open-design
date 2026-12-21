@@ -16,8 +16,10 @@ export async function requireReleaseSigning(os: "mac" | "win") {
     return;
   }
   const { certificateSha1, signtoolPath } = resolveWinSigningConfig();
-  await resolveSigntoolPath(signtoolPath);
+  const signtool = await resolveSigntoolPath(signtoolPath);
   await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-    "$cert = Get-Item ('Cert:\\CurrentUser\\My\\' + $env:OD_EASY_BUILD_SIGNER) -ErrorAction Stop; if (-not $cert.HasPrivateKey -or $cert.NotBefore -gt (Get-Date) -or $cert.NotAfter -le (Get-Date)) { throw 'The signing certificate is invalid or has no private key' }"],
-    { windowsHide: true, env: { ...process.env, OD_EASY_BUILD_SIGNER: certificateSha1 } });
+    "if (-not (Get-Command -Name $env:OD_EASY_BUILD_SIGNTOOL -CommandType Application -ErrorAction SilentlyContinue)) { throw 'SignTool is unavailable; install the Windows SDK or set OD_WIN_SIGNTOOL_PATH' }; " +
+    "$cert = Get-Item -LiteralPath ('Cert:\\CurrentUser\\My\\' + $env:OD_EASY_BUILD_SIGNER) -ErrorAction Stop; " +
+    "if (-not $cert.HasPrivateKey -or $cert.NotBefore -gt (Get-Date) -or $cert.NotAfter -le (Get-Date)) { throw 'The signing certificate is invalid or has no private key' }"],
+    { windowsHide: true, env: { ...process.env, OD_EASY_BUILD_SIGNER: certificateSha1, OD_EASY_BUILD_SIGNTOOL: signtool } });
 }

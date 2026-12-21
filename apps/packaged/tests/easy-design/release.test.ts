@@ -24,7 +24,7 @@ describe("packaged release identity", () => {
     expect(readInternalRelease(release, "ndsc-local")).toEqual(release);
     expect(internalDaemonEnvironment(release)).toMatchObject({ OD_EASY_DESIGN_NOTES_URL: notes });
     expect(resolveEasyDesignDesktopBrand("win32", "ndsc-local", "Open Design", release))
-      .toEqual({ windowTitle: "EasyDesign", useBundleIcon: false });
+      .toEqual({ windowTitle: "EasyDesign", useBundleIcon: true });
   });
 
   it("serves an empty What's New document without network access for EasyDesign", async () => {

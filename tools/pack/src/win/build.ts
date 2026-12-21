@@ -6,6 +6,7 @@ import { ToolPackCache } from "../cache/index.js";
 import type { ToolPackConfig } from "../config/index.js";
 import { EASY_DESIGN_NAMESPACE } from "../easy-design/identity.js";
 import { resolveEasyDesignPayloadSigner } from "../easy-design/win-signing.js";
+import { resolveEasyDesignWinIcon } from "./easy-design/branding.js";
 import {
   collectWorkspaceTarballs,
   createWinPackagedAppCacheKey,
@@ -113,7 +114,7 @@ export async function packWin(config: ToolPackConfig): Promise<WinPackResult> {
     )
   );
   await runPhase("win-icon", async () => {
-    await copyWinIcon(paths);
+    await copyWinIcon(paths, resolveEasyDesignWinIcon(config.namespace, config.easyDesign));
   });
   const tarballs = await runPhase("workspace-tarballs", async () =>
     collectWorkspaceTarballs(config, paths, cache, workspaceBuildKey)
