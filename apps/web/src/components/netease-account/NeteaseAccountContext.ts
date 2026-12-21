@@ -46,5 +46,5 @@ export function defersCloudRedirectForEntry(
   { status, requestFailed }: Pick<NeteaseAccountControlState, 'status' | 'requestFailed'>,
 ) {
   return route.kind === 'home' && route.view !== 'onboarding'
-    && (status?.state === 'signed-in' || (status === null && !requestFailed));
+    && (status ? status.state !== 'disabled' : !requestFailed);
 }

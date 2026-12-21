@@ -459,6 +459,7 @@ import {
 } from '../lib/resolve-finalize-request';
 import type { CommentSendResult } from './comment-send-result';
 import { projectReadOnlyClaim } from './project-readonly-claim';
+import { ndscTeamAssetSendErrorToast } from './ndsc-workspaces/team-asset-send-error';
 import type { NdscTeamMirror } from './ndsc-workspaces/team-project-transport';
 
 type BrandBrowserSnapshot =
@@ -10808,6 +10809,14 @@ export function ProjectView({
                   tone: 'error',
                   scope: 'chat-pane',
                 });
+              } else if (
+                activeConversationIdRef.current === runConversationId
+                && latestRequestSendRef.current.get(runConversationId) === clientRequestId
+                && currentWorkspaceAccountGeneration() === sendAccountGeneration
+                && projectRunAuthorityKeyRef.current === projectRunAuthorityKey
+              ) {
+                const toast = ndscTeamAssetSendErrorToast(runContext, err, t('home.createFailed'));
+                if (toast) setProjectActionsToast(toast);
               }
               activeCompletionNotificationRunsRef.current.delete(assistantId);
               setConversations((current) =>

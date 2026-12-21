@@ -347,7 +347,7 @@ async function findSkillRoot(
   return candidates[0]!;
 }
 
-async function readSkillIdentity(
+export async function readSkillIdentity(
   skillRoot: string,
 ): Promise<{ id: string; slug: string } | SkillRemoteInstallResult> {
   try {

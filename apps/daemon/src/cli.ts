@@ -7,6 +7,7 @@ import { runLiveArtifactsMcpServer } from './mcp-live-artifacts-server.js';
 import { runArtifactsCli } from './artifacts-cli.js';
 import { runNeteaseAccountCli } from './integrations/netease-account/account-cli.js';
 import { runNdscTeamAssetCli } from './integrations/ndsc-team-assets/cli.js';
+import { buildSkillFolderUpload } from './skills/folder-upload-cli.js';
 import { runNdscPrototypeTemplateCli } from './integrations/ndsc-prototype-templates/cli.js';
 import { runResource } from './resource-cli.js';
 import { runProjectHandoff } from './handoff-cli.js';
@@ -10632,6 +10633,7 @@ async function runSkills(args) {
   if (!args[0] || args[0] === 'help' || args.includes('--help') || args.includes('-h')) {
     console.log(`Usage:
   od skill install <https://github.com/owner/repo|github:owner/repo|https://…tar.gz|https://…tgz> [--json]
+  od skill install --folder <path> [--json]
   od skill list [--workspace <id> --workspace-member <id>]
   od skill show <id> [--workspace <id> --workspace-member <id>]
   od skill uninstall <id>
@@ -10645,24 +10647,37 @@ async function runSkills(args) {
 }
 
 async function runSkillInstall(rest) {
+  const stringFlags = new Set([...LIBRARY_STRING_FLAGS, 'folder']);
   const flags = parseFlags(rest, {
-    string: LIBRARY_STRING_FLAGS,
+    string: stringFlags,
     boolean: LIBRARY_BOOLEAN_FLAGS,
   });
-  const source = positionalArgs(rest, LIBRARY_STRING_FLAGS)[0];
-  if (!source) {
+  const source = positionalArgs(rest, stringFlags)[0];
+  const folder = flags.folder;
+  if ((!source && !folder) || (source && folder)) {
     console.error(
-      'Usage: od skill install <https://github.com/owner/repo|github:owner/repo|https://…tar.gz|https://…tgz> [--json] [--daemon-url <url>]',
+      'Usage: od skill install <source-url> | --folder <path> [--json] [--daemon-url <url>]',
     );
     process.exit(2);
+  }
+  let upload;
+  if (folder) {
+    try {
+      upload = await buildSkillFolderUpload(folder);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (flags.json) console.log(JSON.stringify({ ok: false, code: 'BAD_REQUEST', error: message }));
+      else console.error(message);
+      process.exit(1);
+    }
   }
   const base = (await libraryDaemonUrl(flags)).replace(/\/$/, '');
   const workspaceHeaders = workspaceHeadersFromExplicitFlags(flags) ?? {};
   try {
     const resp = await fetch(`${base}/api/skills/install`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...workspaceHeaders },
-      body: JSON.stringify({ source }),
+      headers: { ...(!upload ? { 'content-type': 'application/json' } : {}), ...workspaceHeaders },
+      body: upload ?? JSON.stringify({ source }),
     });
     const body = await resp.json().catch(() => ({}));
     if (!resp.ok) {
@@ -10680,7 +10695,7 @@ async function runSkillInstall(rest) {
       process.exit(1);
     }
     if (flags.json) return process.stdout.write(JSON.stringify(body, null, 2) + '\n');
-    console.log(`[install] ${body?.skill?.id ?? body?.skill?.name ?? source}`);
+    console.log(`[install] ${body?.skill?.id ?? body?.skill?.name ?? source ?? folder}`);
   } catch (err) {
     surfaceFetchError(err, base);
     process.exit(3);

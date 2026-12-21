@@ -71,7 +71,9 @@ export function createNdscTeamAssetResolver(options: {
     const staging = await mkdtemp(join(parent, 'stage-'));
     try {
       const response = await options.assets.remote(session, ref.workspaceId, '/' + ref.assetId + '/content');
-      if (response.headers.get('etag') !== '"' + asset.revision + '"' || response.headers.get('x-asset-sha256') !== asset.sha256) {
+      const etag = response.headers.get('etag');
+      if ((etag !== null && etag !== '"' + asset.revision + '"') ||
+          response.headers.get('x-asset-sha256') !== asset.sha256) {
         await response.body?.cancel();
         throw new NdscWorkspaceError(409, 'The team asset was updated while opening it. Try again.');
       }

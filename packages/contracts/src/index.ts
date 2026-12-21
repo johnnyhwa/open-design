@@ -63,6 +63,7 @@ export * from './api/question-form-markup.js';
 export * from './api/proxy.js';
 export * from './api/routines.js';
 export * from './api/registry.js';
+export * from './api/skill-folder-upload.js';
 export * from './api/research.js';
 export * from './api/run-completeness.js';
 export * from './api/reasoningExecution.js';

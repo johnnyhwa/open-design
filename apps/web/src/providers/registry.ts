@@ -3792,17 +3792,18 @@ function encodePluginAssetPath(relpath: string): string {
 }
 
 export async function installSkill(
-  input: InstallSkillRequest,
+  input: InstallSkillRequest | FormData,
   workspaceContext?: WorkspaceCollabContext | null,
 ): Promise<{ skill: SkillSummary } | { error: SkillImportError }> {
+  const folder = input instanceof FormData;
   try {
     const resp = await fetch('/api/skills/install', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        ...(!folder ? { 'Content-Type': 'application/json' } : {}),
         ...(workspaceContext ? workspaceProjectHeaders(workspaceContext) : {}),
       },
-      body: JSON.stringify(input),
+      body: folder ? input : JSON.stringify(input),
     });
     if (!resp.ok) return { error: await readSkillOperationError(resp) };
     const json = await resp.json();

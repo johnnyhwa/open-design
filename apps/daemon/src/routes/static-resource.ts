@@ -23,6 +23,7 @@ import {
   updateUserSkill,
 } from '../skills.js';
 import { workspaceTeamSkillBindingResourceId } from '../skills/workspace-team-binding.js';
+import { installUploadedSkillFolder } from '../skills/folder-upload.js';
 import { parseFrontmatter } from '../design-systems/frontmatter.js';
 import {
   deleteWorkspaceResourceByResourceId,
@@ -1111,16 +1112,16 @@ export function registerStaticResourceRoutes(app: Express, ctx: RegisterStaticRe
         const localSkillId = readSkillIdFromDirectory(body.path);
         if (localSkillId && await rejectSkillIdentityConflict(res, authority, localSkillId)) return;
       }
-      const result = isLegacyTarget
-        ? await installFromTarget(body, USER_SKILLS_DIR, 'skill')
-        : await installSkillFromRemoteSource(
-            USER_SKILLS_DIR,
-            typeof body.source === 'string' ? body.source : '',
-            {
-              allowInstallIdentity: async ({ id }) =>
-                !await skillIdentityConflict(authority, id),
-            },
-          );
+      const allowInstallIdentity = async ({ id }: { id: string }) => !await skillIdentityConflict(authority, id);
+      const result = req.is('multipart/form-data')
+        ? await installUploadedSkillFolder(req, res, USER_SKILLS_DIR, allowInstallIdentity)
+        : isLegacyTarget
+          ? await installFromTarget(body, USER_SKILLS_DIR, 'skill')
+          : await installSkillFromRemoteSource(
+              USER_SKILLS_DIR,
+              typeof body.source === 'string' ? body.source : '',
+              { allowInstallIdentity },
+            );
       if (!result.ok) {
         const statusByCode: Partial<Record<SkillInstallErrorCode, number>> = {
           BAD_REQUEST: 400,

@@ -28,12 +28,10 @@ import {
 } from '@open-design/contracts';
 import {
   fetchSkills,
-  importSkill,
   installSkill,
   uninstallSkill,
-  type SkillImportInput,
-  type SkillImportError,
 } from '../providers/registry';
+import { skillFolderUploadForm } from './ndsc-workspaces/skill-folder-upload';
 import { localizeSkillDescription, localizeSkillName } from '../i18n/content';
 import type { Locale } from '../i18n/types';
 import { useAnalytics } from '../analytics/provider';
@@ -1192,7 +1190,7 @@ export function ExtensionsMarketplace({
   // to the real daemon import path where one exists:
   //   Plugin · 从链接导入   → installPluginSource(url)
   //   Plugin · 上传本地文件夹 → uploadPluginFolder(files)
-  //   Skill  · 上传本地文件夹 → importSkill(<SKILL.md body>)  (reads the folder)
+  //   Skill  · 上传本地文件夹 → installSkill(form)
   //   Skill  · 从链接导入   → installSkill(source)
   const [createOpen, setCreateOpen] = useState(false);
   const [createKind, setCreateKind] = useState<'plugin' | 'skill'>('plugin');
@@ -1327,22 +1325,19 @@ export function ExtensionsMarketplace({
         }
         return;
       }
-      // Skill: read SKILL.md out of the picked folder and import it through the
-      // existing /api/skills/import endpoint (importSkill). Imports to the user
-      // (个人的) registry; promoting to the team is the existing 转为团队共享 action.
-      const input = await readSkillImportInputFromFolder(createFolderFiles, t);
-      if ('error' in input) {
+      const input = skillFolderUploadForm(createFolderFiles);
+      if (!input) {
         trackResourceResult({
           kind: 'skill', scope: 'personal', action: 'add', result: 'failed',
           startedAt, errorCode: 'invalid_skill_folder',
         });
-        setToast({ message: input.error.message, tone: 'error' });
+        setToast({ message: t('pluginsView.skillMissingFile'), tone: 'error' });
         return;
       }
       // Stamp the imported skill with the acting workspace, same as the
       // plugin upload path just above — see `fetchSkills(workspaceContext)`
       // in `refresh()` below for the read-side counterpart.
-      const result = await importSkill(input, workspaceContext);
+      const result = await installSkill(input, workspaceContext);
       if ('error' in result) {
         trackResourceResult({
           kind: 'skill', scope: 'personal', action: 'add', result: 'failed',
@@ -2708,88 +2703,6 @@ export function ExtensionsMarketplace({
       ) : null}
     </section>
   );
-}
-
-// Reads a SKILL.md out of a webkitdirectory folder selection and shapes it into
-// the /api/skills/import body. Best-effort YAML-frontmatter parse for name and
-// description; the body is everything after the frontmatter block. Returns a
-// tagged error (never throws) so the caller can surface a toast.
-async function readSkillImportInputFromFolder(
-  files: File[],
-  t: ReturnType<typeof useI18n>['t'],
-): Promise<SkillImportInput | { error: SkillImportError }> {
-  const skillFile = files.find((file) =>
-    /(^|\/)SKILL\.md$/i.test(file.webkitRelativePath || file.name),
-  );
-  if (!skillFile) {
-    return { error: { message: t('pluginsView.skillMissingFile') } };
-  }
-  let text: string;
-  try {
-    text = await skillFile.text();
-  } catch {
-    return { error: { message: t('pluginsView.skillReadFailed') } };
-  }
-  const fallbackName = deriveSkillFolderName(skillFile);
-  const { name, description, body } = parseSkillMarkdown(text, fallbackName);
-  if (!name) {
-    return { error: { message: t('pluginsView.skillMissingName') } };
-  }
-  if (!body.trim()) {
-    return { error: { message: t('pluginsView.skillEmptyBody') } };
-  }
-  return { name, description, body, triggers: [] };
-}
-
-function deriveSkillFolderName(file: File): string {
-  const rel = file.webkitRelativePath;
-  if (rel && rel.includes('/')) return rel.split('/')[0] ?? '';
-  return file.name.replace(/\.md$/i, '');
-}
-
-function parseSkillMarkdown(
-  content: string,
-  fallbackName: string,
-): { name: string; description: string; body: string } {
-  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
-  if (!match) {
-    return { name: fallbackName, description: '', body: content.trim() };
-  }
-  const block = match[1] ?? '';
-  const body = content.slice(match[0].length).trim();
-  const name = readSkillFrontmatterString(block, 'name') || fallbackName;
-  const description = readSkillFrontmatterString(block, 'description');
-  return { name, description, body };
-}
-
-function readSkillFrontmatterString(block: string, key: string): string {
-  const lines = block.split(/\r?\n/);
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index] ?? '';
-    const match = line.match(new RegExp(`^${key}:\\s*(.*)$`));
-    if (!match) continue;
-    const raw = (match[1] ?? '').trim();
-    if (raw === '|' || raw === '>') {
-      const collected: string[] = [];
-      for (let next = index + 1; next < lines.length; next += 1) {
-        const child = lines[next] ?? '';
-        if (child.trim().length > 0 && !/^\s/.test(child)) break;
-        collected.push(child);
-      }
-      const nonEmpty = collected.filter((child) => child.trim().length > 0);
-      const minIndent = nonEmpty.reduce((min, child) => {
-        const indent = child.match(/^\s*/)?.[0].length ?? 0;
-        return Math.min(min, indent);
-      }, Number.POSITIVE_INFINITY);
-      const normalized = collected
-        .map((child) => child.slice(Number.isFinite(minIndent) ? minIndent : 0))
-        .join('\n')
-        .trim();
-      return raw === '>' ? normalized.replace(/\s*\n\s*/g, ' ').trim() : normalized;
-    }
-    return raw.replace(/^["']|["']$/g, '').trim();
-  }
-  return '';
 }
 
 function pluginKindLabel(kind: 'plugin' | 'skill', t: ReturnType<typeof useI18n>['t']): string {
