@@ -1,0 +1,92 @@
+tools/pack/tests/easy-design/macos-local.test.ts
+  4fdea66ff7aa4305 1-19
+tools/pack/easy-design/README.md
+  4fdea66ff7aa4305 95-104
+tools/pack/easy-design/build-macos.ts
+  4fdea66ff7aa4305 1-14
+tools/pack/src/easy-design/verify.ts
+  4fdea66ff7aa4305 57-58,67-75
+tools/pack/src/easy-design/macos-local/build.ts
+  4fdea66ff7aa4305 1-138
+tools/pack/easy-design/build-macos-target.ts
+  4fdea66ff7aa4305 1-24
+package.json
+  4fdea66ff7aa4305 15-18
+tools/pack/resources/web-standalone-after-pack.cjs
+  4fdea66ff7aa4305 901-904,909
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "daeea059dbb5186682321b985e332486c9847264",
+  "prompts": {
+    "2e5090f7622078ca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2977d-a44e-73d0-9d5e-3bff8354637d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 44,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/src/easy-design/release-args.ts": {
+          "accepted_lines": 44
+        }
+      }
+    },
+    "4fdea66ff7aa4305": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a297fb-d277-7f21-bbf2-c896f223d83c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "huahaoze",
+      "messages": [],
+      "total_additions": 228,
+      "total_deletions": 3,
+      "accepted_lines": 227,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "tools/pack/easy-design/build-macos-target.ts": {
+          "additions": 24,
+          "accepted_lines": 24
+        },
+        "tools/pack/tests/easy-design/macos-local.test.ts": {
+          "additions": 19,
+          "accepted_lines": 19
+        },
+        "package.json": {
+          "additions": 4,
+          "accepted_lines": 4
+        },
+        "tools/pack/src/easy-design/verify.ts": {
+          "additions": 13,
+          "deletions": 1,
+          "accepted_lines": 13
+        },
+        "tools/pack/easy-design/build-macos.ts": {
+          "additions": 14,
+          "accepted_lines": 14
+        },
+        "tools/pack/easy-design/README.md": {
+          "additions": 10,
+          "accepted_lines": 10
+        },
+        "tools/pack/resources/web-standalone-after-pack.cjs": {
+          "additions": 5,
+          "deletions": 1,
+          "accepted_lines": 5
+        },
+        "tools/pack/src/easy-design/macos-local/build.ts": {
+          "additions": 139,
+          "deletions": 1,
+          "accepted_lines": 138
+        }
+      }
+    }
+  }
+}
