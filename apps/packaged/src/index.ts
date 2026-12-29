@@ -103,6 +103,8 @@ let startupTelemetryContext:
   | {
       posthogKey: string | null;
       posthogHost: string | null;
+      tracertSpmA: string | null;
+      tracertEndpoint: string | null;
       appVersion: string | null;
       namespace: string;
       source: string;
@@ -298,6 +300,8 @@ async function main(): Promise<void> {
     channel: launchStamp.channel,
     posthogKey: activeConfig.posthogKey,
     posthogHost: activeConfig.posthogHost,
+    tracertSpmA: activeConfig.tracertSpmA ?? null,
+    tracertEndpoint: activeConfig.tracertEndpoint ?? null,
     appVersion: activeConfig.appVersion,
     namespace,
     source: convergedArgvStamp?.source ?? SIDECAR_SOURCES.PACKAGED,
@@ -417,6 +421,8 @@ const electronReadyAtMs = performance.now();
     telemetryRelayUrl: activeConfig.telemetryRelayUrl,
     posthogKey: activeConfig.posthogKey,
     posthogHost: activeConfig.posthogHost,
+    tracertSpmA: activeConfig.tracertSpmA ?? null,
+    tracertEndpoint: activeConfig.tracertEndpoint ?? null,
     velaWebUrl: activeConfig.velaWebUrl,
     velaWebUrls: activeConfig.velaWebUrls,
     // PR #974 round-5 (lefarcen P2): the Electron entry runs desktop
@@ -638,6 +644,8 @@ void main().catch(async (error: unknown) => {
       launchContext: packagedStartupTiming?.context(),
       posthogKey: startupTelemetryContext.posthogKey,
       posthogHost: startupTelemetryContext.posthogHost,
+      tracertSpmA: startupTelemetryContext.tracertSpmA,
+      tracertEndpoint: startupTelemetryContext.tracertEndpoint,
       distinctId: resolveStartupDistinctId(
         startupTelemetryContext.namespace,
         startupTelemetryContext.installationRoot,
